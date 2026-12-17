@@ -1,0 +1,662 @@
+# Faultline Project Plan
+
+## 1. What we are building
+
+Faultline is an open-source failure debugging and repair layer for learned robot policies.
+
+Its core idea is simple: a robot failure should not disappear after one unlucky rollout. Faultline captures the failure as a durable **failure capsule** containing the information needed to replay what happened, rerun the policy under the same conditions, find where reproduction diverges, turn confirmed failures into regression cases, and verify repairs.
+
+The product loop is:
+
+1. A policy fails during evaluation, perturbation testing, or a real robot run.
+2. Faultline captures the failure as a versioned capsule.
+3. Faultline replays the recorded actions to test whether the environment can reproduce the trajectory.
+4. Faultline reruns the policy from the captured condition to measure how often the failure happens again.
+5. If reproduction differs, Faultline locates the first divergence and identifies which layer changed.
+6. A confirmed failure can be minimized and promoted into a regression case.
+7. Faultline builds targeted repair data and fine-tunes the policy through the existing LeRobot training stack.
+8. The repaired policy is tested on the same capsules, clean tasks, and held-out conditions.
+9. Existing comparison tools decide whether the improvement is real rather than noise.
+
+**Product statement:** Faultline captures robot-policy failures as replayable capsules, so teams can reproduce, diagnose, shrink, repair, and regression-test failures even when the original seed does not reproduce them.
+
+---
+
+## 2. Problem
+
+Robot-policy failures are difficult to debug because a seed is often not enough to recreate a rollout.
+
+Several independent sources of variation can change the outcome:
+
+- stochastic policies such as SmolVLA sample fresh action noise;
+- simulator reset behavior can change the actual starting scene;
+- furniture, object, camera, or robot state may not be fully represented by the saved seed or nominal initial state;
+- soft and hard resets can produce slightly different observations;
+- MuJoCo, LIBERO, LeRobot, preprocessing, model, or runtime versions can change behavior;
+- two policy versions can accidentally be evaluated from different initial states;
+- GPU execution may not be bit-identical even when the high-level configuration matches.
+
+The result is a common debugging failure mode:
+
+**A rollout fails → the team saves the seed → the same seed passes later → the failure cannot be investigated reliably.**
+
+Aggregate success rates do not solve this. They tell a team that behavior changed, but not how to reconstruct a specific failure.
+
+Faultline's core engineering problem is therefore **failure reproducibility**, not another benchmark dashboard or another regression statistics package.
+
+---
+
+## 3. Scope boundary
+
+Faultline should own only the layer that is missing from the existing ecosystem.
+
+Faultline owns:
+
+- failure capsule identity and schema;
+- capture of robot/simulator/policy state needed for reproduction;
+- action replay versus policy rerun;
+- replay fidelity measurement;
+- first-divergence localization;
+- candidate-failure validation under policy stochasticity;
+- noise-aware failure minimization;
+- regression-case promotion and lineage;
+- targeted repair-set construction;
+- orchestration of repair fine-tuning;
+- links between failure, repair data, repaired checkpoint, and verification results.
+
+Faultline should **not** rebuild:
+
+- a VLA evaluation harness;
+- simulator isolation and container management;
+- a generic robot dataset format;
+- a model training framework;
+- policy-comparison statistics already available in OSS;
+- a general MLOps platform;
+- a video-review dashboard;
+- a CI/release-gating product when an existing tool can consume Faultline output.
+
+---
+
+## 4. Core architecture
+
+Faultline has six core subsystems.
+
+### 4.1 Capture layer
+
+The capture layer observes an existing rollout and creates a failure capsule when a failure or interesting event occurs.
+
+It must capture enough information to answer two different questions later:
+
+- Can we reconstruct the physical execution that happened?
+- Can the policy be rerun from the same effective condition?
+
+For the first supported stack, the capture layer integrates with SmolVLA and LIBERO through LeRobot and the vla-evaluation-harness rather than implementing its own evaluation loop.
+
+### 4.2 Capsule store
+
+A capsule is the central Faultline artifact. It has a stable ID and immutable provenance.
+
+The store manages capsule metadata, large trajectory/media artifacts, reproduction attempts, repair lineage, and regression status.
+
+The local store remains the source of truth. W&B, Hugging Face, CI systems, or company object stores are optional mirrors or consumers.
+
+### 4.3 Replay and rerun engine
+
+Faultline supports two separate operations.
+
+**Action replay** restores the captured environment and feeds the exact recorded actions back into the simulator. This tests whether the environment and simulator state were captured faithfully.
+
+**Policy rerun** restores the captured environment but lets the policy generate actions again. This measures whether the captured condition exposes a repeatable policy weakness under fresh policy stochasticity.
+
+These two results must never be conflated.
+
+### 4.4 Divergence engine
+
+If a replay or rerun differs from the original rollout, Faultline locates the earliest step where the trajectories stop matching and reports the layer where divergence first appears.
+
+The comparison order is:
+
+1. restored simulator and scene state;
+2. robot and object state;
+3. rendered observations and camera configuration;
+4. processed model input;
+5. policy stochastic input such as SmolVLA action noise;
+6. predicted action chunk;
+7. executed action;
+8. next simulator state and task outcome.
+
+The goal is not merely to say "replay failed." The goal is to say **where reproduction stopped being faithful**.
+
+### 4.5 Validation and minimization engine
+
+A single failed rollout is only a candidate failure.
+
+Faultline reruns only selected candidates, using fresh policy stochasticity, to estimate whether the condition has an elevated failure rate. It should use mature statistical primitives rather than custom significance math.
+
+Validation is selective and adaptive. Broad evaluation uses one rollout per condition; repeated runs are spent only on suspicious failures.
+
+After confirmation, the minimizer removes or reduces perturbations while repeatedly checking that the failure remains statistically reproducible. The result is a smaller tested failure condition, not a fake exact threshold such as "8.73 degrees always fails."
+
+### 4.6 Repair and verification layer
+
+Faultline converts confirmed failures into targeted repair examples, stores the lineage from each example back to its capsule, and invokes the normal LeRobot fine-tuning path.
+
+The repaired checkpoint is then evaluated against:
+
+- the original confirmed failure capsules;
+- clean benchmark conditions;
+- held-out perturbations not used for repair.
+
+The baseline policy is rerun on the same capsules as a control. A lucky pass by the repaired policy does not count as a fix unless it improves beyond the baseline rerun behavior.
+
+---
+
+## 5. The failure capsule
+
+The capsule is the main product artifact.
+
+A useful capsule should contain five classes of evidence.
+
+### 5.1 Policy identity
+
+- model and checkpoint identifier;
+- immutable model revision or content hash where possible;
+- policy configuration;
+- preprocessing/processor revision;
+- action-chunk configuration;
+- LeRobot revision;
+- PyTorch/CUDA/runtime information needed to interpret reproduction results.
+
+### 5.2 Environment identity
+
+- benchmark, suite, task, and task version;
+- LIBERO revision;
+- MuJoCo version;
+- vla-eval version and benchmark container image digest when vla-eval is used;
+- reset mode and initial-state identifier;
+- environment seed;
+- perturbation configuration.
+
+### 5.3 Restorable scene state
+
+Where the simulator exposes it, capture:
+
+- MuJoCo simulator state;
+- robot state;
+- movable object poses and state;
+- fixed/furniture transforms that can affect observations;
+- camera extrinsics/intrinsics relevant to the policy;
+- task-specific environment state;
+- any additional reset counters or state needed to restore the same effective scene.
+
+The first LIBERO prototype must experimentally determine which fields are actually required. Faultline should not claim complete restoration until replay tests prove it.
+
+### 5.4 Stochastic policy state
+
+SmolVLA accepts an explicit noise tensor during action sampling. Faultline should use that mechanism instead of trying to infer the noise later.
+
+For every policy inference event needed for exact reconstruction, the capsule should preserve:
+
+- the sampled noise or equivalent stochastic input;
+- relevant RNG states;
+- action-chunk boundaries;
+- the predicted action chunk;
+- the actions actually executed from that chunk.
+
+This allows Faultline to distinguish environment nondeterminism from policy stochasticity.
+
+### 5.5 Rollout evidence
+
+- success/failure outcome;
+- observations needed for comparison;
+- robot/environment state trajectory;
+- predicted and executed actions;
+- episode length and termination reason;
+- step timestamps where available;
+- rollout video for failures and selected controls;
+- checksums for important artifacts.
+
+---
+
+## 6. Reproduction levels
+
+Faultline must not promise bit-for-bit replay in stacks where that cannot be guaranteed.
+
+Each reproduction attempt should receive a level:
+
+- **Exact execution replay:** recorded actions and captured simulator state reproduce the rollout within strict configured tolerances.
+- **Trajectory replay:** the important robot/object trajectory and outcome reproduce within tolerances even if pixels or floating-point values differ.
+- **Statistical reproduction:** exact trajectory replay is not achieved, but restoring the condition causes a reliably elevated failure rate across policy reruns.
+- **Not reproduced:** the available capsule evidence is insufficient to reproduce the behavior.
+
+The level and tolerance settings are part of the evidence, not hidden implementation details.
+
+---
+
+## 7. First supported workflow
+
+The reference workflow stays intentionally narrow.
+
+- **Policy:** SmolVLA.
+- **Environment:** LIBERO.
+- **Policy/runtime library:** LeRobot.
+- **Evaluation execution:** vla-evaluation-harness where its execution model fits the capture path.
+- **Perturbations:** camera pose, lighting, and observation noise.
+- **Repair:** LoRA/parameter-efficient fine-tuning through the existing LeRobot training path.
+- **Dataset format:** LeRobotDataset v3.
+- **Local metadata:** SQLite.
+- **Large tabular data:** Parquet.
+- **Video:** MP4, selectively captured.
+- **Remote experiment tracking:** W&B.
+- **Model/dataset distribution:** Hugging Face Hub.
+
+Search is not the product. A simple random or bounded perturbation producer is sufficient initially. Other tools may also produce failures that Faultline captures.
+
+---
+
+## 8. OSS reuse strategy
+
+The rule is **integrate first, upstream missing hooks second, implement locally only when the capability truly does not exist.**
+
+| Existing project | What Faultline should use directly | What Faultline should not copy |
+| --- | --- | --- |
+| **AllenAI vla-evaluation-harness** | benchmark containers, LeRobot model serving, LIBERO execution, SQLite recordings, episode sharding, resumable work, watchdog behavior, CPU rendering, W&B/Trackio integration, Python evaluation API | worker queues, benchmark abstraction, container runtime, generic recording infrastructure |
+| **Hugging Face LeRobot** | SmolVLA implementation, explicit SmolVLA noise input, LIBERO environment, policy/preprocessing stack, LeRobotDataset v3, training/fine-tuning, model and dataset conventions | policy framework, generic trainer, robot drivers, dataset format |
+| **policy-diff** | open per-episode log format, paired comparison by initial state/seed, Wilson intervals, exact tests/FDR, W&B import/export; Faultline should export compatible runs or invoke it for baseline-vs-candidate verdicts | a second policy regression statistics engine |
+| **Rollout Doctor** | diagnostics on vla-eval SQLite recordings, provenance/integrity reports, infrastructure-error separation, reproducibility warnings | another general evaluation report generator |
+| **Provael** | optional source of bounded adversarial/attack findings and control-aware results; future adapter can ingest a Provael finding as a Faultline candidate capsule | security attack catalogue, compliance reporting, attestation pipeline |
+| **robogate / PhysicalAIInfra** | optional downstream export for promoted regression scenarios and CI/release gating | another release-gate system |
+| **VLARUX** | optional human review of recordings/video where manual triage is useful | a custom video-review web UI |
+| **W&B** | run dashboards, tables, videos, artifact collaboration, comparison visibility | experiment tracking platform |
+| **Hugging Face Hub** | pinned public/private checkpoints and LeRobot datasets | model/dataset registry |
+
+### Upstream-first engineering
+
+If Faultline needs simulator snapshot/restore state, model noise hooks, or recording fields that LeRobot/vla-eval do not currently expose cleanly, the preferred path is:
+
+1. prove the missing hook with a small local patch;
+2. design the narrowest reusable interface;
+3. submit it upstream to LeRobot, LIBERO, or vla-eval;
+4. keep only a compatibility shim in Faultline until the upstream change is available.
+
+Avoid a permanent private fork. Upstream contributions are both better engineering and stronger OSS signal.
+
+---
+
+## 9. How Faultline uses vla-eval
+
+vla-eval is the default execution substrate, not a dependency to rewrite.
+
+Faultline should reuse its current capabilities:
+
+- pinned benchmark environments;
+- LeRobot policy serving;
+- LIBERO integration;
+- episode sharding and shared work queue;
+- rerunning unfinished work under the same evaluation ID;
+- SQLite per-step/per-episode recording;
+- W&B/Trackio mirroring;
+- CPU rendering to preserve GPU capacity for the policy;
+- Python API for evaluation during training.
+
+Faultline adds capture hooks and capsule semantics around the rollout.
+
+Where low-level LIBERO state cannot be accessed through the existing vla-eval interface, the change should be implemented as a small benchmark-side instrumentation hook and proposed upstream rather than by creating a separate Faultline evaluator.
+
+---
+
+## 10. How Faultline uses LeRobot
+
+LeRobot is the policy, data, and training substrate.
+
+Faultline should rely on LeRobot for:
+
+- loading SmolVLA and future supported policies;
+- matching preprocessing to the checkpoint;
+- LIBERO environment behavior;
+- SmolVLA action sampling with explicitly supplied noise;
+- LeRobotDataset v3 repair datasets;
+- normal fine-tuning and parameter-efficient training paths;
+- future real-robot execution through LeRobot's hardware abstractions.
+
+Faultline's important addition is to preserve the data that LeRobot normally treats as transient during evaluation: simulator state, policy stochastic input, exact version provenance, replay evidence, and failure lineage.
+
+For fair policy comparison, Faultline should follow LeRobot's current LIBERO guidance: fixed initial states, matched seeds, hard resets for reproduction-sensitive runs, and paired evaluations that actually start from the same captured capsule rather than assuming the same seed implies the same scene.
+
+---
+
+## 11. Storage model
+
+Keep storage simple and local-first.
+
+### SQLite
+
+Use SQLite for:
+
+- capsule IDs and status;
+- provenance metadata;
+- links between source rollout, reproductions, regression cases, repair runs, and policy versions;
+- validation outcomes;
+- artifact locations;
+- resumable Faultline-specific state.
+
+Do not duplicate vla-eval's full recording database. Store references to its evaluation ID and recording when possible.
+
+### Parquet
+
+Use Parquet for Faultline-specific step data that is not already retained by vla-eval or that must travel with a standalone capsule, such as aligned state/action comparison tables and divergence results.
+
+### Media and large artifacts
+
+Use normal files for rollout videos, observation snapshots, serialized simulator state, and other large binary evidence. Keep video only for failures and useful controls by default.
+
+### Portable capsule export
+
+A capsule export should be a self-describing directory or archive with a versioned manifest and referenced artifacts. It should not invent a new robot dataset format.
+
+Repair data remains LeRobotDataset v3. Policy comparison remains policy-diff-compatible. Campaign execution remains vla-eval-compatible.
+
+---
+
+## 12. W&B and MLOps integration
+
+W&B should be a first-class integration, but never Faultline's source of truth.
+
+Because vla-eval already supports W&B and uses a stable evaluation ID, Faultline should attach to the same logical campaign rather than create duplicate execution runs.
+
+Useful W&B information includes:
+
+- campaign and policy identity;
+- candidate and confirmed failure counts;
+- reproduction levels;
+- failure-rate estimates;
+- divergence summaries;
+- selected failure videos;
+- repair-data lineage summaries;
+- baseline versus repaired results;
+- links or artifacts for promoted regression capsules.
+
+Large raw simulator state does not need to be uploaded by default. A company can map Faultline's artifact-storage interface to S3/GCS/internal object storage while keeping the same capsule IDs.
+
+The tracking interface should remain backend-neutral so MLflow or an internal tracker can be added without changing core logic.
+
+---
+
+## 13. Repair workflow
+
+Repair remains inside the project because it demonstrates the complete failure-to-fix loop and provides post-training engineering depth.
+
+Faultline should:
+
+1. select confirmed failure capsules for repair;
+2. construct targeted training examples from conditions where valid data can be generated or replayed;
+3. store explicit lineage from repair examples to source capsules;
+4. create a valid LeRobotDataset v3 dataset;
+5. invoke the standard LeRobot fine-tuning path rather than implement a trainer;
+6. register the resulting checkpoint as a new policy version;
+7. rerun baseline and repaired policies on matched capsules;
+8. evaluate clean and held-out conditions;
+9. export policy-diff-compatible results for the statistical verdict.
+
+The main engineering claim is not that Faultline invents a better optimizer. It is that the complete evidence chain from failure to repair is preserved and testable.
+
+---
+
+## 14. Compute and Colab Pro strategy
+
+The project must work primarily with intermittent single-GPU Colab Pro sessions.
+
+### Use existing resumability
+
+Do not build a second distributed work queue. Reuse vla-eval's evaluation IDs, SQLite recording, sharding, requeue behavior, and resume semantics when running campaigns.
+
+Faultline only needs to make its capsule creation and reproduction operations idempotent so an interrupted session can resume from persisted capsule state.
+
+### GPU usage
+
+Reserve the GPU primarily for SmolVLA inference and repair fine-tuning. Use vla-eval's CPU rendering path for LIBERO where practical.
+
+### Persistent state
+
+Keep active SQLite databases on the local Colab filesystem. Periodically copy committed capsule bundles and run metadata to persistent storage such as Google Drive, W&B Artifacts, or the Hugging Face Hub as appropriate.
+
+Do not run a concurrently written SQLite database directly from Google Drive.
+
+### Rollout budget
+
+Broad campaigns use mostly one rollout per condition. Repeated policy reruns are reserved for candidate failures and regression verification.
+
+Use adaptive stopping so obvious noise and obvious reproducible failures do not consume the same number of reruns.
+
+### Video budget
+
+Record or retain video for candidate failures, confirmed failures, minimized cases, selected controls, and before/after repair evidence. Do not retain every successful rollout video by default.
+
+---
+
+## 15. Core implementation order
+
+This is a dependency order, not a timeline.
+
+### A. Capsule capture proof
+
+Capture one SmolVLA failure on LIBERO with enough policy, environment, stochastic, and version state to create a capsule.
+
+Measure how much better the capsule reproduces the failure than a seed-only rerun. This is the first headline engineering result.
+
+### B. Action replay
+
+Restore the captured scene and replay recorded actions. Measure trajectory and outcome fidelity.
+
+This validates environment-state capture independently of policy randomness.
+
+### C. Policy rerun
+
+Restore the same capsule and let SmolVLA act again with either captured noise or fresh noise.
+
+This separates exact execution reconstruction from statistical policy reproduction.
+
+### D. Divergence finder
+
+Compare original and replayed executions step by step and identify the first divergent layer: state, observation, policy input, policy noise, predicted action, executed action, or simulator transition.
+
+### E. Capsule validation
+
+Add selective repeated reruns and confidence-aware confirmation of candidate failures.
+
+### F. Minimization
+
+Reduce perturbations while revalidating failure probability. Use established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
+
+### G. Regression promotion
+
+Promote confirmed capsules into named regression cases and export compatible run data to policy-diff and, optionally, robogate.
+
+### H. Repair
+
+Build targeted LeRobotDataset v3 repair data, fine-tune SmolVLA through LeRobot, and link the resulting checkpoint back to the source capsules.
+
+### I. Verification
+
+Run baseline and repaired policies against identical capsule sets, clean tasks, and held-out conditions. Use policy-diff for the policy-level statistical comparison.
+
+### J. OSS hardening
+
+Stabilize the capsule schema, document compatibility, add migration support, provide small reproducible fixtures, and upstream any generally useful LeRobot/vla-eval hooks instead of keeping them private.
+
+---
+
+## 16. Company workflow
+
+Faultline should fit between evaluation and training without forcing a robotics company to replace its existing stack.
+
+A typical team workflow is:
+
+- the team evaluates a policy using vla-eval, LeRobot, or its own compatible runner;
+- Faultline captures important failures as capsules;
+- engineers use action replay and the divergence report to debug the failure;
+- policy reruns establish whether the failure is stable or stochastic;
+- confirmed capsules are stored as regression assets;
+- targeted repair data is exported through LeRobotDataset or the team's normal data path;
+- the team's standard trainer or LeRobot produces a new checkpoint;
+- Faultline evaluates the new checkpoint on the same capsules;
+- policy-diff provides the statistical before/after verdict;
+- W&B or the company's MLOps platform stores the visible experiment history;
+- promoted regression cases can feed an existing CI/release gate such as robogate or a company-internal gate.
+
+Faultline adds value even if the company uses only the capsule, replay, and divergence pieces.
+
+---
+
+## 17. OSS product requirements
+
+The public project should behave like reusable engineering software rather than a paper repository.
+
+Required qualities:
+
+- stable, versioned capsule schema;
+- immutable provenance where possible;
+- explicit compatibility matrix for LeRobot, LIBERO, vla-eval, MuJoCo, and supported policies;
+- clean errors when exact reproduction is impossible because required state was not captured;
+- machine-readable reproduction and divergence reports;
+- resumable/idempotent operations;
+- local-first operation with optional W&B/Hugging Face integrations;
+- no mandatory hosted service;
+- small public fixtures that let contributors test the core without expensive GPU runs;
+- upstream-first patches for missing OSS hooks;
+- no permanent private forks of LeRobot, LIBERO, or vla-eval;
+- documented export paths to policy-diff and other downstream tools;
+- backward-compatible reading of older capsules whenever practical.
+
+---
+
+## 18. What success looks like
+
+Faultline is useful if it can prove the following end to end:
+
+1. A SmolVLA/LIBERO failure that a seed alone does not reliably recreate can be captured as a capsule.
+2. Action replay can determine whether the simulator/environment part of the failure was reconstructed faithfully.
+3. Policy rerun can separately measure the failure rate under fresh policy stochasticity.
+4. When reproduction differs, Faultline can identify the first meaningful divergence rather than returning only a pass/fail result.
+5. Capsules preserve the model, preprocessing, simulator, benchmark, reset, and runtime provenance needed to interpret the result.
+6. A confirmed failure can be reduced and promoted to a reusable regression case.
+7. Repair examples can be represented as standard LeRobotDataset v3 data rather than a proprietary format.
+8. A repaired checkpoint can be tested on the exact same capsule set as the baseline.
+9. policy-diff-compatible results can establish whether the before/after change is real rather than stochastic noise.
+10. W&B can show the experiment history without becoming the canonical Faultline store.
+11. Interrupted Colab runs can continue without repeating committed evaluation work.
+12. Another researcher or robotics team can load a published capsule and understand exactly what Faultline could and could not reproduce.
+
+The most important headline metric is **capsule reproduction rate versus seed-only reproduction rate**, with separate reporting for action replay and policy rerun.
+
+---
+
+## 19. Reference OSS projects
+
+Faultline should track these projects closely and prefer compatibility or upstream contribution over duplication:
+
+- AllenAI vla-evaluation-harness — https://github.com/allenai/vla-evaluation-harness
+- Hugging Face LeRobot — https://github.com/huggingface/lerobot
+- policy-diff — https://github.com/saksham18kukreja/policy-diff
+- Rollout Doctor — https://github.com/VaishGajaraj/rollout-doctor
+- Provael — https://github.com/provael/provael
+- robogate / PhysicalAIInfra — https://github.com/davore/PhysicalAIInfra
+- VLARUX — https://github.com/vlarux/vlarux
+- Weights & Biases — https://wandb.ai/
+- Hugging Face Hub — https://huggingface.co/
+
+The code and behavior of these dependencies should be treated as versioned external contracts. Faultline should pin known-good versions for published results and maintain a compatibility matrix rather than copying their implementation into the repository.
+
+---
+
+## 20. Visual product and demo surface
+
+Faultline should be visually compelling because robot failures are inherently observable. The visual layer is not a separate marketing toy; it should render the same capsule evidence used for debugging and verification.
+
+### Core visual demo
+
+The public demo should communicate one complete story with minimal explanation:
+
+1. a robot policy fails;
+2. Faultline captures the failure as a capsule;
+3. a seed-only rerun does not faithfully reproduce it;
+4. capsule replay reconstructs the failure more faithfully;
+5. Faultline identifies the first meaningful divergence;
+6. the failure is repaired;
+7. the baseline and repaired policies are shown on the same regression cases.
+
+The launch video and website should prioritize synchronized robot footage over terminal output or generic dashboards.
+
+### Synchronized replay viewer
+
+A capsule viewer should support synchronized inspection of the original rollout, action replay, policy rerun, and repaired-policy rollout. A shared timeline should align video, robot state, actions, and the first detected divergence.
+
+The viewer is useful engineering software: a capsule should be shareable as a compact robot-policy bug report that another engineer can inspect without rerunning the full campaign.
+
+### Ghost trajectory overlay
+
+The viewer should support a 3D trajectory overlay that compares the failed and repaired executions in the same scene. At minimum, show the end-effector path and key task-object motion for the baseline and repaired policy. The overlay should make the point of divergence visually obvious and remain tied to the recorded capsule data rather than inferred animation.
+
+This is a priority demo feature because it makes policy behavior differences understandable immediately while also being useful for debugging.
+
+### Regression wall
+
+A later visual surface can show a grid of looping regression episodes and allow the viewer to switch between baseline and repaired policy versions. Previously failing cases should visibly change state only when the underlying verification result supports the change.
+
+### Presentation rules
+
+- Keep the simulation viewport primary and technical overlays secondary.
+- Show exact provenance and statistical confidence in drill-down views, not as visual clutter in the hero demo.
+- Never visually imply deterministic reproduction when Faultline only achieved trajectory-level or statistical reproduction.
+- Generate public demo media from real Faultline artifacts and verified runs.
+- Avoid building a large custom observability product when W&B, VLARUX, or another existing tool already provides the needed generic surface.
+
+---
+
+## 21. Parallel development contract
+
+Faultline is intended to be developed by multiple parallel coding agents. The repository must therefore make component ownership and shared contracts explicit so independent workstreams can merge cleanly.
+
+### Source of truth
+
+The repository, this plan, accepted design notes, schemas, and tests are the source of truth. Agent conversation history is not. Important decisions discovered in one workstream must be committed as a short design note, schema change, test, or documented interface before another workstream depends on them.
+
+### Stable shared contracts
+
+The highest-risk shared interfaces should be defined before many components are implemented in parallel:
+
+- failure capsule manifest and schema versioning;
+- artifact identity and provenance rules;
+- rollout/episode reference model;
+- replay result and reproduction-level model;
+- divergence report format;
+- regression-case representation;
+- repair lineage representation;
+- external integration boundaries for LeRobot, vla-eval, policy-diff, W&B, and Hugging Face.
+
+Agents may implement internals independently, but changes to these contracts require explicit review because they affect multiple subsystems.
+
+### Recommended independent workstreams
+
+The project can be split into the following relatively independent areas once the shared contracts are agreed:
+
+- **OSS integration:** study and adapt LeRobot, LIBERO, and vla-eval capture/reset/noise hooks; upstream missing generic hooks where appropriate.
+- **Capsule and storage:** manifest, provenance, artifact layout, SQLite metadata, portable export/import, schema migration.
+- **Replay and divergence:** action replay, policy rerun, fidelity checks, step alignment, first-divergence localization.
+- **Validation and minimization:** selective reruns, reproduction confidence, adaptive stopping, noise-aware shrinking.
+- **Repair and verification:** LeRobotDataset repair export, LeRobot fine-tuning orchestration, baseline control, policy-diff integration.
+- **MLOps integrations:** W&B artifact/run linkage, Hugging Face publication, backend-neutral tracker interface.
+- **Viewer and demo:** synchronized replay viewer, capsule inspection, ghost trajectory overlay, before/after regression visualization.
+- **Quality and compatibility:** fixtures, deterministic tests where possible, compatibility matrix, failure injection, regression tests for Faultline itself.
+
+### Merge discipline
+
+Parallel workstreams should avoid editing the same central files unnecessarily. Each workstream should expose a small reviewed interface and test against fixtures rather than reaching into another component's internals.
+
+A component should be merged only when it includes its acceptance evidence: tests, a reproducible fixture, or a real captured artifact demonstrating the behavior. After several branches merge, run the combined end-to-end capsule flow before starting another large fan-out.
+
+### Coordination between agents
+
+Use one coordinator session to maintain the current architectural state, dispatch bounded workstreams, review outputs, and propagate interface changes. Worker agents should not assume that another workspace has unmerged code. Dependencies between workstreams should be communicated through merged contracts, committed design notes, or explicit handoffs rather than informal assumptions.
+
+When a worker discovers that an existing OSS project already implements a required capability, it should prefer integration or an upstream contribution and report that finding before implementing a duplicate subsystem.
