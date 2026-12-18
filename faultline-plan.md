@@ -117,6 +117,30 @@ The store manages capsule metadata, large trajectory/media artifacts, reproducti
 
 The local store remains the source of truth. W&B, Hugging Face, CI systems, or company object stores are optional mirrors or consumers.
 
+#### Capsule identity
+
+A capsule's ID is the content hash of its canonical manifest, which itself references artifacts by content hash. Identical evidence yields the same ID, so deduplication and integrity checks are automatic and tampering is detectable. Human-readable aliases (for example `libero-spatial-t3-camera-tilt-001`) map to IDs and may change; IDs never do.
+
+#### Capsule lifecycle
+
+A capsule's evidence is immutable. Its status is not: status, reproduction attempts, and links live in the store and reference the capsule ID. Every capsule moves through one explicit state machine:
+
+```
+candidate ──► validated ──► confirmed ──► minimized ──► promoted ──► repaired ──► verified
+    │             │                                        │                       │
+    └► rejected   └► flaky (failure rate not elevated)     └► retired              └► regressed
+```
+
+- **candidate:** captured by an oracle, not yet rerun;
+- **validated / rejected / flaky:** after selective reruns, the failure rate is or is not reliably elevated;
+- **confirmed:** validated with a recorded reproduction level;
+- **minimized:** a smaller tested condition has been derived and linked as a child capsule;
+- **promoted:** a named regression case;
+- **repaired / verified / regressed:** a repaired checkpoint exists, passes or fails verification on this case, or a later checkpoint fails it again;
+- **retired:** intentionally removed from active regression suites, with a reason.
+
+Every transition is recorded with time, actor, and the evidence that justified it.
+
 ### 4.3 Replay and rerun engine
 
 Faultline supports two separate operations.
@@ -126,6 +150,8 @@ Faultline supports two separate operations.
 **Policy rerun** restores the captured environment but lets the policy generate actions again. This measures whether the captured condition exposes a repeatable policy weakness under fresh policy stochasticity.
 
 These two results must never be conflated.
+
+**Cross-version replay** restores an existing capsule on newer dependency versions (for example a new LeRobot, MuJoCo, or LIBERO release) and compares the result to the original. This detects regressions caused by infrastructure changes rather than by the policy, and is a first-class operation alongside replay and rerun.
 
 ### 4.4 Divergence engine
 
@@ -520,6 +546,18 @@ A capsule export should be a self-describing directory or archive with a version
 
 Repair data remains LeRobotDataset v3. Policy comparison remains policy-diff-compatible. Campaign execution remains vla-eval-compatible.
 
+### File formats
+
+- **Manifest:** JSON, validated against a published, versioned JSON Schema.
+- **Step tables:** Parquet with declared Arrow schemas.
+- **Arrays and simulator state:** safetensors or NumPy `.npz`.
+- **Media:** MP4 and PNG.
+- **Out-of-process adapter protocol:** a versioned, language-neutral RPC protocol (gRPC with protobuf is the leading candidate; the choice is recorded as an architecture decision record).
+
+### Safe loading
+
+Capsules will be shared publicly, so a capsule is untrusted input. Loading, inspecting, or replaying a capsule must never execute code from it. Pickle, unsafe `torch.load`, and any other format that can execute code are forbidden inside capsules. Faultline verifies manifest checksums before use and refuses capsules that reference artifacts outside their own directory.
+
 ---
 
 ## 14. W&B and MLOps integration
@@ -591,6 +629,10 @@ Do not run a concurrently written SQLite database directly from Google Drive.
 Broad campaigns use mostly one rollout per condition. Repeated policy reruns are reserved for candidate failures and regression verification.
 
 Use adaptive stopping so obvious noise and obvious reproducible failures do not consume the same number of reruns.
+
+### Shared budget manager
+
+Discovery, validation, minimization, and verification all spend the same rollouts. A single budget manager allocates rollouts across them, persists its decisions, and uses deterministic seeds so an interrupted session resumes with the same allocation instead of re-spending budget. This applies to any compute environment, not only Colab.
 
 ### Video budget
 
@@ -793,6 +835,8 @@ Faultline is intended to be developed by multiple parallel coding agents. The re
 
 The repository, this plan, accepted design notes, schemas, and tests are the source of truth. Agent conversation history is not. Important decisions discovered in one workstream must be committed as a short design note, schema change, test, or documented interface before another workstream depends on them.
 
+Architectural decisions are recorded as short architecture decision records (ADRs) in `docs/adr/`, each stating the context, the decision, the alternatives considered, and the consequences.
+
 ### Stable shared contracts
 
 The highest-risk shared interfaces should be defined before many components are implemented in parallel:
@@ -803,6 +847,7 @@ The highest-risk shared interfaces should be defined before many components are 
 - rollout/episode reference model;
 - replay result and reproduction-level model;
 - divergence report format;
+- capsule identity and lifecycle state machine;
 - regression-case representation;
 - repair lineage representation;
 - external integration boundaries for LeRobot, vla-eval, policy-diff, W&B, and Hugging Face.
