@@ -22,7 +22,11 @@ Notebooks are clients of the product, not part of it:
 
 | Notebook | What it does | Runtime |
 | --- | --- | --- |
-| *(added with the LIBERO and SmolVLA adapters)* | | |
+| [`01_libero_smolvla_quickstart`](colab/01_libero_smolvla_quickstart.ipynb) | Adapter check, calibration, capture under a camera shift, then replay, rerun, and diff of one SmolVLA failure | GPU, ~20–30 min on a T4 |
+| [`02_libero_smolvla_reproduction`](colab/02_libero_smolvla_reproduction.ipynb) | Headline experiment: capsule vs seed-only reproduction, clean and discovery pools reported separately | GPU, ~1.5–3 h on a T4 |
+
+The notebooks are generated with `nbformat`, so to change one, edit the notebook itself and let the
+pre-commit hook strip it.
 
 Open a notebook in Colab with
 `https://colab.research.google.com/github/SabariIyyappan/FaultLine/blob/main/notebooks/colab/<name>.ipynb`.

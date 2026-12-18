@@ -6,7 +6,9 @@ FaultLine policy adapter for [LeRobot](https://github.com/huggingface/lerobot) p
 ```python
 from faultline_lerobot.policy import LeRobotPolicy
 
-policy = LeRobotPolicy("lerobot/smolvla_libero", revision="1611e7bf8e0769ca05e39c7604fdee32a96dd82d")
+policy = LeRobotPolicy(
+    "lerobot/smolvla_libero", revision="1611e7bf8e0769ca05e39c7604fdee32a96dd82d"
+)
 ```
 
 The inference path is the one `lerobot-eval` uses (environment preprocessor, policy preprocessor,
