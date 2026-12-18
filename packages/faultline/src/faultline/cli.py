@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import uuid
 from pathlib import Path
 from typing import Annotated
 
@@ -16,7 +19,20 @@ app = typer.Typer(
     add_completion=False,
 )
 schema_app = typer.Typer(help="Work with the public JSON Schemas.", no_args_is_help=True)
+bench_app = typer.Typer(help="Measure FaultLine's own overhead.", no_args_is_help=True)
 app.add_typer(schema_app, name="schema")
+app.add_typer(bench_app, name="bench")
+
+DEFAULT_STORE = Path(os.environ.get("FAULTLINE_STORE", ".faultline"))
+
+StoreOption = Annotated[
+    Path, typer.Option("--store", help="Capsule store directory (env: FAULTLINE_STORE).")
+]
+StackOption = Annotated[str, typer.Option("--stack", help="Installed stack name.")]
+PerturbOption = Annotated[
+    list[str] | None,
+    typer.Option("--perturb", "-p", help="Perturbation NAME=VALUE; repeatable."),
+]
 
 
 @app.callback()
@@ -28,6 +44,157 @@ def main() -> None:
 def version() -> None:
     """Print the FaultLine version."""
     typer.echo(__version__)
+
+
+@app.command()
+def stacks() -> None:
+    """List installed robot stacks."""
+    from faultline.stacks import available_stacks
+
+    for name in available_stacks():
+        typer.echo(name)
+
+
+@app.command()
+def capture(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    episodes: Annotated[int, typer.Option(min=1, help="Number of episodes.")] = 10,
+    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
+    perturb: PerturbOption = None,
+    init: Annotated[
+        list[str] | None,
+        typer.Option(help="Initial state id; repeatable. Default: cycle all of the stack's."),
+    ] = None,
+    max_steps: Annotated[int | None, typer.Option(help="Override the step budget.")] = None,
+    ring_chunks: Annotated[int | None, typer.Option(help="Keep only the last N chunks.")] = None,
+    all_episodes: Annotated[bool, typer.Option("--all", help="Also persist successes.")] = False,
+    eval_id: Annotated[str | None, typer.Option(help="Evaluation id; default random.")] = None,
+) -> None:
+    """Run episodes on a stack and capture flagged rollouts as capsules."""
+    from faultline.campaign import episode_specs, parse_perturbations
+    from faultline.capture import CaptureSession
+    from faultline.ids import short_id
+    from faultline.rollout import rollout
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    loaded = load_stack(stack)
+    point = parse_perturbations(perturb or [])
+    specs = episode_specs(
+        count=episodes,
+        base_seed=seed,
+        max_steps=max_steps or loaded.max_steps,
+        initial_state_ids=init or list(loaded.initial_state_ids),
+        point=point,
+    )
+    run_id = eval_id or f"eval-{uuid.uuid4().hex[:12]}"
+    with CapsuleStore(store) as capsule_store:
+        session = CaptureSession(
+            loaded.env,
+            loaded.policy,
+            loaded.oracles,
+            store=capsule_store,
+            ring_chunks=ring_chunks,
+            persist_all=all_episodes,
+        )
+        for spec in specs:
+            rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)
+    loaded.close()
+
+    successes = sum(r.success for r in session.results)
+    typer.echo(f"{run_id}: {successes}/{len(session.results)} episodes succeeded")
+    for result in session.results:
+        if result.capsule is None:
+            continue
+        mode = result.capsule.manifest.outcome.failure_mode or "-"
+        typer.echo(
+            f"  {short_id(result.capsule.capsule_id)}  {result.episode_id}  "
+            f"{'success' if result.success else 'FAIL'}  {mode}"
+        )
+
+
+@app.command("list")
+def list_capsules(
+    store: StoreOption = DEFAULT_STORE,
+    state: Annotated[str | None, typer.Option(help="Filter by lifecycle state.")] = None,
+    limit: Annotated[int, typer.Option(min=1)] = 50,
+) -> None:
+    """List capsules in the store."""
+    from faultline.ids import short_id
+    from faultline.schema import LifecycleState
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store:
+        rows = capsule_store.list(state=LifecycleState(state) if state else None, limit=limit)
+    for row in rows:
+        typer.echo(
+            f"{short_id(row.capsule_id)}  {row.state.value:<10} {row.task:<14} "
+            f"{'success' if row.success else 'FAIL':<8} {row.failure_mode or '-'}"
+        )
+
+
+@app.command()
+def show(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the full manifest.")] = False,
+) -> None:
+    """Show a capsule: identity, outcome, lifecycle, and reproduction attempts."""
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store:
+        capsule = capsule_store.get(ref)
+        if as_json:
+            typer.echo(capsule.manifest.model_dump_json(indent=2))
+            return
+        m = capsule.manifest
+        point = m.perturbation_point.values if m.perturbation_point else {}
+        typer.echo(f"capsule   {capsule.capsule_id}")
+        typer.echo(f"state     {capsule_store.state(ref).value}")
+        typer.echo(f"policy    {m.policy.name} ({m.policy.checkpoint})")
+        typer.echo(f"env       {m.env.benchmark}/{m.env.task} init={m.episode.initial_state_id}")
+        typer.echo(f"episode   seed={m.episode.seed} steps={m.outcome.episode_length}")
+        typer.echo(f"perturb   {json.dumps(point, sort_keys=True)}")
+        typer.echo(
+            f"outcome   {'success' if m.outcome.success else 'failure'}: {m.outcome.failure_mode}"
+        )
+        for transition in capsule_store.history(ref):
+            typer.echo(
+                f"history   {transition.at} {transition.to_state.value} by {transition.actor}"
+            )
+        for attempt in capsule_store.attempts(ref):
+            typer.echo(
+                f"attempt   {attempt.kind.value}: {attempt.level.value} "
+                f"({attempt.failure_mode_reproductions}/{attempt.attempts})"
+            )
+
+
+@bench_app.command("capture")
+def bench_capture(
+    stack: StackOption,
+    episodes: Annotated[int, typer.Option(min=1)] = 20,
+    seed: int = 0,
+) -> None:
+    """Report capture overhead and bytes per capsule for a stack."""
+    from faultline.bench import benchmark_capture
+    from faultline.campaign import episode_specs
+    from faultline.stacks import load_stack
+
+    loaded = load_stack(stack)
+    specs = episode_specs(
+        count=episodes,
+        base_seed=seed,
+        max_steps=loaded.max_steps,
+        initial_state_ids=list(loaded.initial_state_ids),
+    )
+    result = benchmark_capture(loaded, specs)
+    loaded.close()
+    typer.echo(f"episodes            {result.episodes}")
+    typer.echo(f"baseline            {result.baseline_seconds:.2f}s")
+    typer.echo(f"with capture        {result.capture_seconds:.2f}s")
+    typer.echo(f"overhead            {result.overhead * 100:.1f}%")
+    typer.echo(f"mean capsule size   {result.mean_capsule_bytes / 1024:.0f} KiB")
 
 
 @schema_app.command("export")
