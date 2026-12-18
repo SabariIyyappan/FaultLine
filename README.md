@@ -13,9 +13,50 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
                                             └──── reproduction level ◄──────┘
 ```
 
-> **Status: pre-alpha.** The core contracts and a toy MuJoCo reference stack are under active
-> development. APIs and the capsule schema will change before `v1.0`. See the
+> **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
+> conformance kit work end to end on a toy MuJoCo reference stack. LIBERO and SmolVLA adapters are
+> next. APIs and the capsule schema may change before `v1.0`. See the
 > [project plan](faultline-plan.md) for the full design.
+
+## Quickstart
+
+```bash
+uv sync
+uv run faultline adapter check --stack mujoco-toy          # measure what the stack really supports
+uv run faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20
+uv run faultline list
+uv run faultline replay <capsule>                         # action replay: exact?
+uv run faultline rerun <capsule> --fresh-noise -n 30 --reference-rate 0.05
+uv run faultline calibrate --stack mujoco-toy             # per-channel noise floors on this machine
+uv run faultline diff <capsule>                           # where and why reproduction diverged
+```
+
+Capsule references accept a full ID, a unique prefix of at least six characters, or an alias.
+
+## What works today
+
+| Capability | Command | Notes |
+| --- | --- | --- |
+| Capture failures as content-addressed capsules | `capture` | Two-sided join validation, ring buffer, scene snapshots, captured noise and perturbation draws |
+| Action replay | `replay` | Restores the scene and feeds back recorded actions |
+| Policy rerun | `rerun` | Captured noise, fresh noise, or a seed-only baseline, with Wilson intervals |
+| Honest reproduction levels | all | Capped by the capsule's capabilities; statistical claims need a reference failure rate |
+| Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
+| Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
+| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy results](docs/results/toy-reproduction-v0.1.md)) |
+
+## Bring your own stack
+
+FaultLine's core never imports a simulator or model library. A stack is an `EnvAdapter`, a
+`PolicyAdapter`, and optional `FailureOracle`s, registered under the `faultline.stacks` entry point:
+
+```toml
+[project.entry-points."faultline.stacks"]
+my-robot = "my_company.faultline_stack:make_stack"
+```
+
+Run `faultline adapter check --stack my-robot` to see which reproduction levels your stack can
+honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a complete example.
 
 ## Principles
 
@@ -34,6 +75,8 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 | Path | Purpose |
 | --- | --- |
 | `packages/faultline` | Stack-agnostic core and CLI |
+| `packages/faultline-mujoco` | Toy MuJoCo reference stack and example adapters |
+| `docs/results` | Published experiment results with raw JSON |
 | `docs/adr` | Architecture decision records |
 | `schemas` | Generated JSON Schemas for the public contracts |
 | `faultline-plan.md` | Product and architecture plan |
