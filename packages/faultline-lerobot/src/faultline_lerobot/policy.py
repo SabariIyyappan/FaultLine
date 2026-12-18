@@ -108,7 +108,10 @@ class LeRobotPolicy:
         )
         from lerobot.processor.relative_action_processor import RelativeActionsProcessorStep
 
-        if any(step.enabled for step in self.preprocessor.get_steps(RelativeActionsProcessorStep)):
+        if any(
+            isinstance(step, RelativeActionsProcessorStep) and step.enabled
+            for step in self.preprocessor.steps
+        ):
             raise NotImplementedError(
                 "relative-action policies re-anchor queued actions; not supported yet"
             )
