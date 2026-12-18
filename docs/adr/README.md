@@ -9,3 +9,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0002](0002-contracts-as-pydantic-and-json-schema.md) | Contracts as pydantic models and JSON Schema | Accepted |
 | [0003](0003-capsule-file-formats-and-safe-loading.md) | Capsule file formats and safe loading | Accepted |
 | [0004](0004-license-and-versioning-policy.md) | License and versioning policy | Accepted |
+| [0005](0005-heavy-adapters-outside-the-workspace-lock.md) | Heavy stack adapters live outside the workspace lock | Accepted |

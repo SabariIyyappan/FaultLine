@@ -10,6 +10,8 @@ package = false
 
 [tool.uv.workspace]
 members = ["packages/*"]
+# Heavy stacks with their own dependency ranges (ADR 0005).
+exclude = ["packages/faultline-lerobot", "packages/faultline-libero"]
 
 [tool.uv.sources]
 faultline = { workspace = true }
@@ -42,7 +44,13 @@ known-first-party = ["faultline", "faultline_mujoco"]
 # -------------------------------------------------------------- pyright
 [tool.pyright]
 include = ["packages"]
-exclude = ["**/.venv", "**/__pycache__"]
+exclude = [
+  "**/.venv",
+  "**/__pycache__",
+  # Type-checked where torch, lerobot, and libero are installed (ADR 0005).
+  "packages/faultline-lerobot",
+  "packages/faultline-libero",
+]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
 strict = ["packages/faultline/src"]
@@ -51,6 +59,8 @@ reportMissingTypeStubs = false
 # --------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["packages"]
+# Pure helpers of the adapters outside the workspace lock (ADR 0005).
+pythonpath = ["packages/faultline-lerobot/src", "packages/faultline-libero/src"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 xfail_strict = true
 
