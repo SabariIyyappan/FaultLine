@@ -3,7 +3,7 @@ name = "faultline-workspace"
 version = "0.0.0"
 description = "Development workspace for FaultLine (not published)."
 requires-python = ">=3.10"
-dependencies = ["faultline"]
+dependencies = ["faultline", "faultline-mujoco"]
 
 [tool.uv]
 package = false
@@ -13,6 +13,7 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 faultline = { workspace = true }
+faultline-mujoco = { workspace = true }
 
 [dependency-groups]
 dev = [

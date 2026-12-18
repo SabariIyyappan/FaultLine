@@ -1,0 +1,26 @@
+[project]
+name = "faultline-mujoco"
+dynamic = ["version"]
+description = "Toy MuJoCo reference stack and example adapters for FaultLine."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "FaultLine contributors" }]
+dependencies = [
+  "faultline",
+  "mujoco>=3.2",
+  "numpy>=1.26",
+]
+
+[project.entry-points."faultline.stacks"]
+mujoco-toy = "faultline_mujoco.stack:make_stack"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/faultline_mujoco/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faultline_mujoco"]
