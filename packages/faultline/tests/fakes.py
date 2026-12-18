@@ -43,7 +43,7 @@ class FakeEnv:
             restageable_initial_condition=True,
             deterministic_physics=True,
             build_time_perturbations=True,
-            step_perturbations=True,
+            step_perturbations=False,
         )
 
     def channels(self) -> Sequence[ChannelSpec]:

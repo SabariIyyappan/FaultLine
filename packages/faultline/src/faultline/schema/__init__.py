@@ -5,6 +5,7 @@ Every model here is part of the public, versioned capsule schema (see ADR 0002).
 
 from faultline.schema._base import SCHEMA_VERSION, Contract
 from faultline.schema.capabilities import Capabilities, EnvCapabilities, PolicyCapabilities
+from faultline.schema.conformance import CheckResult, CheckStatus, ConformanceReport
 from faultline.schema.divergence import (
     Calibration,
     ChannelCalibration,
@@ -59,7 +60,10 @@ __all__ = [
     "ChannelCalibration",
     "ChannelLayer",
     "ChannelSpec",
+    "CheckResult",
+    "CheckStatus",
     "ConfirmationMethod",
+    "ConformanceReport",
     "ConstructionRecipe",
     "Contract",
     "DivergenceCandidate",

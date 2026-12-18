@@ -1,0 +1,419 @@
+{
+  "$defs": {
+    "ActionChunkConfig": {
+      "additionalProperties": false,
+      "description": "How the policy groups actions into chunks.",
+      "properties": {
+        "chunk_size": {
+          "description": "Number of actions predicted per inference.",
+          "minimum": 1,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "n_action_steps": {
+          "description": "Number of predicted actions executed per chunk.",
+          "minimum": 1,
+          "title": "N Action Steps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chunk_size",
+        "n_action_steps"
+      ],
+      "title": "ActionChunkConfig",
+      "type": "object"
+    },
+    "Capabilities": {
+      "additionalProperties": false,
+      "description": "Capabilities in effect for a capsule, as declared or as measured by the conformance kit.",
+      "properties": {
+        "env": {
+          "$ref": "#/$defs/EnvCapabilities"
+        },
+        "measured": {
+          "default": false,
+          "description": "True if verified by the conformance kit rather than declared.",
+          "title": "Measured",
+          "type": "boolean"
+        },
+        "policy": {
+          "$ref": "#/$defs/PolicyCapabilities"
+        }
+      },
+      "required": [
+        "policy",
+        "env"
+      ],
+      "title": "Capabilities",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "measures": {
+          "default": [],
+          "description": "Capability flags (e.g. 'env.snapshot_restore') this check measures.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Measures",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckStatus"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "CheckStatus": {
+      "enum": [
+        "pass",
+        "fail",
+        "warn",
+        "skip"
+      ],
+      "title": "CheckStatus",
+      "type": "string"
+    },
+    "EnvCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "build_time_perturbations": {
+          "default": false,
+          "title": "Build Time Perturbations",
+          "type": "boolean"
+        },
+        "deterministic_physics": {
+          "description": "Same state and action always give the same next state.",
+          "title": "Deterministic Physics",
+          "type": "boolean"
+        },
+        "restageable_initial_condition": {
+          "description": "The initial condition can be re-created (sim reset by id, physical re-staging).",
+          "title": "Restageable Initial Condition",
+          "type": "boolean"
+        },
+        "snapshot_restore": {
+          "description": "Full dynamic state can be saved and restored.",
+          "title": "Snapshot Restore",
+          "type": "boolean"
+        },
+        "step_perturbations": {
+          "default": false,
+          "title": "Step Perturbations",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "snapshot_restore",
+        "restageable_initial_condition",
+        "deterministic_physics"
+      ],
+      "title": "EnvCapabilities",
+      "type": "object"
+    },
+    "EnvIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which environment and task a rollout ran in.",
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "env_seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Seed"
+        },
+        "image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image digest, if any.",
+          "title": "Image Digest"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "reset_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example 'hard' or 'soft'.",
+          "title": "Reset Mode"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suite"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "task_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Version"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Simulator and benchmark versions, e.g. mujoco, libero.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "benchmark",
+        "task"
+      ],
+      "title": "EnvIdentity",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "PolicyCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "deterministic_inference": {
+          "description": "Same observation and stochastic input always give the same action chunk.",
+          "title": "Deterministic Inference",
+          "type": "boolean"
+        },
+        "exposes_model_input": {
+          "default": false,
+          "description": "Processed model input is available for divergence analysis.",
+          "title": "Exposes Model Input",
+          "type": "boolean"
+        },
+        "stochastic_input_control": {
+          "description": "Policy accepts an explicitly supplied stochastic input (e.g. action noise).",
+          "title": "Stochastic Input Control",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stochastic_input_control",
+        "deterministic_inference"
+      ],
+      "title": "PolicyCapabilities",
+      "type": "object"
+    },
+    "PolicyIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which policy produced a rollout.",
+      "properties": {
+        "action_chunk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionChunkConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checkpoint": {
+          "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Config",
+          "type": "object"
+        },
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable content hash of the weights, when available.",
+          "title": "Content Hash"
+        },
+        "name": {
+          "description": "Policy family or adapter name, e.g. 'smolvla'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "processor_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision or hash of preprocessing/normalization.",
+          "title": "Processor Revision"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable checkpoint revision.",
+          "title": "Revision"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Device, CUDA, and runtime details.",
+          "title": "Runtime",
+          "type": "object"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Framework and library versions, e.g. lerobot, torch.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "checkpoint"
+      ],
+      "title": "PolicyIdentity",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/conformance-report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What an adapter pair actually does, as opposed to what it declares.",
+  "properties": {
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/CheckResult"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "declared": {
+      "$ref": "#/$defs/Capabilities"
+    },
+    "env_identity": {
+      "$ref": "#/$defs/EnvIdentity"
+    },
+    "faultline_version": {
+      "title": "Faultline Version",
+      "type": "string"
+    },
+    "measured": {
+      "$ref": "#/$defs/Capabilities",
+      "description": "Declared capabilities that passed their checks; never exceeds 'declared'."
+    },
+    "policy_identity": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stack": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Stack"
+    }
+  },
+  "required": [
+    "faultline_version",
+    "created_at",
+    "stack",
+    "env_identity",
+    "policy_identity",
+    "declared",
+    "measured",
+    "checks"
+  ],
+  "title": "ConformanceReport",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

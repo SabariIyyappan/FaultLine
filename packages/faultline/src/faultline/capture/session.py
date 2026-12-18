@@ -96,13 +96,16 @@ class CaptureSession:
         ring_chunks: int | None = None,
         persist_all: bool = False,
         actor: str = "faultline-capture",
+        capabilities: Capabilities | None = None,
     ) -> None:
+        """``capabilities`` overrides the adapters' declarations, e.g. with a measured set."""
         if ring_chunks is not None and ring_chunks < 1:
             raise ValueError("ring_chunks must be at least 1")
         self.env, self.policy, self.oracles = env, policy, list(oracles)
         self.store = store
         self.failure_source, self.runner, self.actor = failure_source, runner, actor
         self.stack_name = stack_name
+        self.capabilities = capabilities
         self.ring_chunks = ring_chunks
         self.persist_all = persist_all
         self.results: list[CaptureResult] = []
@@ -269,9 +272,8 @@ class CaptureSession:
             policy=self.policy.identity(),
             env=env_identity,
             recipe=context.recipe,
-            capabilities=Capabilities(
-                policy=self.policy.capabilities(), env=self.env.capabilities()
-            ),
+            capabilities=self.capabilities
+            or Capabilities(policy=self.policy.capabilities(), env=self.env.capabilities()),
             channels=tuple(
                 sorted([*self.env.channels(), *self.policy.channels()], key=lambda c: c.order)
             ),

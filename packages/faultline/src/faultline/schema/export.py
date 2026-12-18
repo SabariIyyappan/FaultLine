@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from faultline.schema._base import SCHEMA_VERSION
+from faultline.schema.conformance import ConformanceReport
 from faultline.schema.divergence import Calibration, DivergenceReport
 from faultline.schema.manifest import CapsuleManifest
 from faultline.schema.perturbation import PerturbationSpace
@@ -24,6 +25,7 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "divergence-report": DivergenceReport,
     "perturbation-space": PerturbationSpace,
     "calibration": Calibration,
+    "conformance-report": ConformanceReport,
 }
 
 
