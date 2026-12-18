@@ -53,6 +53,7 @@ Faultline should own only the layer that is missing from the existing ecosystem.
 Faultline owns:
 
 - failure capsule identity and schema;
+- adapter contracts and the capability model that let any policy, environment, runner, or trainer integrate;
 - capture of robot/simulator/policy state needed for reproduction;
 - action replay versus policy rerun;
 - replay fidelity measurement;
@@ -235,7 +236,7 @@ The level and tolerance settings are part of the evidence, not hidden implementa
 
 ## 7. First supported workflow
 
-The reference workflow stays intentionally narrow.
+The reference workflow stays intentionally narrow. Each component below is the first reference adapter behind the contracts in section 11, not a hard dependency of the core.
 
 - **Policy:** SmolVLA.
 - **Environment:** LIBERO.
@@ -325,7 +326,70 @@ For fair policy comparison, Faultline should follow LeRobot's current LIBERO gui
 
 ---
 
-## 11. Storage model
+## 11. Adapter contracts and capability model
+
+Faultline must be usable by robotics companies with proprietary policies, simulators, benchmarks, robots, runners, and trainers. SmolVLA, LIBERO, LeRobot, and vla-eval are the **first reference adapters**, not assumptions baked into the core.
+
+Faultline is not a thin wrapper around one stack. Its value lives in the stack-agnostic core: capsule schema, provenance, replay versus rerun semantics, divergence localization, validation, minimization, regression promotion, and repair lineage. Adapters are thin translations between that core and a specific stack.
+
+### 11.1 Core rule
+
+The Faultline core never imports SmolVLA, LIBERO, LeRobot, vla-eval, W&B, or any other integration directly. Integrations live in separately versioned adapter packages. First-party adapters receive no private APIs: a company adapter written against the public contracts gets exactly the same features, gated only by what its stack can actually do.
+
+### 11.2 Adapter types
+
+- **PolicyAdapter:** policy identity (model, checkpoint content hash, config, processor revision); episode reset; inference from an observation with an optional supplied stochastic input, returning the predicted action chunk plus an inference record (stochastic input used, RNG state, chunk boundaries); declared capabilities.
+- **EnvAdapter:** environment identity (benchmark, task, versions, image digest); reset to a declared initial condition; step; observe; outcome; optional state snapshot and restore; optional application of a typed perturbation; declared comparison channels for divergence.
+- **RunnerAdapter:** integration with an existing evaluation runner through rollout lifecycle callbacks (episode start, step, episode end) so Faultline captures without owning the loop. vla-eval is the first runner adapter. A minimal reference loop exists only for stacks without a runner; it is not an evaluation harness.
+- **FailureSource:** anything that produces candidate failures (Faultline's own discovery search, external red-teaming or robustness tools, real-robot logs, user bug reports).
+- **FailureOracle:** decides whether a rollout is a failure or an interesting event. Benchmark task success is the default; companies add their own predicates.
+- **RepairBackend:** exports repair data and triggers training. LeRobotDataset v3 plus LeRobot fine-tuning is the default; a company trainer or data pipeline plugs in through the same contract.
+- **ArtifactStore** and **Tracker:** backend-neutral storage (local, S3, GCS, internal) and experiment tracking (W&B, MLflow, internal).
+
+### 11.3 Out-of-process and language-neutral adapters
+
+Many company stacks are not Python, run on separate machines, or must keep model weights inside a restricted environment. Faultline therefore supports adapters running out of process behind a small, versioned, language-neutral protocol, in addition to in-process Python adapters. A company can expose its policy server, simulator, or robot controller (for example C++, ROS 2, or an internal inference service) without moving code or weights into Faultline.
+
+### 11.4 Capability model
+
+Adapters declare capabilities. Faultline enables features and caps the achievable reproduction level based on them, instead of failing or overclaiming.
+
+| Capability available | Faultline features enabled | Best achievable reproduction level |
+| --- | --- | --- |
+| Simulator snapshot/restore **and** supplied policy stochastic input | Action replay, exact policy reconstruction, policy rerun, full divergence | Exact execution replay |
+| Simulator snapshot/restore, no stochastic-input control | Action replay, policy rerun, divergence up to the policy boundary | Trajectory replay |
+| No snapshot/restore, re-stageable initial condition (sim reset by ID, physical re-staging) | Policy rerun, validation, minimization | Statistical reproduction |
+| Logging only (for example a field robot) | Capture, provenance, evidence inspection, divergence against logged channels | Not reproduced, with explicit evidence of what is missing |
+
+Capsules record the capabilities in effect when they were captured, so readers know what the capsule could and could not support.
+
+### 11.5 Declared comparison channels
+
+The eight-layer divergence order in section 4.4 is the default for simulator stacks. Adapters declare their own ordered comparison channels (for example scene state, robot state, camera observation, model input, stochastic input, predicted action, executed action, outcome), each with a type, units, and default tolerance. The divergence engine walks whatever channels the adapter declares, so proprietary observation and state types work without core changes.
+
+### 11.6 Adapter conformance kit
+
+Declared capabilities are verified, not trusted. Faultline ships a conformance kit that any adapter, including first-party ones, must pass:
+
+- identity stability across repeated calls and processes;
+- snapshot, restore, and step equality within declared tolerances;
+- repeatability of inference under the same supplied stochastic input;
+- correct lifecycle callback ordering under interruption and resume;
+- schema validity of every emitted record.
+
+The kit reports the **measured** capability set. Faultline uses the measured set when the two disagree.
+
+### 11.7 Enterprise requirements
+
+- runs entirely inside the company's infrastructure with no hosted service and no telemetry;
+- model weights, observations, and capsules never leave the company unless an explicit export or mirror is configured;
+- per-field redaction for capsule export (for example camera frames or proprietary state);
+- adapter API versioned with semantic versioning, independently of the capsule schema version;
+- documentation and an example adapter for a non-LIBERO simulator and a non-SmolVLA policy, so the contracts are proven against more than one stack.
+
+---
+
+## 12. Storage model
 
 Keep storage simple and local-first.
 
@@ -358,7 +422,7 @@ Repair data remains LeRobotDataset v3. Policy comparison remains policy-diff-com
 
 ---
 
-## 12. W&B and MLOps integration
+## 13. W&B and MLOps integration
 
 W&B should be a first-class integration, but never Faultline's source of truth.
 
@@ -382,7 +446,7 @@ The tracking interface should remain backend-neutral so MLflow or an internal tr
 
 ---
 
-## 13. Repair workflow
+## 14. Repair workflow
 
 Repair remains inside the project because it demonstrates the complete failure-to-fix loop and provides post-training engineering depth.
 
@@ -402,7 +466,7 @@ The main engineering claim is not that Faultline invents a better optimizer. It 
 
 ---
 
-## 14. Compute and Colab Pro strategy
+## 15. Compute and Colab Pro strategy
 
 The project must work primarily with intermittent single-GPU Colab Pro sessions.
 
@@ -434,7 +498,7 @@ Record or retain video for candidate failures, confirmed failures, minimized cas
 
 ---
 
-## 15. Core implementation order
+## 16. Core implementation order
 
 This is a dependency order, not a timeline.
 
@@ -486,7 +550,7 @@ Stabilize the capsule schema, document compatibility, add migration support, pro
 
 ---
 
-## 16. Company workflow
+## 17. Company workflow
 
 Faultline should fit between evaluation and training without forcing a robotics company to replace its existing stack.
 
@@ -508,13 +572,14 @@ Faultline adds value even if the company uses only the capsule, replay, and dive
 
 ---
 
-## 17. OSS product requirements
+## 18. OSS product requirements
 
 The public project should behave like reusable engineering software rather than a paper repository.
 
 Required qualities:
 
 - stable, versioned capsule schema;
+- stable, versioned adapter contracts with a conformance kit, so proprietary policies, simulators, robots, runners, and trainers integrate without forking Faultline;
 - immutable provenance where possible;
 - explicit compatibility matrix for LeRobot, LIBERO, vla-eval, MuJoCo, and supported policies;
 - clean errors when exact reproduction is impossible because required state was not captured;
@@ -530,7 +595,7 @@ Required qualities:
 
 ---
 
-## 18. What success looks like
+## 19. What success looks like
 
 Faultline is useful if it can prove the following end to end:
 
@@ -551,7 +616,7 @@ The most important headline metric is **capsule reproduction rate versus seed-on
 
 ---
 
-## 19. Reference OSS projects
+## 20. Reference OSS projects
 
 Faultline should track these projects closely and prefer compatibility or upstream contribution over duplication:
 
@@ -569,7 +634,7 @@ The code and behavior of these dependencies should be treated as versioned exter
 
 ---
 
-## 20. Visual product and demo surface
+## 21. Visual product and demo surface
 
 Faultline should be visually compelling because robot failures are inherently observable. The visual layer is not a separate marketing toy; it should render the same capsule evidence used for debugging and verification.
 
@@ -613,7 +678,7 @@ A later visual surface can show a grid of looping regression episodes and allow 
 
 ---
 
-## 21. Parallel development contract
+## 22. Parallel development contract
 
 Faultline is intended to be developed by multiple parallel coding agents. The repository must therefore make component ownership and shared contracts explicit so independent workstreams can merge cleanly.
 
@@ -626,6 +691,7 @@ The repository, this plan, accepted design notes, schemas, and tests are the sou
 The highest-risk shared interfaces should be defined before many components are implemented in parallel:
 
 - failure capsule manifest and schema versioning;
+- adapter contracts, capability declarations, and the conformance kit;
 - artifact identity and provenance rules;
 - rollout/episode reference model;
 - replay result and reproduction-level model;
@@ -640,6 +706,7 @@ Agents may implement internals independently, but changes to these contracts req
 
 The project can be split into the following relatively independent areas once the shared contracts are agreed:
 
+- **Adapter contracts:** policy, environment, runner, oracle, failure-source, and repair-backend interfaces; out-of-process protocol; conformance kit; one non-reference example adapter.
 - **OSS integration:** study and adapt LeRobot, LIBERO, and vla-eval capture/reset/noise hooks; upstream missing generic hooks where appropriate.
 - **Capsule and storage:** manifest, provenance, artifact layout, SQLite metadata, portable export/import, schema migration.
 - **Replay and divergence:** action replay, policy rerun, fidelity checks, step alignment, first-divergence localization.
