@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import numpy as np
 import pytest
 
@@ -12,10 +14,13 @@ from faultline_mujoco.policy import ToyVisionPolicy
 
 
 @pytest.fixture
-def env() -> ToyPushEnv:
+def env() -> Iterator[ToyPushEnv]:
+    # Close renderers deterministically: leaving GL contexts to the garbage collector has caused
+    # one unexplained corrupted render on headless EGL in CI.
     environment = ToyPushEnv()
     environment.build(environment.recipe(None))
-    return environment
+    yield environment
+    environment.close()
 
 
 def test_adapters_satisfy_protocols() -> None:
@@ -60,6 +65,7 @@ def test_supplied_draws_reproduce_observation_noise() -> None:
     a = noisy.step(np.zeros(2))
     noisy.reset(seed=2, initial_state_id="init-0")
     b = noisy.step(np.zeros(2), a.perturbation_draws)
+    noisy.close()
     np.testing.assert_array_equal(a.observation.arrays["image"], b.observation.arrays["image"])
 
 
@@ -74,6 +80,7 @@ def test_camera_shift_biases_perception(env: ToyPushEnv) -> None:
     shifted = ToyPushEnv()
     shifted.build(shifted.recipe(PerturbationPoint(values={"camera_dx": 0.04})))
     observation = shifted.reset(seed=0, initial_state_id="init-0")
+    shifted.close()
     percept = ToyVisionPolicy().perceive(np.asarray(observation.arrays["image"]))
     assert percept[3] == pytest.approx(-0.09, abs=0.01)
 
@@ -90,6 +97,7 @@ def test_nominal_policy_usually_succeeds() -> None:
         ).success
         for s in range(6)
     ]
+    stack.close()
     assert sum(results) >= 5
 
 
@@ -108,5 +116,6 @@ def test_dim_light_breaks_perception() -> None:
         NullObserver(),
         eval_id="test",
     )
+    stack.close()
     assert not result.success
     assert result.termination_reason == "timeout"
