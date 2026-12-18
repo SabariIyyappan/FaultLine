@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use FaultLine or its failure capsules in your research, please cite it as below."
+title: "FaultLine: Replayable Failure Capsules for Learned Robot Policies"
+type: software
+authors:
+  - name: "FaultLine contributors"
+repository-code: "https://github.com/SabariIyyappan/FaultLine"
+license: Apache-2.0
+version: 0.1.0.dev0
+keywords:
+  - robotics
+  - robot learning
+  - reproducibility
+  - vision-language-action models
+  - failure analysis

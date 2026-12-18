@@ -1,0 +1,56 @@
+# FaultLine
+
+**Replayable failure capsules for learned robot policies.**
+
+A robot policy fails during evaluation. Someone saves the seed. Later the same seed passes, and the
+failure is gone. FaultLine fixes that loop: it captures a failure as a versioned **failure capsule**
+holding the policy, environment, scene state, and randomness needed to reproduce it, then lets you
+replay it, rerun it, find where reproduction diverges, and turn it into a regression test.
+
+```
+rollout fails ─► capture capsule ─► action replay ─► policy rerun ─► first divergence
+                                            │                               │
+                                            └──── reproduction level ◄──────┘
+```
+
+> **Status: pre-alpha.** The core contracts and a toy MuJoCo reference stack are under active
+> development. APIs and the capsule schema will change before `v1.0`. See the
+> [project plan](faultline-plan.md) for the full design.
+
+## Principles
+
+- **Reproducibility first.** FaultLine is not another benchmark or dashboard; it makes individual
+  failures reproducible and debuggable.
+- **Honest reproduction levels.** Every result says whether it was an exact replay, a trajectory
+  replay, a statistical reproduction, or not reproduced.
+- **Bring your own stack.** Policies, simulators, robots, runners, and trainers integrate through
+  public adapter contracts. SmolVLA, LIBERO, LeRobot, and vla-eval are the first reference adapters,
+  not assumptions in the core.
+- **Local-first.** No hosted service, no telemetry. W&B and the Hugging Face Hub are optional mirrors.
+- **Safe to share.** Capsules never contain executable formats such as pickle.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `packages/faultline` | Stack-agnostic core and CLI |
+| `docs/adr` | Architecture decision records |
+| `schemas` | Generated JSON Schemas for the public contracts |
+| `faultline-plan.md` | Product and architecture plan |
+
+## Development
+
+```bash
+uv sync                      # create the environment
+uv run pytest                # tests
+uv run ruff check            # lint
+uv run pyright               # type-check
+uv run lint-imports          # architectural boundaries
+uv run faultline --help      # CLI
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+
+## License
+
+[Apache-2.0](LICENSE).
