@@ -20,6 +20,8 @@ app = typer.Typer(
 )
 schema_app = typer.Typer(help="Work with the public JSON Schemas.", no_args_is_help=True)
 bench_app = typer.Typer(help="Measure FaultLine's own overhead.", no_args_is_help=True)
+experiment_app = typer.Typer(help="Run FaultLine's evidence experiments.", no_args_is_help=True)
+app.add_typer(experiment_app, name="experiment")
 app.add_typer(schema_app, name="schema")
 app.add_typer(bench_app, name="bench")
 
@@ -286,6 +288,54 @@ def bench_capture(
     typer.echo(f"with capture        {result.capture_seconds:.2f}s")
     typer.echo(f"overhead            {result.overhead * 100:.1f}%")
     typer.echo(f"mean capsule size   {result.mean_capsule_bytes / 1024:.0f} KiB")
+
+
+@experiment_app.command("reproduction")
+def experiment_reproduction(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    clean_episodes: Annotated[int, typer.Option(min=1)] = 100,
+    discovery_episodes: Annotated[int, typer.Option(min=0)] = 100,
+    attempts: Annotated[int, typer.Option(min=1, help="Reruns per arm per capsule.")] = 10,
+    max_capsules: Annotated[int, typer.Option(min=1, help="Capsules evaluated per pool.")] = 20,
+    seed: int = 0,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Capsule reproduction versus seed-only reproduction (the headline metric)."""
+    from faultline.experiments.reproduction import run_reproduction_experiment
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    loaded = load_stack(stack)
+    with CapsuleStore(store) as capsule_store:
+        report = run_reproduction_experiment(
+            loaded,
+            capsule_store,
+            clean_episodes=clean_episodes,
+            discovery_episodes=discovery_episodes,
+            attempts=attempts,
+            max_capsules_per_pool=max_capsules,
+            seed=seed,
+        )
+    loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"reference failure rate (clean): {report.reference_failure_rate:.3f}")
+    for pool in report.pools:
+        typer.echo(
+            f"\n[{pool.pool}] {pool.failures} failures in {pool.episodes} episodes, {pool.evaluated} evaluated"
+        )
+        for label, rate in (
+            ("action replay exact", pool.action_replay_exact),
+            ("capsule (captured noise)", pool.capsule_reproduction),
+            ("seed-only", pool.seed_only_reproduction),
+            ("capsule (fresh noise)", pool.fresh_noise_reproduction),
+        ):
+            typer.echo(
+                f"  {label:<26} {rate.rate:6.1%}  ({rate.hits}/{rate.trials}, "
+                f"95% CI {rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})"
+            )
+        typer.echo(f"  statistically confirmed    {pool.statistically_confirmed}/{pool.evaluated}")
 
 
 @schema_app.command("export")

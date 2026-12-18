@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import numpy as np
+
 from faultline.adapters import EpisodeSpec
-from faultline.schema import PerturbationPoint, PerturbationValue
+from faultline.schema import (
+    AxisKind,
+    PerturbationAxis,
+    PerturbationPoint,
+    PerturbationSpace,
+    PerturbationValue,
+)
 
 
 def parse_perturbations(items: Sequence[str]) -> PerturbationPoint | None:
@@ -44,3 +52,30 @@ def episode_specs(
         )
         for i in range(count)
     ]
+
+
+def _bounds(axis: PerturbationAxis) -> tuple[float, float]:
+    if axis.low is None or axis.high is None:
+        raise ValueError(f"numeric axis {axis.name!r} has no bounds")
+    return axis.low, axis.high
+
+
+def sample_points(
+    space: PerturbationSpace, count: int, rng: np.random.Generator
+) -> list[PerturbationPoint]:
+    """Independent uniform samples of every axis (the simplest bounded perturbation producer)."""
+    points: list[PerturbationPoint] = []
+    for _ in range(count):
+        values: dict[str, PerturbationValue] = {}
+        for axis in space.axes:
+            if axis.kind is AxisKind.CATEGORICAL:
+                choices = axis.choices or ()
+                values[axis.name] = choices[int(rng.integers(len(choices)))]
+            elif axis.kind is AxisKind.DISCRETE:
+                low, high = _bounds(axis)
+                values[axis.name] = int(rng.integers(int(low), int(high) + 1))
+            else:
+                low, high = _bounds(axis)
+                values[axis.name] = float(rng.uniform(low, high))
+        points.append(PerturbationPoint(values=values))
+    return points

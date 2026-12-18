@@ -1,0 +1,562 @@
+{
+  "faultline_version": "0.1.0.dev0",
+  "stack": "mujoco-toy",
+  "seed": 0,
+  "attempts": 20,
+  "reference_failure_rate": 0.015,
+  "assumptions": [
+    "Seed-only reruns restore the environment seed, task, initial-state id, and perturbation, but not the policy's stochastic input, the scene snapshot, or per-step perturbation draws.",
+    "Reproduced means the same outcome and the same failure mode (termination reason).",
+    "The reference failure rate is the failure fraction of the clean pool's campaign."
+  ],
+  "pools": [
+    {
+      "pool": "evaluation",
+      "episodes": 200,
+      "failures": 3,
+      "evaluated": 3,
+      "action_replay_exact": {
+        "hits": 3,
+        "trials": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "capsule_reproduction": {
+        "hits": 3,
+        "trials": 3,
+        "rate": 1.0,
+        "ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "seed_only_reproduction": {
+        "hits": 0,
+        "trials": 60,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0602
+        ]
+      },
+      "fresh_noise_reproduction": {
+        "hits": 0,
+        "trials": 60,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0602
+        ]
+      },
+      "statistically_confirmed": 0,
+      "capsules": [
+        {
+          "capsule_id": "ff58e5db3ed75d1c67368c8d0b30bbfe8a1757cc4b2e81ee10368ab181852e12",
+          "failure_mode": "block_off_table",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 0,
+          "fresh_noise_hits": 0,
+          "attempts": 20,
+          "fresh_noise_level": "not_reproduced"
+        },
+        {
+          "capsule_id": "62e776ecec5f6247c3b2aac041d89a28bc6ba5fa13eb0f9bc6d314eabd044787",
+          "failure_mode": "block_off_table",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 0,
+          "fresh_noise_hits": 0,
+          "attempts": 20,
+          "fresh_noise_level": "not_reproduced"
+        },
+        {
+          "capsule_id": "0d68236b33652976d3c03752ad0f9bbe664be7b718a86f5ca9003eaca7c86be1",
+          "failure_mode": "block_off_table",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 0,
+          "fresh_noise_hits": 0,
+          "attempts": 20,
+          "fresh_noise_level": "not_reproduced"
+        }
+      ]
+    },
+    {
+      "pool": "discovery",
+      "episodes": 200,
+      "failures": 180,
+      "evaluated": 25,
+      "action_replay_exact": {
+        "hits": 25,
+        "trials": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "capsule_reproduction": {
+        "hits": 25,
+        "trials": 25,
+        "rate": 1.0,
+        "ci95": [
+          0.8668,
+          1.0
+        ]
+      },
+      "seed_only_reproduction": {
+        "hits": 450,
+        "trials": 500,
+        "rate": 0.9,
+        "ci95": [
+          0.8706,
+          0.9233
+        ]
+      },
+      "fresh_noise_reproduction": {
+        "hits": 450,
+        "trials": 500,
+        "rate": 0.9,
+        "ci95": [
+          0.8706,
+          0.9233
+        ]
+      },
+      "statistically_confirmed": 25,
+      "capsules": [
+        {
+          "capsule_id": "ac89e04e6b372ac22424a201237a21aa29fc65b1645b29a3cecb949c099c22b7",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.04265957481970091,
+            "camera_dy": -0.043035011637477964,
+            "camera_yaw": 11.342080968643623,
+            "light": 0.9381151729575291,
+            "obs_noise_std": 8.463120100582506
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 17,
+          "fresh_noise_hits": 17,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "6c6a49c4855e920610329352792788a4234f008e6932d31a0b4a17b93a7830f3",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.007006300224895512,
+            "camera_dy": 0.03617097569327771,
+            "camera_yaw": 5.680535562746338,
+            "light": 0.6378802187187148,
+            "obs_noise_std": 30.546630950167252
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "ed20cfa36af65880896e31291a7b0745dbb28a2d09d911182f215de405038669",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.03135716130254319,
+            "camera_dy": -0.0071490356468796425,
+            "camera_yaw": 11.949303335993104,
+            "light": 0.812234615008446,
+            "obs_noise_std": 4.365726504166812
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 19,
+          "fresh_noise_hits": 19,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "9e54b9d8afe5db2d3ae1fea38472962f3cfc4d51f5f81cf634a750ef8063a817",
+          "failure_mode": "block_off_table",
+          "perturbation": {
+            "camera_dx": -0.020547627062605035,
+            "camera_dy": 0.018993052046349903,
+            "camera_yaw": -14.580223065523642,
+            "light": 0.27608801701719493,
+            "obs_noise_std": 30.585667730032515
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 6,
+          "fresh_noise_hits": 6,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "2dc20991e4c237397f23646fdeece81f7622e1cc1448359912dba99f09371469",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.0072000347681315585,
+            "camera_dy": 0.0369752015772143,
+            "camera_yaw": -4.279108953602578,
+            "light": 0.08948413450540998,
+            "obs_noise_std": 44.79550588449887
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "010cb3701b40c880790758c1ed5933e36df9250c50640dcdcf29447780bc79fa",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.04286340952736724,
+            "camera_dy": 0.03892348183104023,
+            "camera_yaw": 14.191695949881794,
+            "light": 0.8218580751996372,
+            "obs_noise_std": 41.985373430676034
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "62ffebeb4d8adb680baedc0409a0e3b2966de217234a634af5934289da2a1319",
+          "failure_mode": "block_off_table",
+          "perturbation": {
+            "camera_dx": -0.03586597237566661,
+            "camera_dy": 0.00563685143408752,
+            "camera_yaw": 0.38193805422563787,
+            "light": 0.766985936737321,
+            "obs_noise_std": 1.902071943704624
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 19,
+          "fresh_noise_hits": 19,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "786795712112146c9c56a830fef09295f914f01fc99ec9d09dd27076b966e6b8",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.017473248448782397,
+            "camera_dy": 0.02867642090896222,
+            "camera_yaw": 7.524371363165906,
+            "light": 0.9149509203080682,
+            "obs_noise_std": 48.02453245467294
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "9270a112bf0202aa54697a52a5e84d51eedd7a6844c91e42d8e5cd80cd3e09c6",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.02464062968551971,
+            "camera_dy": 0.005882807421660575,
+            "camera_yaw": -8.04634057515203,
+            "light": 0.8963640044647321,
+            "obs_noise_std": 54.630002214659285
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "ad195c238a0344bb5b198da231960be201d6197261e8ad3c6dfac1701db25354",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.04251131714210321,
+            "camera_dy": -0.013314917643429226,
+            "camera_yaw": 2.745170472550477,
+            "light": 0.6295439496807189,
+            "obs_noise_std": 24.282037892190136
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 17,
+          "fresh_noise_hits": 17,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "89c999e2f8f25a2be615504132239f57afa0bc6cdb49dc786b1b3a81e83e8eb9",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.0068944894654622505,
+            "camera_dy": -0.039426108762485236,
+            "camera_yaw": 9.249976696481513,
+            "light": 0.2216030206707249,
+            "obs_noise_std": 53.73285656409181
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "ed2386fe72025f2dcb18f87176e01647a6e9081d6fcfdf803f172f17c081ef70",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.008030778544721928,
+            "camera_dy": -0.038815634450394966,
+            "camera_yaw": 1.470736418167231,
+            "light": 0.5563545841194709,
+            "obs_noise_std": 41.50955531570679
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "bad4e26d13a71ad50c6928a3949e6ca8a2c319a48deea536ee5e232c8e4ae26a",
+          "failure_mode": "block_off_table",
+          "perturbation": {
+            "camera_dx": -0.031796627121103205,
+            "camera_dy": -0.047640396959628975,
+            "camera_yaw": 0.8904131374533197,
+            "light": 0.9070748552504404,
+            "obs_noise_std": 30.916930802672944
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 13,
+          "fresh_noise_hits": 13,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "3181de5b971f259086bf488d73a0cae279d58a70d7d9b718c69e574f46d66ffd",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.028541785875117645,
+            "camera_dy": 0.007443062683025359,
+            "camera_yaw": 7.0082460602641214,
+            "light": 0.28261785786175325,
+            "obs_noise_std": 27.957213680704882
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 15,
+          "fresh_noise_hits": 15,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "74d874a1b61742dc41d7d53aa330bce2f965e5eb2a73b7c01f97ce44a7f75ece",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.01527592908838359,
+            "camera_dy": -0.015599271414399563,
+            "camera_yaw": 5.696629233784176,
+            "light": 0.19621756808254057,
+            "obs_noise_std": 58.32447956830892
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "d7267fc719c3cba366909ae62dc8be52f6e6bdc10943be2cbd74b331a90d5442",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.027741912269054616,
+            "camera_dy": -0.03819669433741481,
+            "camera_yaw": -4.873221388347121,
+            "light": 0.6065903016348838,
+            "obs_noise_std": 33.397210997661126
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 19,
+          "fresh_noise_hits": 19,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "bec758b240883253851b2e22996b09d1a1d41844be62d051ac43d1805f619948",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.015193082275886073,
+            "camera_dy": -0.019357772382232796,
+            "camera_yaw": 2.318462648424825,
+            "light": 0.1414163386366739,
+            "obs_noise_std": 25.570322056874204
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "db9996ad835923619654984faec96efa09b0fa48887f53ee5cd38d8773f2b46f",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.02988169619472313,
+            "camera_dy": -0.016164779687082576,
+            "camera_yaw": -7.511248256395007,
+            "light": 0.8738700874526721,
+            "obs_noise_std": 25.26169126646064
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 14,
+          "fresh_noise_hits": 14,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "f0f56d9cf8d7b7dbdc7a5d9d01fce623cc5a97b29bf9ed70f7f546442e6e296c",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.03535124312836121,
+            "camera_dy": 0.010847111427673174,
+            "camera_yaw": 13.290072418270798,
+            "light": 0.3533853142694433,
+            "obs_noise_std": 10.014302839390695
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "5a75a5fa72d3e16c0a06b754db6e287719d510de04b10fd7183f658b9128937d",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": -0.03737417725532891,
+            "camera_dy": 0.0401117363187526,
+            "camera_yaw": 14.90693187492778,
+            "light": 0.3518362682802724,
+            "obs_noise_std": 3.5633075081600363
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "b65ad232b11bfe62505757a58781a7dc556d103a2158472e06e05811f9a7db59",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.04710303710651559,
+            "camera_dy": -0.005114298248048399,
+            "camera_yaw": -3.0766637298679713,
+            "light": 0.23949547867413234,
+            "obs_noise_std": 36.2765626309482
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "3d2013f76472320593191625db4fd56787517514ed52539d147b4a0ec91d889b",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.024638812088290486,
+            "camera_dy": 0.0023044564874310394,
+            "camera_yaw": -8.63720821577423,
+            "light": 0.6755053944535223,
+            "obs_noise_std": 34.4974568111659
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 14,
+          "fresh_noise_hits": 14,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "9cbd12a0473a60fcfb9030ef324cd8baeae892f5a7909e190865dfa195634934",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.003915242722398127,
+            "camera_dy": -0.043390041589506746,
+            "camera_yaw": 11.920058046480738,
+            "light": 0.11600535881677893,
+            "obs_noise_std": 6.15058290490039
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "6af99da54fb810f78ece88a00616ca0767a59496c628d6ec32b092b34f29bf81",
+          "failure_mode": "timeout",
+          "perturbation": {
+            "camera_dx": 0.0383989799011485,
+            "camera_dy": 0.01824954070832089,
+            "camera_yaw": 4.3836693953210935,
+            "light": 0.2563641632566254,
+            "obs_noise_std": 37.13947246131679
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 20,
+          "fresh_noise_hits": 20,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "023d1194d1fe85af7312a124af8d53580a0f2e727efb173ef74a5d9e942a6d7a",
+          "failure_mode": "block_off_table",
+          "perturbation": {
+            "camera_dx": -0.031993184201366986,
+            "camera_dy": -0.03270424241311084,
+            "camera_yaw": 5.8729380028897005,
+            "light": 0.9355812199132355,
+            "obs_noise_std": 15.16122429694995
+          },
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 17,
+          "fresh_noise_hits": 17,
+          "attempts": 20,
+          "fresh_noise_level": "statistical_reproduction"
+        }
+      ]
+    }
+  ]
+}
