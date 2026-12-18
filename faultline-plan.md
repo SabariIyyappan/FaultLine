@@ -194,6 +194,18 @@ Validation is selective and adaptive. Broad evaluation uses one rollout per cond
 
 After confirmation, the minimizer removes or reduces perturbations while repeatedly checking that the failure remains statistically reproducible. The result is a smaller tested failure condition, not a fake exact threshold such as "8.73 degrees always fails."
 
+#### Statistical decision rules
+
+Every decision uses an explicit, pre-declared rule that is recorded with the result:
+
+- **Reference rate:** "elevated" is always relative to the clean failure rate of the same task, policy, and initial-state set, measured and stored as a baseline artifact.
+- **Validation:** a candidate is validated when the lower bound of a confidence interval on its failure rate (Wilson by default) exceeds the reference rate by a declared margin. It is rejected when the upper bound falls below the margin, and marked flaky when the budget runs out first.
+- **Adaptive stopping:** reruns use a sequential test with a declared error rate, so stopping early does not inflate false confirmations.
+- **Many candidates:** discovery produces many candidates, so confirmations within a campaign are controlled for false discovery rate (Benjamini–Hochberg by default) and the campaign reports how many confirmations are expected to be false.
+- **Minimization:** each shrinking step is a new test, so minimization runs under a fixed per-capsule error and rollout budget, and a minimized capsule must be re-validated independently before it is promoted.
+
+Statistics come from mature libraries and from policy-diff where its methods apply; Faultline does not implement custom significance math.
+
 ### 4.6 Repair and verification layer
 
 Faultline converts confirmed failures into targeted repair examples, stores the lineage from each example back to its capsule, and invokes the normal LeRobot fine-tuning path.
@@ -602,6 +614,24 @@ Faultline should:
 
 The main engineering claim is not that Faultline invents a better optimizer. It is that the complete evidence chain from failure to repair is preserved and testable.
 
+### Where correct repair data comes from
+
+A failed rollout shows what went wrong, not what should have happened, so it is never used directly as a demonstration. The source of valid repair data depends on the perturbation type:
+
+| Perturbation type | Source of valid repair data |
+| --- | --- |
+| **Visual only** (camera pose, lighting, background, textures, sensor noise) | Re-render existing task demonstrations under the failing perturbation. Physics is unchanged, so the original demonstration actions remain correct. This covers the entire first-workflow perturbation set. |
+| **Physical** (object layout, object pose, robot initial state) | In order of preference: successful rollouts of the policy itself under nearby conditions (rejection sampling), a scripted or motion-planner expert where one exists, or teleoperated demonstrations. |
+| **Language** (instruction paraphrases) | Existing demonstrations relabeled with the perturbed instruction. |
+
+Each repair example records which source produced it.
+
+### Preventing regressions and leakage
+
+- **Data mixing:** repair data is mixed with a declared fraction of the original training data to limit forgetting; the ratio is recorded in the repair lineage.
+- **Held-out split by region:** held-out perturbations are separated from repair perturbations by region of the perturbation space (for example disjoint camera-angle ranges), not by random sampling, so verification measures generalization rather than memorization.
+- **Split before repair:** the repair, verification, and held-out capsule sets are fixed and recorded before any repair training starts, and cannot be changed afterwards.
+
 ---
 
 ## 16. Compute and Colab Pro strategy
@@ -760,6 +790,15 @@ Faultline is useful if it can prove the following end to end:
 13. Another researcher or robotics team can load a published capsule and understand exactly what Faultline could and could not reproduce.
 
 The most important headline metric is **capsule reproduction rate versus seed-only reproduction rate**, with separate reporting for action replay and policy rerun.
+
+### Headline metric protocol
+
+The headline metric must survive scrutiny, so its protocol is fixed in advance:
+
+- **Reproduced** means the same outcome **and** the same failure mode (same oracle and task phase), not merely "also failed".
+- Both arms use the same failures, the same number of attempts per failure, and the same hardware and versions; seed-only means restoring only what a typical evaluation saves (seed, task, initial-state ID).
+- Failures are drawn from two pools reported separately: failures found during ordinary clean evaluation, and failures found by discovery search. Search finds boundary conditions that are inherently near 50/50, which would otherwise exaggerate how badly seeds reproduce.
+- Results are reported as rates with confidence intervals, together with the reproduction level reached by each capsule.
 
 ---
 
