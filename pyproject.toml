@@ -1,0 +1,65 @@
+[project]
+name = "faultline-workspace"
+version = "0.0.0"
+description = "Development workspace for FaultLine (not published)."
+requires-python = ">=3.10"
+dependencies = ["faultline"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+faultline = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "hypothesis>=6.112",
+  "ruff>=0.8",
+  "pyright>=1.1.390",
+  "import-linter>=2.1",
+  "pre-commit>=4.0",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["packages/*/src", "packages/*/tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "N", "C4", "PTH"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["faultline", "faultline_mujoco"]
+
+# -------------------------------------------------------------- pyright
+[tool.pyright]
+include = ["packages"]
+exclude = ["**/.venv", "**/__pycache__"]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+strict = ["packages/faultline/src"]
+reportMissingTypeStubs = false
+
+# --------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["packages"]
+addopts = "-ra --strict-markers --import-mode=importlib"
+xfail_strict = true
+
+# ------------------------------------------------------- import-linter
+[tool.importlinter]
+root_packages = ["faultline"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core never imports third-party robotics stacks"
+type = "forbidden"
+source_modules = ["faultline"]
+forbidden_modules = ["mujoco", "lerobot", "libero", "vla_eval", "wandb", "torch"]
+allow_indirect_imports = true

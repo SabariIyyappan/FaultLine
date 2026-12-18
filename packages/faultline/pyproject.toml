@@ -1,0 +1,39 @@
+[project]
+name = "faultline"
+dynamic = ["version"]
+description = "Capture robot-policy failures as replayable capsules: reproduce, diagnose, shrink, repair, and regression-test them."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "FaultLine contributors" }]
+keywords = ["robotics", "robot-learning", "reproducibility", "debugging", "vla", "evaluation"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pydantic>=2.7",
+  "numpy>=1.26",
+  "pyarrow>=15",
+  "typer>=0.12",
+]
+
+[project.scripts]
+faultline = "faultline.cli:app"
+
+[project.urls]
+Repository = "https://github.com/SabariIyyappan/FaultLine"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/faultline/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faultline"]
