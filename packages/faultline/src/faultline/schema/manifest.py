@@ -45,6 +45,7 @@ class SourceRef(Contract):
     episode_id: str
     failure_source: str = Field(description="For example 'evaluation', 'discovery', 'provael'.")
     runner: str | None = None
+    stack: str | None = Field(default=None, description="Installed stack name that produced it.")
 
 
 class EpisodeInfo(Contract):

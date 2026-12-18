@@ -97,6 +97,7 @@ def capture(
             store=capsule_store,
             ring_chunks=ring_chunks,
             persist_all=all_episodes,
+            stack_name=stack,
         )
         for spec in specs:
             rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)
@@ -168,6 +169,96 @@ def show(
                 f"attempt   {attempt.kind.value}: {attempt.level.value} "
                 f"({attempt.failure_mode_reproductions}/{attempt.attempts})"
             )
+
+
+def _stack_for(capsule_stack: str | None, override: str | None) -> str:
+    name = override or capsule_stack
+    if not name:
+        typer.echo("Capsule does not record its stack; pass --stack.", err=True)
+        raise typer.Exit(code=2)
+    return name
+
+
+@app.command()
+def replay(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsule's stack.")] = None,
+    record: Annotated[bool, typer.Option(help="Record the attempt in the store.")] = True,
+) -> None:
+    """Action replay: restore the scene and feed back the recorded actions."""
+    from faultline.replay import action_replay
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store:
+        capsule = capsule_store.get(ref)
+        loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
+        outcome = action_replay(loaded.env, loaded.policy, capsule)
+        loaded.close()
+        if record:
+            capsule_store.record_attempt(outcome.result)
+    typer.echo(f"action replay: {outcome.result.level.value}")
+    typer.echo(
+        f"  outcome {'matched' if outcome.comparison.outcome_match else 'DIFFERED'}, "
+        f"steps {outcome.comparison.replay_steps}/{outcome.comparison.original_steps}"
+    )
+    for check in outcome.comparison.env.values():
+        status = "ok" if check.within_tolerance else f"exceeds at step {check.first_violation}"
+        typer.echo(
+            f"  {check.name:<14} max error {check.max_error:.3g} (tol {check.tolerance:g}) {status}"
+        )
+
+
+@app.command()
+def rerun(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsule's stack.")] = None,
+    attempts: Annotated[int, typer.Option("-n", min=1, help="Number of reruns.")] = 1,
+    captured_noise: Annotated[
+        bool,
+        typer.Option("--captured-noise/--fresh-noise", help="Reuse the capsule's policy noise."),
+    ] = True,
+    seed_only: Annotated[
+        bool, typer.Option("--seed-only", help="Baseline: rebuild from seed only.")
+    ] = False,
+    reference_rate: Annotated[
+        float | None,
+        typer.Option(
+            help="Clean failure rate of the task; needed to claim statistical reproduction."
+        ),
+    ] = None,
+    record: Annotated[bool, typer.Option(help="Record the attempt in the store.")] = True,
+) -> None:
+    """Policy rerun: let the policy act again on the captured condition."""
+    from faultline.replay import policy_rerun
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    if seed_only:
+        captured_noise = False
+    with CapsuleStore(store) as capsule_store:
+        capsule = capsule_store.get(ref)
+        loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
+        outcome = policy_rerun(
+            loaded.env,
+            loaded.policy,
+            capsule,
+            attempts=attempts,
+            captured_noise=captured_noise,
+            seed_only=seed_only,
+            reference_rate=reference_rate,
+        )
+        loaded.close()
+        if record:
+            capsule_store.record_attempt(outcome.result)
+    result = outcome.result
+    typer.echo(f"{result.kind.value}: {result.level.value}")
+    typer.echo(
+        f"  reproduced failure mode in {result.failure_mode_reproductions}/{result.attempts} "
+        f"(95% CI {outcome.interval.low:.2f}-{outcome.interval.high:.2f})"
+    )
 
 
 @bench_app.command("capture")

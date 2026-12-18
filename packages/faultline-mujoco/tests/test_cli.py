@@ -47,3 +47,50 @@ def test_capture_list_and_show(tmp_path: Path) -> None:
 def test_stacks_command_lists_toy_stack() -> None:
     result = CliRunner().invoke(app, ["stacks"])
     assert "mujoco-toy" in result.output
+
+
+def test_replay_and_rerun_commands(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    runner = CliRunner()
+    captured = runner.invoke(
+        app,
+        [
+            "capture",
+            "--stack",
+            "mujoco-toy",
+            "--store",
+            str(store),
+            "--episodes",
+            "1",
+            "-p",
+            "light=0.08",
+        ],
+    )
+    assert captured.exit_code == 0, captured.output
+    with CapsuleStore(store) as opened:
+        capsule_id = opened.list()[0].capsule_id
+
+    replayed = runner.invoke(app, ["replay", capsule_id, "--store", str(store)])
+    assert replayed.exit_code == 0, replayed.output
+    assert "action replay: exact_execution_replay" in replayed.output
+
+    rerun = runner.invoke(
+        app,
+        [
+            "rerun",
+            capsule_id,
+            "--store",
+            str(store),
+            "--fresh-noise",
+            "-n",
+            "3",
+            "--reference-rate",
+            "0.05",
+        ],
+    )
+    assert rerun.exit_code == 0, rerun.output
+    assert "reproduced failure mode in 3/3" in rerun.output
+
+    with CapsuleStore(store) as opened:
+        kinds = [a.kind.value for a in opened.attempts(capsule_id)]
+    assert kinds == ["action_replay", "policy_rerun"]

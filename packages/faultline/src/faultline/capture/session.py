@@ -92,6 +92,7 @@ class CaptureSession:
         store: CapsuleStore | None,
         failure_source: str = "evaluation",
         runner: str = "faultline.rollout",
+        stack_name: str | None = None,
         ring_chunks: int | None = None,
         persist_all: bool = False,
         actor: str = "faultline-capture",
@@ -101,6 +102,7 @@ class CaptureSession:
         self.env, self.policy, self.oracles = env, policy, list(oracles)
         self.store = store
         self.failure_source, self.runner, self.actor = failure_source, runner, actor
+        self.stack_name = stack_name
         self.ring_chunks = ring_chunks
         self.persist_all = persist_all
         self.results: list[CaptureResult] = []
@@ -262,6 +264,7 @@ class CaptureSession:
                 episode_id=context.spec.episode_id,
                 failure_source=self.failure_source,
                 runner=self.runner,
+                stack=self.stack_name,
             ),
             policy=self.policy.identity(),
             env=env_identity,
