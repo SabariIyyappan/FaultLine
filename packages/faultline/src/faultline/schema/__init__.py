@@ -1,0 +1,79 @@
+"""Shared contracts of FaultLine.
+
+Every model here is part of the public, versioned capsule schema (see ADR 0002).
+"""
+
+from faultline.schema._base import SCHEMA_VERSION, Contract
+from faultline.schema.capabilities import Capabilities, EnvCapabilities, PolicyCapabilities
+from faultline.schema.divergence import (
+    ChannelSpec,
+    ConfirmationMethod,
+    DivergenceCandidate,
+    DivergenceReport,
+)
+from faultline.schema.identity import ActionChunkConfig, EnvIdentity, PolicyIdentity
+from faultline.schema.lifecycle import (
+    ALLOWED_TRANSITIONS,
+    InvalidTransitionError,
+    LifecycleState,
+    can_transition,
+)
+from faultline.schema.manifest import (
+    ArtifactRef,
+    ArtifactRole,
+    CapsuleManifest,
+    Outcome,
+    SourceRef,
+)
+from faultline.schema.perturbation import (
+    AxisKind,
+    PerturbationAxis,
+    PerturbationPoint,
+    PerturbationSpace,
+    PerturbationValue,
+)
+from faultline.schema.recipe import ConstructionRecipe
+from faultline.schema.records import InferenceRecord, JoinKey, StepRecord
+from faultline.schema.reproduction import (
+    AttemptKind,
+    ReproductionLevel,
+    ReproductionResult,
+    VerificationMode,
+)
+
+__all__ = [
+    "ALLOWED_TRANSITIONS",
+    "SCHEMA_VERSION",
+    "ActionChunkConfig",
+    "ArtifactRef",
+    "ArtifactRole",
+    "AttemptKind",
+    "AxisKind",
+    "Capabilities",
+    "CapsuleManifest",
+    "ChannelSpec",
+    "ConfirmationMethod",
+    "ConstructionRecipe",
+    "Contract",
+    "DivergenceCandidate",
+    "DivergenceReport",
+    "EnvCapabilities",
+    "EnvIdentity",
+    "InferenceRecord",
+    "InvalidTransitionError",
+    "JoinKey",
+    "LifecycleState",
+    "Outcome",
+    "PerturbationAxis",
+    "PerturbationPoint",
+    "PerturbationSpace",
+    "PerturbationValue",
+    "PolicyCapabilities",
+    "PolicyIdentity",
+    "ReproductionLevel",
+    "ReproductionResult",
+    "SourceRef",
+    "StepRecord",
+    "VerificationMode",
+    "can_transition",
+]
