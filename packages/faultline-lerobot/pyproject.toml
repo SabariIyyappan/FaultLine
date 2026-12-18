@@ -1,0 +1,26 @@
+[project]
+name = "faultline-lerobot"
+dynamic = ["version"]
+description = "LeRobot policy adapter (SmolVLA and other chunked policies) for FaultLine."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+authors = [{ name = "FaultLine contributors" }]
+dependencies = [
+  "faultline>=0.1.0",
+  "lerobot>=0.7.1,<0.8",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+smolvla = ["lerobot[smolvla]>=0.7.1,<0.8"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/faultline_lerobot/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faultline_lerobot"]
