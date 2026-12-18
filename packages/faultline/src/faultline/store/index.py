@@ -1,0 +1,340 @@
+"""The local capsule store: capsule directories plus a SQLite index (plan section 13).
+
+Capsule evidence is immutable and lives on disk. Mutable facts about capsules (lifecycle state,
+aliases, links, reproduction attempts) live in SQLite and reference capsules by ID.
+
+Keep the database on a local filesystem. Do not place it on network or sync drives such as
+Google Drive; copy committed capsule directories there instead.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from types import TracebackType
+
+from pydantic import JsonValue
+
+from faultline.ids import is_capsule_id, validate_alias
+from faultline.schema import (
+    InvalidTransitionError,
+    LifecycleState,
+    ReproductionResult,
+    can_transition,
+)
+from faultline.store.capsule import CapsuleDraft, LoadedCapsule, read_capsule, write_capsule
+from faultline.store.errors import AmbiguousCapsuleRefError, CapsuleNotFoundError
+from faultline.store.migrations import MIGRATIONS
+
+DB_NAME = "faultline.sqlite"
+CAPSULES_DIR = "capsules"
+MIN_PREFIX = 6
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+@dataclass(frozen=True)
+class Transition:
+    from_state: LifecycleState | None
+    to_state: LifecycleState
+    at: str
+    actor: str
+    evidence: dict[str, JsonValue]
+
+
+@dataclass(frozen=True)
+class CapsuleSummary:
+    capsule_id: str
+    state: LifecycleState
+    task: str
+    policy_name: str
+    success: bool
+    failure_mode: str | None
+    captured_at: str
+
+
+class CapsuleStore:
+    """Local-first store of capsules. Safe to reopen; all writes are transactional."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.capsules_dir = root / CAPSULES_DIR
+        self.capsules_dir.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(root / DB_NAME, isolation_level=None, timeout=30.0)
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA foreign_keys=ON")
+        self._migrate()
+
+    # ------------------------------------------------------------------ lifecycle
+    def close(self) -> None:
+        self._db.close()
+
+    def __enter__(self) -> CapsuleStore:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        self.close()
+
+    @property
+    def schema_version(self) -> int:
+        row = self._db.execute("PRAGMA user_version").fetchone()
+        return int(row[0])
+
+    def _migrate(self) -> None:
+        current = self.schema_version
+        if current > len(MIGRATIONS):
+            raise RuntimeError(
+                f"store schema v{current} is newer than this FaultLine (v{len(MIGRATIONS)})"
+            )
+        for version in range(current, len(MIGRATIONS)):
+            with self._tx():
+                for statement in _split(MIGRATIONS[version]):
+                    self._db.execute(statement)
+                self._db.execute(f"PRAGMA user_version={version + 1}")
+
+    @contextmanager
+    def _tx(self) -> Generator[None, None, None]:
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+
+    # ------------------------------------------------------------------ capsules
+    def add(self, draft: CapsuleDraft, *, actor: str = "faultline") -> LoadedCapsule:
+        """Write a capsule and register it as a candidate. Idempotent."""
+        capsule = write_capsule(self.capsules_dir, draft)
+        self._register(capsule, actor=actor)
+        return capsule
+
+    def import_capsule(self, source: Path, *, actor: str = "faultline") -> LoadedCapsule:
+        """Verify an external capsule directory and copy it into the store. Idempotent."""
+        verified = read_capsule(source)
+        destination = self.capsules_dir / verified.capsule_id
+        if not destination.exists():
+            staging = self.capsules_dir / f".import-{verified.capsule_id}"
+            if staging.exists():
+                shutil.rmtree(staging)
+            shutil.copytree(source, staging, symlinks=True)
+            staging.rename(destination)
+        capsule = read_capsule(destination)
+        self._register(capsule, actor=actor)
+        return capsule
+
+    def _register(self, capsule: LoadedCapsule, *, actor: str) -> None:
+        m = capsule.manifest
+        with self._tx():
+            inserted = self._db.execute(
+                """INSERT OR IGNORE INTO capsules (id, state, created_at, captured_at, eval_id,
+                   episode_id, failure_source, policy_name, checkpoint, benchmark, task, success,
+                   oracle, failure_mode, parent_id)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    capsule.capsule_id,
+                    LifecycleState.CANDIDATE.value,
+                    _now(),
+                    m.captured_at,
+                    m.source.eval_id,
+                    m.source.episode_id,
+                    m.source.failure_source,
+                    m.policy.name,
+                    m.policy.checkpoint,
+                    m.env.benchmark,
+                    m.env.task,
+                    int(m.outcome.success),
+                    m.outcome.oracle,
+                    m.outcome.failure_mode,
+                    m.parent_id if m.parent_id and self._exists(m.parent_id) else None,
+                ),
+            ).rowcount
+            if inserted:
+                self._insert_transition(
+                    capsule.capsule_id, None, LifecycleState.CANDIDATE, actor, {"event": "captured"}
+                )
+
+    def _exists(self, capsule_id: str) -> bool:
+        return (
+            self._db.execute("SELECT 1 FROM capsules WHERE id = ?", (capsule_id,)).fetchone()
+            is not None
+        )
+
+    def resolve(self, ref: str) -> str:
+        """Resolve a full ID, an alias, or a unique ID prefix to a capsule ID."""
+        if is_capsule_id(ref) and self._exists(ref):
+            return ref
+        row = self._db.execute("SELECT capsule_id FROM aliases WHERE alias = ?", (ref,)).fetchone()
+        if row:
+            return str(row["capsule_id"])
+        if len(ref) >= MIN_PREFIX and all(c in "0123456789abcdef" for c in ref):
+            rows = self._db.execute(
+                "SELECT id FROM capsules WHERE id LIKE ? LIMIT 2", (ref + "%",)
+            ).fetchall()
+            if len(rows) == 1:
+                return str(rows[0]["id"])
+            if len(rows) > 1:
+                raise AmbiguousCapsuleRefError(ref)
+        raise CapsuleNotFoundError(ref)
+
+    def get(self, ref: str) -> LoadedCapsule:
+        return read_capsule(self.capsules_dir / self.resolve(ref))
+
+    def list(
+        self, *, state: LifecycleState | None = None, limit: int = 100
+    ) -> list[CapsuleSummary]:
+        query = "SELECT * FROM capsules"
+        params: tuple[str | int, ...] = ()
+        if state is not None:
+            query += " WHERE state = ?"
+            params = (state.value,)
+        query += " ORDER BY captured_at DESC, id LIMIT ?"
+        rows = self._db.execute(query, (*params, limit)).fetchall()
+        return [
+            CapsuleSummary(
+                capsule_id=row["id"],
+                state=LifecycleState(row["state"]),
+                task=row["task"],
+                policy_name=row["policy_name"],
+                success=bool(row["success"]),
+                failure_mode=row["failure_mode"],
+                captured_at=row["captured_at"],
+            )
+            for row in rows
+        ]
+
+    # ------------------------------------------------------------------ aliases
+    def set_alias(self, ref: str, alias: str) -> None:
+        capsule_id = self.resolve(ref)
+        validate_alias(alias)
+        with self._tx():
+            self._db.execute(
+                "INSERT INTO aliases (alias, capsule_id) VALUES (?, ?) "
+                "ON CONFLICT(alias) DO UPDATE SET capsule_id = excluded.capsule_id",
+                (alias, capsule_id),
+            )
+
+    # ------------------------------------------------------------------ lifecycle
+    def state(self, ref: str) -> LifecycleState:
+        row = self._db.execute(
+            "SELECT state FROM capsules WHERE id = ?", (self.resolve(ref),)
+        ).fetchone()
+        return LifecycleState(row["state"])
+
+    def transition(
+        self,
+        ref: str,
+        target: LifecycleState,
+        *,
+        actor: str,
+        evidence: dict[str, JsonValue],
+    ) -> None:
+        """Move a capsule to ``target``, recording who did it and why."""
+        capsule_id = self.resolve(ref)
+        with self._tx():
+            row = self._db.execute(
+                "SELECT state FROM capsules WHERE id = ?", (capsule_id,)
+            ).fetchone()
+            current = LifecycleState(row["state"])
+            if not can_transition(current, target):
+                raise InvalidTransitionError(current, target)
+            self._db.execute(
+                "UPDATE capsules SET state = ? WHERE id = ?", (target.value, capsule_id)
+            )
+            self._insert_transition(capsule_id, current, target, actor, evidence)
+
+    def _insert_transition(
+        self,
+        capsule_id: str,
+        current: LifecycleState | None,
+        target: LifecycleState,
+        actor: str,
+        evidence: dict[str, JsonValue],
+    ) -> None:
+        self._db.execute(
+            "INSERT INTO transitions (capsule_id, from_state, to_state, at, actor, evidence) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                capsule_id,
+                current.value if current else None,
+                target.value,
+                _now(),
+                actor,
+                json.dumps(evidence, sort_keys=True),
+            ),
+        )
+
+    def history(self, ref: str) -> list[Transition]:
+        rows = self._db.execute(
+            "SELECT * FROM transitions WHERE capsule_id = ? ORDER BY id", (self.resolve(ref),)
+        ).fetchall()
+        return [
+            Transition(
+                from_state=LifecycleState(row["from_state"]) if row["from_state"] else None,
+                to_state=LifecycleState(row["to_state"]),
+                at=row["at"],
+                actor=row["actor"],
+                evidence=json.loads(row["evidence"]),
+            )
+            for row in rows
+        ]
+
+    # ------------------------------------------------------------------ links and attempts
+    def link(self, src_ref: str, dst: str, kind: str) -> None:
+        """Link a capsule to another capsule, checkpoint, dataset, or run (by opaque ID)."""
+        with self._tx():
+            self._db.execute(
+                "INSERT OR IGNORE INTO links (src, dst, kind, created_at) VALUES (?, ?, ?, ?)",
+                (self.resolve(src_ref), dst, kind, _now()),
+            )
+
+    def links(self, ref: str, kind: str | None = None) -> list[tuple[str, str]]:
+        query = "SELECT dst, kind FROM links WHERE src = ?"
+        params: tuple[str, ...] = (self.resolve(ref),)
+        if kind is not None:
+            query += " AND kind = ?"
+            params = (*params, kind)
+        return [
+            (row["dst"], row["kind"])
+            for row in self._db.execute(query + " ORDER BY created_at", params)
+        ]
+
+    def record_attempt(self, result: ReproductionResult) -> int:
+        capsule_id = self.resolve(result.capsule_id)
+        with self._tx():
+            cursor = self._db.execute(
+                "INSERT INTO attempts (capsule_id, kind, level, result, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    capsule_id,
+                    result.kind.value,
+                    result.level.value,
+                    result.model_dump_json(),
+                    _now(),
+                ),
+            )
+        return int(cursor.lastrowid or 0)
+
+    def attempts(self, ref: str) -> list[ReproductionResult]:
+        rows = self._db.execute(
+            "SELECT result FROM attempts WHERE capsule_id = ? ORDER BY id", (self.resolve(ref),)
+        ).fetchall()
+        return [ReproductionResult.model_validate_json(row["result"]) for row in rows]
+
+
+def _split(script: str) -> list[str]:
+    return [statement.strip() for statement in script.split(";") if statement.strip()]
