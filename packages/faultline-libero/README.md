@@ -25,8 +25,8 @@ initial states, 10 no-op settle steps, and LeRobot's per-suite step budgets.
 - **Construction recipe:** suite, task, camera and control settings, perturbations, and SHA-256 of
   the task's BDDL file and initial-state file. A recipe built against different LIBERO assets is
   refused.
-- **Snapshot:** MuJoCo's full integration state, robosuite's step counter and clock, and the Panda
-  gripper's integrated command. `faultline adapter check` verifies that restore is exact.
+- **Snapshot:** MuJoCo's full integration state, robosuite's step counter and clock, the Panda
+  gripper's integrated command, and each sensor's sampling clock and last reading. `faultline adapter check` verifies that restore is exact.
 - **Perturbations:** agent-view camera shifts (`camera_dx`, `camera_dy`, `camera_dz`, metres) and
   `light_scale`, applied to the compiled model on every build.
 

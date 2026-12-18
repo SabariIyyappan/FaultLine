@@ -4,4 +4,4 @@ Heavy dependencies (``libero``, ``robosuite``, ``mujoco``) are imported lazily b
 :class:`~faultline_libero.env.LiberoEnv`, so the pure helpers here import anywhere.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

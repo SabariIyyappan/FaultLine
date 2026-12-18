@@ -4,8 +4,9 @@ Defaults follow ``lerobot.envs.configs.LiberoEnvConfig`` and ``lerobot.sim.integ
 360x360 cameras, 20 Hz relative end-effector control, hard resets, a fixed initial state per
 episode, and 10 no-op settle steps after reset.
 
-Dynamic state is more than MuJoCo's state: robosuite keeps a step counter and clock, and the Panda
-gripper integrates its command in ``current_action``. Snapshots capture all three. Whether that is
+Dynamic state is more than MuJoCo's state. robosuite keeps a step counter and clock, the Panda
+gripper integrates its command in ``current_action``, and every sensor has its own sampling clock
+and holds its last reading, which lags the physics. Snapshots capture all of it. Whether that is
 complete for a given task is not assumed: ``faultline adapter check`` measures it.
 """
 
@@ -36,6 +37,7 @@ from faultline_libero.perturbations import CAMERA, PERTURBATION_SPACE, apply_sce
 from faultline_libero.setup import ensure_libero_config, load_initial_states
 
 BUILDER = "faultline-libero/task"
+OBSERVED = "observed_"
 NOOP_ACTION = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0)
 TASK_SUITE_MAX_STEPS: Mapping[str, int] = {
     "libero_spatial": 280,
@@ -74,12 +76,17 @@ class LiberoEnv:
         ensure_libero_config()
         from libero.libero import benchmark, get_libero_path
 
+        # robosuite sets MUJOCO_GL when imported. Import it before any recipe records the render
+        # backend, or recipes would depend on whether the environment was already built.
+        from libero.libero.envs import OffScreenRenderEnv
+
         suites = benchmark.get_benchmark_dict()
         if suite not in suites:
             raise ValueError(f"unknown LIBERO suite {suite!r}; available: {sorted(suites)}")
         self.suite_name, self.task_id = suite, task_id
         self.image_size, self.cameras = image_size, dict(cameras)
         self.control_freq, self.settle_steps = control_freq, settle_steps
+        self._env_class: Any = OffScreenRenderEnv
         self._suite = suites[suite]()
         task = self._suite.get_task(task_id)
         self.task_name: str = task.name
@@ -197,9 +204,7 @@ class LiberoEnv:
             )
         self._recipe = recipe
         if self._env is None:
-            from libero.libero.envs import OffScreenRenderEnv
-
-            self._env = OffScreenRenderEnv(
+            self._env = self._env_class(
                 bddl_file_name=str(self.bddl_file),
                 camera_heights=self.image_size,
                 camera_widths=self.image_size,
@@ -266,7 +271,19 @@ class LiberoEnv:
             np.asarray(getattr(robot.gripper, "current_action", np.zeros(0)), dtype=np.float64)
             for robot in inner.robots
         ]
+        sensors = self._sensors()
         return {
+            **{
+                f"{OBSERVED}{name}": np.array(sensor._current_observed_value)
+                for name, sensor in sensors.items()
+            },
+            "sensor_clock": np.array(
+                [
+                    [s._time_since_last_sample, s._current_delay, float(s._sampled)]
+                    for s in sensors.values()
+                ],
+                dtype=np.float64,
+            ),
             "physics": physics,
             "counters": np.array(
                 [inner.timestep, inner.cur_time, float(inner.done)], dtype=np.float64
@@ -295,8 +312,19 @@ class LiberoEnv:
         inner.sim.forward()
         env.check_success()
         env._post_process()
-        env._update_observables(force=True)
-        return self._observation(inner._get_observations(force_update=True))
+        # Put back the readings the policy actually saw and the sampling phase. Forcing an update
+        # instead would read newer values and advance every sensor's clock.
+        clock = np.asarray(snapshot["sensor_clock"], dtype=np.float64)
+        for (name, sensor), (elapsed, delay, sampled) in zip(
+            self._sensors().items(), clock, strict=True
+        ):
+            value = np.array(snapshot[f"{OBSERVED}{name}"])
+            sensor._current_observed_value = value
+            inner._obs_cache[name] = value.copy()
+            sensor._time_since_last_sample = float(elapsed)
+            sensor._current_delay = float(delay)
+            sensor._sampled = bool(sampled)
+        return self._observation(inner._get_observations())
 
     def close(self) -> None:
         if self._env is not None:
@@ -304,6 +332,13 @@ class LiberoEnv:
             self._env = None
 
     # ------------------------------------------------------------------ helpers
+    def _sensors(self) -> dict[str, Any]:
+        """robosuite's enabled observables, in a stable order."""
+        observables = self._require_env().env._observables
+        return {
+            name: observables[name] for name in sorted(observables) if observables[name]._enabled
+        }
+
     def _observation(self, raw: Mapping[str, Any]) -> Observation:
         return Observation(
             arrays=policy_observation(raw, self.cameras), instruction=self.instruction
