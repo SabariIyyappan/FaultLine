@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "AttemptKind": {
+      "enum": [
+        "action_replay",
+        "policy_rerun",
+        "cross_version_replay",
+        "seed_only"
+      ],
+      "title": "AttemptKind",
+      "type": "string"
+    },
+    "ReproductionLevel": {
+      "description": "How faithfully a capsule was reproduced. Ordered from strongest to weakest.",
+      "enum": [
+        "exact_execution_replay",
+        "trajectory_replay",
+        "statistical_reproduction",
+        "not_reproduced"
+      ],
+      "title": "ReproductionLevel",
+      "type": "string"
+    },
+    "VerificationMode": {
+      "enum": [
+        "default",
+        "deterministic",
+        "cpu"
+      ],
+      "title": "VerificationMode",
+      "type": "string"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/reproduction-result.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Outcome of one reproduction attempt (or a batch of reruns) for one capsule.",
+  "properties": {
+    "attempts": {
+      "minimum": 1,
+      "title": "Attempts",
+      "type": "integer"
+    },
+    "calibration_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Calibration Ref"
+    },
+    "capsule_id": {
+      "title": "Capsule Id",
+      "type": "string"
+    },
+    "divergence_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Divergence Ref"
+    },
+    "failure_mode_reproductions": {
+      "description": "Attempts with the same outcome and the same failure mode.",
+      "minimum": 0,
+      "title": "Failure Mode Reproductions",
+      "type": "integer"
+    },
+    "kind": {
+      "$ref": "#/$defs/AttemptKind"
+    },
+    "level": {
+      "$ref": "#/$defs/ReproductionLevel"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "outcome_reproductions": {
+      "description": "Attempts with the same outcome.",
+      "minimum": 0,
+      "title": "Outcome Reproductions",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tolerances": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Tolerances",
+      "type": "object"
+    },
+    "used_captured_stochastic_input": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Used Captured Stochastic Input"
+    },
+    "verification_mode": {
+      "$ref": "#/$defs/VerificationMode",
+      "default": "default"
+    }
+  },
+  "required": [
+    "capsule_id",
+    "kind",
+    "level",
+    "attempts",
+    "outcome_reproductions",
+    "failure_mode_reproductions"
+  ],
+  "title": "ReproductionResult",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

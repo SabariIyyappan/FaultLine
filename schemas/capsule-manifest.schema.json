@@ -1,0 +1,874 @@
+{
+  "$defs": {
+    "ActionChunkConfig": {
+      "additionalProperties": false,
+      "description": "How the policy groups actions into chunks.",
+      "properties": {
+        "chunk_size": {
+          "description": "Number of actions predicted per inference.",
+          "minimum": 1,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "n_action_steps": {
+          "description": "Number of predicted actions executed per chunk.",
+          "minimum": 1,
+          "title": "N Action Steps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chunk_size",
+        "n_action_steps"
+      ],
+      "title": "ActionChunkConfig",
+      "type": "object"
+    },
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "path": {
+          "description": "POSIX path relative to the capsule directory.",
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/ArtifactRole"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size",
+        "role"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ArtifactRole": {
+      "enum": [
+        "steps",
+        "inference",
+        "state",
+        "media",
+        "other"
+      ],
+      "title": "ArtifactRole",
+      "type": "string"
+    },
+    "AxisKind": {
+      "enum": [
+        "continuous",
+        "discrete",
+        "categorical"
+      ],
+      "title": "AxisKind",
+      "type": "string"
+    },
+    "Capabilities": {
+      "additionalProperties": false,
+      "description": "Capabilities in effect for a capsule, as declared or as measured by the conformance kit.",
+      "properties": {
+        "env": {
+          "$ref": "#/$defs/EnvCapabilities"
+        },
+        "measured": {
+          "default": false,
+          "description": "True if verified by the conformance kit rather than declared.",
+          "title": "Measured",
+          "type": "boolean"
+        },
+        "policy": {
+          "$ref": "#/$defs/PolicyCapabilities"
+        }
+      },
+      "required": [
+        "policy",
+        "env"
+      ],
+      "title": "Capabilities",
+      "type": "object"
+    },
+    "ChannelSpec": {
+      "additionalProperties": false,
+      "description": "One adapter-declared comparison channel, in causal order.",
+      "properties": {
+        "default_tolerance": {
+          "minimum": 0.0,
+          "title": "Default Tolerance",
+          "type": "number"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "order": {
+          "description": "Causal position; lower is earlier in the step.",
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "side": {
+          "description": "'env' or 'policy': which capture point produces it.",
+          "title": "Side",
+          "type": "string"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        }
+      },
+      "required": [
+        "name",
+        "order",
+        "side",
+        "default_tolerance"
+      ],
+      "title": "ChannelSpec",
+      "type": "object"
+    },
+    "ConstructionRecipe": {
+      "additionalProperties": false,
+      "description": "Everything needed to rebuild the same simulator model before loading any state.\n\nA physics snapshot can only be loaded into an identical model, so the recipe is captured\nseparately from dynamic state.",
+      "properties": {
+        "asset_hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Asset Hashes",
+          "type": "object"
+        },
+        "builder": {
+          "description": "Adapter-defined builder name, e.g. 'mujoco-toy/push'.",
+          "title": "Builder",
+          "type": "string"
+        },
+        "builder_version": {
+          "title": "Builder Version",
+          "type": "string"
+        },
+        "image_size": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "(height, width).",
+          "title": "Image Size"
+        },
+        "model_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the built model description, e.g. the MJCF XML.",
+          "title": "Model Hash"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "description": "Build-time parameters including every build-time perturbation.",
+          "title": "Params",
+          "type": "object"
+        },
+        "render_backend": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Render Backend"
+        }
+      },
+      "required": [
+        "builder",
+        "builder_version"
+      ],
+      "title": "ConstructionRecipe",
+      "type": "object"
+    },
+    "EnvCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "build_time_perturbations": {
+          "default": false,
+          "title": "Build Time Perturbations",
+          "type": "boolean"
+        },
+        "deterministic_physics": {
+          "description": "Same state and action always give the same next state.",
+          "title": "Deterministic Physics",
+          "type": "boolean"
+        },
+        "restageable_initial_condition": {
+          "description": "The initial condition can be re-created (sim reset by id, physical re-staging).",
+          "title": "Restageable Initial Condition",
+          "type": "boolean"
+        },
+        "snapshot_restore": {
+          "description": "Full dynamic state can be saved and restored.",
+          "title": "Snapshot Restore",
+          "type": "boolean"
+        },
+        "step_perturbations": {
+          "default": false,
+          "title": "Step Perturbations",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "snapshot_restore",
+        "restageable_initial_condition",
+        "deterministic_physics"
+      ],
+      "title": "EnvCapabilities",
+      "type": "object"
+    },
+    "EnvIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which environment and task a rollout ran in.",
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "env_seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Seed"
+        },
+        "image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image digest, if any.",
+          "title": "Image Digest"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "reset_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example 'hard' or 'soft'.",
+          "title": "Reset Mode"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suite"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "task_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Version"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Simulator and benchmark versions, e.g. mujoco, libero.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "benchmark",
+        "task"
+      ],
+      "title": "EnvIdentity",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "Outcome": {
+      "additionalProperties": false,
+      "properties": {
+        "episode_length": {
+          "minimum": 0,
+          "title": "Episode Length",
+          "type": "integer"
+        },
+        "failure_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Mode"
+        },
+        "oracle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Oracle that flagged the rollout.",
+          "title": "Oracle"
+        },
+        "success": {
+          "title": "Success",
+          "type": "boolean"
+        },
+        "termination_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Termination Reason"
+        }
+      },
+      "required": [
+        "success",
+        "episode_length"
+      ],
+      "title": "Outcome",
+      "type": "object"
+    },
+    "PerturbationAxis": {
+      "additionalProperties": false,
+      "description": "One bounded, typed dimension along which a scene can be perturbed.",
+      "properties": {
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choices"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "kind": {
+          "$ref": "#/$defs/AxisKind"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nominal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Nominal"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "nominal"
+      ],
+      "title": "PerturbationAxis",
+      "type": "object"
+    },
+    "PerturbationPoint": {
+      "additionalProperties": false,
+      "description": "A concrete setting of (a subset of) a perturbation space's axes.",
+      "properties": {
+        "values": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "title": "PerturbationPoint",
+      "type": "object"
+    },
+    "PerturbationSpace": {
+      "additionalProperties": false,
+      "description": "A named, versioned set of perturbation axes.",
+      "properties": {
+        "axes": {
+          "items": {
+            "$ref": "#/$defs/PerturbationAxis"
+          },
+          "title": "Axes",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "axes"
+      ],
+      "title": "PerturbationSpace",
+      "type": "object"
+    },
+    "PolicyCapabilities": {
+      "additionalProperties": false,
+      "properties": {
+        "deterministic_inference": {
+          "description": "Same observation and stochastic input always give the same action chunk.",
+          "title": "Deterministic Inference",
+          "type": "boolean"
+        },
+        "exposes_model_input": {
+          "default": false,
+          "description": "Processed model input is available for divergence analysis.",
+          "title": "Exposes Model Input",
+          "type": "boolean"
+        },
+        "stochastic_input_control": {
+          "description": "Policy accepts an explicitly supplied stochastic input (e.g. action noise).",
+          "title": "Stochastic Input Control",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stochastic_input_control",
+        "deterministic_inference"
+      ],
+      "title": "PolicyCapabilities",
+      "type": "object"
+    },
+    "PolicyIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which policy produced a rollout.",
+      "properties": {
+        "action_chunk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionChunkConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checkpoint": {
+          "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Config",
+          "type": "object"
+        },
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable content hash of the weights, when available.",
+          "title": "Content Hash"
+        },
+        "name": {
+          "description": "Policy family or adapter name, e.g. 'smolvla'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "processor_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision or hash of preprocessing/normalization.",
+          "title": "Processor Revision"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable checkpoint revision.",
+          "title": "Revision"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Device, CUDA, and runtime details.",
+          "title": "Runtime",
+          "type": "object"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Framework and library versions, e.g. lerobot, torch.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "checkpoint"
+      ],
+      "title": "PolicyIdentity",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "Where the captured rollout came from.",
+      "properties": {
+        "episode_id": {
+          "title": "Episode Id",
+          "type": "string"
+        },
+        "eval_id": {
+          "title": "Eval Id",
+          "type": "string"
+        },
+        "failure_source": {
+          "description": "For example 'evaluation', 'discovery', 'provael'.",
+          "title": "Failure Source",
+          "type": "string"
+        },
+        "runner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runner"
+        }
+      },
+      "required": [
+        "eval_id",
+        "episode_id",
+        "failure_source"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/capsule-manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable description of one failure capsule. Its hash is the capsule ID.",
+  "properties": {
+    "artifacts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/Capabilities"
+    },
+    "captured_at": {
+      "description": "UTC ISO-8601 timestamp of capture.",
+      "title": "Captured At",
+      "type": "string"
+    },
+    "channels": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ChannelSpec"
+      },
+      "title": "Channels",
+      "type": "array"
+    },
+    "env": {
+      "$ref": "#/$defs/EnvIdentity"
+    },
+    "extra": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Extra",
+      "type": "object"
+    },
+    "faultline_version": {
+      "title": "Faultline Version",
+      "type": "string"
+    },
+    "initial_snapshot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Array-group name of the initial dynamic-state snapshot.",
+      "title": "Initial Snapshot"
+    },
+    "outcome": {
+      "$ref": "#/$defs/Outcome"
+    },
+    "parent_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Source capsule if minimized.",
+      "title": "Parent Id"
+    },
+    "perturbation_point": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PerturbationPoint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "perturbation_space": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PerturbationSpace"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "policy": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "recipe": {
+      "$ref": "#/$defs/ConstructionRecipe"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    }
+  },
+  "required": [
+    "faultline_version",
+    "captured_at",
+    "source",
+    "policy",
+    "env",
+    "recipe",
+    "capabilities",
+    "outcome"
+  ],
+  "title": "CapsuleManifest",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

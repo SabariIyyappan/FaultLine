@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "JoinKey": {
+      "additionalProperties": false,
+      "description": "Key joining environment-side and policy-side records.",
+      "properties": {
+        "chunk_index": {
+          "minimum": 0,
+          "title": "Chunk Index",
+          "type": "integer"
+        },
+        "episode_id": {
+          "title": "Episode Id",
+          "type": "string"
+        },
+        "eval_id": {
+          "title": "Eval Id",
+          "type": "string"
+        },
+        "seq": {
+          "description": "Runner message sequence number.",
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "step": {
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "eval_id",
+        "episode_id",
+        "step",
+        "chunk_index",
+        "seq"
+      ],
+      "title": "JoinKey",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/step-record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Environment-side record for one environment step.",
+  "properties": {
+    "channels": {
+      "additionalProperties": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "description": "Flattened values of env-side comparison channels.",
+      "title": "Channels",
+      "type": "object"
+    },
+    "done": {
+      "default": false,
+      "title": "Done",
+      "type": "boolean"
+    },
+    "executed_action": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Executed Action",
+      "type": "array"
+    },
+    "key": {
+      "$ref": "#/$defs/JoinKey"
+    },
+    "perturbation_draws": {
+      "default": [],
+      "description": "Random draws used by per-step perturbations at this step.",
+      "items": {
+        "type": "number"
+      },
+      "title": "Perturbation Draws",
+      "type": "array"
+    },
+    "reward": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reward"
+    },
+    "timestamp": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Timestamp"
+    }
+  },
+  "required": [
+    "key",
+    "executed_action"
+  ],
+  "title": "StepRecord",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "AxisKind": {
+      "enum": [
+        "continuous",
+        "discrete",
+        "categorical"
+      ],
+      "title": "AxisKind",
+      "type": "string"
+    },
+    "PerturbationAxis": {
+      "additionalProperties": false,
+      "description": "One bounded, typed dimension along which a scene can be perturbed.",
+      "properties": {
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choices"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "kind": {
+          "$ref": "#/$defs/AxisKind"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nominal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Nominal"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "nominal"
+      ],
+      "title": "PerturbationAxis",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/perturbation-space.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A named, versioned set of perturbation axes.",
+  "properties": {
+    "axes": {
+      "items": {
+        "$ref": "#/$defs/PerturbationAxis"
+      },
+      "title": "Axes",
+      "type": "array"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "axes"
+  ],
+  "title": "PerturbationSpace",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

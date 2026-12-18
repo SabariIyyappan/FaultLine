@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "JoinKey": {
+      "additionalProperties": false,
+      "description": "Key joining environment-side and policy-side records.",
+      "properties": {
+        "chunk_index": {
+          "minimum": 0,
+          "title": "Chunk Index",
+          "type": "integer"
+        },
+        "episode_id": {
+          "title": "Episode Id",
+          "type": "string"
+        },
+        "eval_id": {
+          "title": "Eval Id",
+          "type": "string"
+        },
+        "seq": {
+          "description": "Runner message sequence number.",
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "step": {
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "eval_id",
+        "episode_id",
+        "step",
+        "chunk_index",
+        "seq"
+      ],
+      "title": "JoinKey",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/inference-record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Policy-side record for one inference call (one action chunk).",
+  "properties": {
+    "channels": {
+      "additionalProperties": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "description": "Flattened values of policy-side comparison channels.",
+      "title": "Channels",
+      "type": "object"
+    },
+    "key": {
+      "$ref": "#/$defs/JoinKey"
+    },
+    "predicted_chunk": {
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Predicted Chunk",
+      "type": "array"
+    },
+    "stochastic_input_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Array name in the capsule state store holding the input.",
+      "title": "Stochastic Input Ref"
+    },
+    "timestamp": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Timestamp"
+    }
+  },
+  "required": [
+    "key",
+    "predicted_chunk"
+  ],
+  "title": "InferenceRecord",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}

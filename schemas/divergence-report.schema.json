@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "ConfirmationMethod": {
+      "enum": [
+        "substitution",
+        "observed"
+      ],
+      "title": "ConfirmationMethod",
+      "type": "string"
+    },
+    "DivergenceCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "error": {
+          "description": "Max absolute difference at this step.",
+          "minimum": 0.0,
+          "title": "Error",
+          "type": "number"
+        },
+        "step": {
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "tolerance": {
+          "minimum": 0.0,
+          "title": "Tolerance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "step",
+        "channel",
+        "error",
+        "tolerance"
+      ],
+      "title": "DivergenceCandidate",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/divergence-report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempt_kind": {
+      "title": "Attempt Kind",
+      "type": "string"
+    },
+    "calibration_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Calibration Ref"
+    },
+    "candidates": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DivergenceCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "capsule_id": {
+      "title": "Capsule Id",
+      "type": "string"
+    },
+    "confirmation_method": {
+      "$ref": "#/$defs/ConfirmationMethod",
+      "default": "observed"
+    },
+    "confirmed": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DivergenceCandidate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "diverged": {
+      "title": "Diverged",
+      "type": "boolean"
+    },
+    "first": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DivergenceCandidate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "capsule_id",
+    "attempt_kind",
+    "diverged",
+    "summary"
+  ],
+  "title": "DivergenceReport",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}
