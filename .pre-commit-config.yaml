@@ -17,3 +17,8 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      - id: nbstripout
+        name: strip notebook outputs
+        entry: uv run nbstripout --extra-keys "metadata.colab.provenance cell.metadata.colab cell.metadata.outputId cell.metadata.executionInfo"
+        language: system
+        types: [jupyter]

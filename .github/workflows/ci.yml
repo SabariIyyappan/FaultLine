@@ -25,6 +25,10 @@ jobs:
       - run: uv run pyright
       - run: uv run lint-imports
       - run: uv run faultline schema export --check
+      - name: Notebooks have no outputs
+        run: |
+          find notebooks -name '*.ipynb' -print0 | xargs -0 -r uv run nbstripout --verify \
+            --extra-keys "metadata.colab.provenance cell.metadata.colab cell.metadata.outputId cell.metadata.executionInfo"
 
   test:
     name: Tests (Python ${{ matrix.python }})
