@@ -94,6 +94,21 @@ It must capture enough information to answer two different questions later:
 
 For the first supported stack, the capture layer integrates with SmolVLA and LIBERO through LeRobot and the vla-evaluation-harness rather than implementing its own evaluation loop.
 
+#### Capture topology
+
+vla-eval splits a rollout across two processes: a model server on the GPU host and a benchmark client in an isolated container, communicating over WebSocket. The model server may batch observations from several episodes into one forward pass. No single process sees everything a capsule needs, so capture happens at two points:
+
+- **Environment-side capture** (inside the benchmark process): construction recipe, simulator state, robot/object state, observations, executed actions, outcome, and perturbation random draws.
+- **Policy-side capture** (inside the model server): policy identity, processed model input, per-episode stochastic input extracted from batched inference, RNG state, predicted action chunks, and chunk boundaries.
+
+Both sides emit records keyed by the same join key: evaluation ID, episode ID, step index, chunk index, and the runner's message sequence number. The capsule writer joins them and rejects a capsule whose two halves do not align, rather than silently producing a partial capsule. Batched inference must record per-episode slices of the stochastic input, not one tensor for the whole batch.
+
+Policy-side capture requires a small hook in the model server. It should be designed as a generic, upstreamable vla-eval/LeRobot hook, not a Faultline-only patch.
+
+#### Capture overhead and ring-buffer mode
+
+Capture overhead must be measured and reported per stack, with a target of a small single-digit percentage slowdown versus uninstrumented rollouts. By default, capture keeps a bounded in-memory ring buffer of recent steps and persists it only when an oracle flags a failure or interesting event. This makes always-on capture practical for large campaigns.
+
 ### 4.2 Capsule store
 
 A capsule is the central Faultline artifact. It has a stable ID and immutable provenance.
@@ -128,6 +143,20 @@ The comparison order is:
 8. next simulator state and task outcome.
 
 The goal is not merely to say "replay failed." The goal is to say **where reproduction stopped being faithful**.
+
+#### Tolerance calibration
+
+Tolerances are measured, not guessed. For each stack, Faultline runs a calibration procedure: restore and replay known-good rollouts repeatedly on the same hardware and versions, measure the natural noise floor of every comparison channel, and set per-channel tolerances from that distribution with a documented margin. Calibration results are versioned artifacts and every reproduction report references the calibration it used. Tolerances are recalibrated whenever a pinned dependency, hardware class, or rendering backend changes.
+
+#### Meaningful divergence and causal confirmation
+
+Harmless floating-point drift often appears long before anything that matters, so the first channel to exceed its tolerance is only a **candidate** divergence. A divergence is **meaningful** when it is causally connected to the change in outcome.
+
+Faultline confirms this by substitution: at the candidate step and layer, it injects the original recorded value (for example the original observation, model input, stochastic input, or action chunk) back into the replay and continues. If the original outcome then reappears, that layer is confirmed as the cause of the difference; if not, Faultline moves to the next candidate. The divergence report states whether its conclusion is confirmed by substitution or only observed.
+
+#### Deterministic verification mode
+
+GPU kernels may not be bit-identical across runs. For exact-replay checks, Faultline offers a verification mode that enables deterministic framework settings or runs inference on CPU, and records which mode was used. Results from different modes are never compared as if they were exact.
 
 ### 4.5 Validation and minimization engine
 
@@ -181,7 +210,16 @@ A useful capsule should contain five classes of evidence.
 
 ### 5.3 Restorable scene state
 
-Where the simulator exposes it, capture:
+Restoring a scene needs two separate things, because a physics state snapshot can only be loaded into an identical simulator model.
+
+**Construction recipe** — everything needed to rebuild the same simulator model before any state is loaded:
+
+- task definition and scene description, with content hashes;
+- every perturbation applied at build time (for example camera placement, lighting, textures, object layout), with its parameters;
+- asset versions and hashes;
+- rendering backend and resolution.
+
+**Dynamic state** — where the simulator exposes it, capture:
 
 - MuJoCo simulator state;
 - robot state;
@@ -190,6 +228,8 @@ Where the simulator exposes it, capture:
 - camera extrinsics/intrinsics relevant to the policy;
 - task-specific environment state;
 - any additional reset counters or state needed to restore the same effective scene.
+
+**Perturbation randomness** — per-step perturbations such as observation noise are themselves random. Their random draws (or the seeded generator state that produced them) must be captured per step, just like policy noise.
 
 The first LIBERO prototype must experimentally determine which fields are actually required. Faultline should not claim complete restoration until replay tests prove it.
 
@@ -211,7 +251,7 @@ This allows Faultline to distinguish environment nondeterminism from policy stoc
 
 - success/failure outcome;
 - observations needed for comparison;
-- robot/environment state trajectory;
+- robot/environment state trajectory, including per-step end-effector pose and task-relevant object poses (required for divergence and trajectory visualization);
 - predicted and executed actions;
 - episode length and termination reason;
 - step timestamps where available;
@@ -231,7 +271,7 @@ Each reproduction attempt should receive a level:
 - **Statistical reproduction:** exact trajectory replay is not achieved, but restoring the condition causes a reliably elevated failure rate across policy reruns.
 - **Not reproduced:** the available capsule evidence is insufficient to reproduce the behavior.
 
-The level and tolerance settings are part of the evidence, not hidden implementation details.
+The level, tolerance settings, calibration reference, and verification mode are part of the evidence, not hidden implementation details.
 
 ---
 
@@ -360,7 +400,7 @@ Faultline should reuse its current capabilities:
 - CPU rendering to preserve GPU capacity for the policy;
 - Python API for evaluation during training.
 
-Faultline adds capture hooks and capsule semantics around the rollout.
+Faultline adds capture hooks and capsule semantics around the rollout, on both sides of vla-eval's model-server/benchmark split (see Capture topology in section 4.1).
 
 Where low-level LIBERO state cannot be accessed through the existing vla-eval interface, the change should be implemented as a small benchmark-side instrumentation hook and proposed upstream rather than by creating a separate Faultline evaluator.
 
