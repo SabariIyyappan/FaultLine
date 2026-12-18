@@ -1,0 +1,11 @@
+# Architecture decision records
+
+Each ADR records one significant decision: its context, the decision, alternatives considered, and
+consequences. ADRs are immutable once accepted; a later ADR supersedes an earlier one explicitly.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-workspace-layout-and-core-boundary.md) | Workspace layout and core/adapter boundary | Accepted |
+| [0002](0002-contracts-as-pydantic-and-json-schema.md) | Contracts as pydantic models and JSON Schema | Accepted |
+| [0003](0003-capsule-file-formats-and-safe-loading.md) | Capsule file formats and safe loading | Accepted |
+| [0004](0004-license-and-versioning-policy.md) | License and versioning policy | Accepted |
