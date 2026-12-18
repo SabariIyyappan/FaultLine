@@ -1,0 +1,125 @@
+"""In-memory record of one rollout, loadable from a capsule or recorded live.
+
+Traces make original capsules and replays directly comparable, channel by channel.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from faultline.adapters import (
+    Array,
+    EpisodeContext,
+    InferenceOutput,
+    Observation,
+    StepOutput,
+)
+from faultline.arrays import as_rows, flatten, is_inline
+from faultline.capture.session import ENV_CHANNELS, POLICY_CHANNELS, STOCHASTIC
+from faultline.schema import InferenceRecord, JoinKey, StepRecord
+from faultline.store.capsule import LoadedCapsule
+
+
+@dataclass
+class Trace:
+    """Steps, inferences, large channel values, and outcome of one rollout."""
+
+    steps: list[StepRecord] = field(default_factory=list[StepRecord])
+    inference: list[InferenceRecord] = field(default_factory=list[InferenceRecord])
+    env_arrays: dict[str, NDArray[Any]] = field(default_factory=dict[str, NDArray[Any]])
+    """Large env channels keyed ``"<channel>.<step>"``."""
+    policy_arrays: dict[str, NDArray[Any]] = field(default_factory=dict[str, NDArray[Any]])
+    """Large policy channels keyed ``"<channel>.<chunk>"``."""
+    stochastic: dict[int, NDArray[Any]] = field(default_factory=dict[int, NDArray[Any]])
+    """Stochastic input by chunk index."""
+    observations: dict[int, Observation] = field(default_factory=dict[int, Observation])
+    """Observation fed to the policy, by chunk index (live traces only)."""
+    success: bool = False
+    termination_reason: str = ""
+
+    @property
+    def failure_mode(self) -> str | None:
+        return None if self.success else self.termination_reason
+
+    def env_channel(self, index: int, name: str) -> NDArray[np.float64] | None:
+        """Value of env channel ``name`` at the ``index``-th recorded step."""
+        record = self.steps[index]
+        if name in record.channels:
+            return np.asarray(record.channels[name], dtype=np.float64)
+        large = self.env_arrays.get(f"{name}.{record.key.step}")
+        return None if large is None else np.asarray(large, dtype=np.float64)
+
+    def policy_channel(self, index: int, name: str) -> NDArray[np.float64] | None:
+        """Value of policy channel ``name`` at the ``index``-th recorded inference."""
+        record = self.inference[index]
+        if name in record.channels:
+            return np.asarray(record.channels[name], dtype=np.float64)
+        large = self.policy_arrays.get(f"{name}.{record.key.chunk_index}")
+        return None if large is None else np.asarray(large, dtype=np.float64)
+
+    @classmethod
+    def from_capsule(cls, capsule: LoadedCapsule) -> Trace:
+        groups = set(capsule.array_groups())
+        stochastic = capsule.arrays(STOCHASTIC) if STOCHASTIC in groups else {}
+        outcome = capsule.manifest.outcome
+        return cls(
+            steps=capsule.steps(),
+            inference=capsule.inference(),
+            env_arrays=capsule.arrays(ENV_CHANNELS) if ENV_CHANNELS in groups else {},
+            policy_arrays=capsule.arrays(POLICY_CHANNELS) if POLICY_CHANNELS in groups else {},
+            stochastic={int(name.split(".")[1]): value for name, value in stochastic.items()},
+            success=outcome.success,
+            termination_reason=outcome.termination_reason or "",
+        )
+
+
+class TraceRecorder:
+    """Rollout observer that records a :class:`Trace` in memory."""
+
+    def __init__(self) -> None:
+        self.trace = Trace()
+
+    def on_episode_start(self, context: EpisodeContext) -> None:
+        self.trace = Trace()
+
+    def on_inference(self, key: JoinKey, observation: Observation, output: InferenceOutput) -> None:
+        trace = self.trace
+        trace.observations[key.chunk_index] = observation
+        if output.stochastic_input is not None:
+            trace.stochastic[key.chunk_index] = np.asarray(output.stochastic_input)
+        for name, value in output.channels.items():
+            if not is_inline(value):
+                trace.policy_arrays[f"{name}.{key.chunk_index}"] = np.asarray(value)
+        trace.inference.append(
+            InferenceRecord(
+                key=key,
+                predicted_chunk=tuple(flatten(row) for row in as_rows(output.action_chunk)),
+                channels={k: flatten(v) for k, v in output.channels.items() if is_inline(v)},
+            )
+        )
+
+    def on_step(self, key: JoinKey, action: Array, output: StepOutput) -> None:
+        for name, value in output.channels.items():
+            if not is_inline(value):
+                self.trace.env_arrays[f"{name}.{key.step}"] = np.asarray(value)
+        self.trace.steps.append(
+            StepRecord(
+                key=key,
+                executed_action=flatten(action),
+                channels={k: flatten(v) for k, v in output.channels.items() if is_inline(v)},
+                perturbation_draws=(
+                    flatten(output.perturbation_draws)
+                    if output.perturbation_draws is not None
+                    else ()
+                ),
+                done=output.done,
+            )
+        )
+
+    def on_episode_end(self, episode_id: str, success: bool, termination_reason: str) -> None:
+        self.trace.success = success
+        self.trace.termination_reason = termination_reason

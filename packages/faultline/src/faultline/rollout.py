@@ -46,6 +46,9 @@ class RolloutControl:
     """``step -> draws`` passed to the environment for per-step perturbations."""
     use_policy: bool = True
     """If False and ``action`` covers every step, the policy is never called."""
+    policy_noise_seed: int | None = None
+    """Seed for fresh policy noise; defaults to the episode seed. Lets a rerun keep the
+    environment seed while drawing different policy noise."""
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,8 @@ def rollout(
     )
 
     chunk = policy.identity().action_chunk
-    noise_rng = np.random.default_rng([spec.seed, POLICY_NOISE_STREAM])
+    noise_seed = spec.seed if control.policy_noise_seed is None else control.policy_noise_seed
+    noise_rng = np.random.default_rng([noise_seed, POLICY_NOISE_STREAM])
     step = seq = chunk_index = 0
     success, reason = False, "timeout"
     done = False

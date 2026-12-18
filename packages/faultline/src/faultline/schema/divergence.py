@@ -17,6 +17,14 @@ class ChannelSpec(Contract):
     side: str = Field(description="'env' or 'policy': which capture point produces it.")
     units: str | None = None
     default_tolerance: float = Field(ge=0.0)
+    trajectory_tolerance: float | None = Field(
+        default=None,
+        ge=0.0,
+        description=(
+            "If set, the channel defines the trajectory for the trajectory-replay level and must "
+            "stay within this looser tolerance."
+        ),
+    )
     description: str | None = None
 
 

@@ -147,6 +147,20 @@
           "title": "Side",
           "type": "string"
         },
+        "trajectory_tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "If set, the channel defines the trajectory for the trajectory-replay level and must stay within this looser tolerance.",
+          "title": "Trajectory Tolerance"
+        },
         "units": {
           "anyOf": [
             {

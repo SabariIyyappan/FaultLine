@@ -130,9 +130,9 @@ def test_join_rejects_misaligned_streams(
         validate_join(steps, inference)
 
 
-def test_large_channels_are_stored_as_arrays(tmp_path: Path) -> None:
-    from faultline.capture.session import _inline
+def test_large_channels_are_stored_as_arrays() -> None:
+    from faultline.arrays import is_inline
 
-    assert _inline(np.zeros(10))
-    assert not _inline(np.zeros(2048))
-    assert not _inline(np.array(["a"]))
+    assert is_inline(np.zeros(10))
+    assert not is_inline(np.zeros(2048))
+    assert not is_inline(np.array(["a"]))

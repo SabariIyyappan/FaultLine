@@ -24,6 +24,7 @@ from faultline.adapters import (
     PolicyAdapter,
     StepOutput,
 )
+from faultline.arrays import as_rows, flatten, is_inline
 from faultline.capture.join import validate_join
 from faultline.schema import (
     Capabilities,
@@ -38,31 +39,12 @@ from faultline.schema import (
 from faultline.store.capsule import CapsuleDraft, LoadedCapsule
 from faultline.store.index import CapsuleStore
 
-INLINE_LIMIT = 1024
-"""Channels with at most this many values are stored inline in records; larger ones as arrays."""
-
 SNAPSHOTS = "snapshots"
 STOCHASTIC = "stochastic"
 OBSERVATIONS = "observations"
 ENV_CHANNELS = "env_channels"
 POLICY_CHANNELS = "policy_channels"
 INITIAL = "initial"
-
-
-def _inline(value: Array) -> bool:
-    array = np.asarray(value)
-    return array.size <= INLINE_LIMIT and array.dtype.kind in "biuf"
-
-
-def _flat(value: Array) -> tuple[float, ...]:
-    return tuple(float(v) for v in np.asarray(value, dtype=np.float64).ravel())
-
-
-def _rows(chunk: Array) -> NDArray[np.float64]:
-    array: NDArray[np.float64] = np.asarray(chunk, dtype=np.float64)
-    if array.ndim == 1:
-        return array[np.newaxis, :]
-    return array
 
 
 def _now() -> str:
@@ -152,9 +134,9 @@ class CaptureSession:
             observation=observation,
             stochastic=output.stochastic_input,
         )
-        inline = {k: _flat(v) for k, v in output.channels.items() if _inline(v)}
+        inline = {k: flatten(v) for k, v in output.channels.items() if is_inline(v)}
         chunk.large_policy_channels = {
-            k: np.asarray(v) for k, v in output.channels.items() if not _inline(v)
+            k: np.asarray(v) for k, v in output.channels.items() if not is_inline(v)
         }
         chunk.inference = InferenceRecord(
             key=key,
@@ -164,7 +146,7 @@ class CaptureSession:
                 if output.stochastic_input is not None
                 else None
             ),
-            predicted_chunk=tuple(_flat(row) for row in _rows(output.action_chunk)),
+            predicted_chunk=tuple(flatten(row) for row in as_rows(output.action_chunk)),
             channels=inline,
         )
         self._chunks.append(chunk)
@@ -185,16 +167,16 @@ class CaptureSession:
             )
         chunk = self._chunks[-1]
         for name, value in output.channels.items():
-            if not _inline(value):
+            if not is_inline(value):
                 chunk.large_env_channels[f"{name}.{key.step}"] = np.asarray(value)
         chunk.steps.append(
             StepRecord(
                 key=key,
                 timestamp=time.time(),
-                executed_action=_flat(action),
-                channels={k: _flat(v) for k, v in output.channels.items() if _inline(v)},
+                executed_action=flatten(action),
+                channels={k: flatten(v) for k, v in output.channels.items() if is_inline(v)},
                 perturbation_draws=(
-                    _flat(output.perturbation_draws)
+                    flatten(output.perturbation_draws)
                     if output.perturbation_draws is not None
                     else ()
                 ),

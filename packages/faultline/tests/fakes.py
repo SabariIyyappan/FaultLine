@@ -46,7 +46,11 @@ class FakeEnv:
         )
 
     def channels(self) -> Sequence[ChannelSpec]:
-        return [ChannelSpec(name="x", order=0, side="env", default_tolerance=1e-12)]
+        return [
+            ChannelSpec(
+                name="x", order=0, side="env", default_tolerance=1e-12, trajectory_tolerance=1e-3
+            )
+        ]
 
     def perturbation_space(self) -> PerturbationSpace:
         return PerturbationSpace(
