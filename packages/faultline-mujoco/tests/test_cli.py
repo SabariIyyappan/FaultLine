@@ -94,3 +94,39 @@ def test_replay_and_rerun_commands(tmp_path: Path) -> None:
     with CapsuleStore(store) as opened:
         kinds = [a.kind.value for a in opened.attempts(capsule_id)]
     assert kinds == ["action_replay", "policy_rerun"]
+
+
+def test_calibrate_and_diff_commands(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    runner = CliRunner()
+    calibrated = runner.invoke(
+        app, ["calibrate", "--stack", "mujoco-toy", "--store", str(store), "--episodes", "1"]
+    )
+    assert calibrated.exit_code == 0, calibrated.output
+    assert "image" in calibrated.output
+
+    captured = runner.invoke(
+        app,
+        [
+            "capture",
+            "--stack",
+            "mujoco-toy",
+            "--store",
+            str(store),
+            "--episodes",
+            "1",
+            "-p",
+            "light=0.08",
+        ],
+    )
+    assert captured.exit_code == 0, captured.output
+    with CapsuleStore(store) as opened:
+        capsule_id = opened.list()[0].capsule_id
+
+    report_path = tmp_path / "divergence.json"
+    diffed = runner.invoke(
+        app, ["diff", capsule_id, "--store", str(store), "--out", str(report_path)]
+    )
+    assert diffed.exit_code == 0, diffed.output
+    assert "faithful" in diffed.output
+    assert report_path.exists()

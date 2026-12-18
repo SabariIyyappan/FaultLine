@@ -263,6 +263,104 @@ def rerun(
     )
 
 
+@app.command()
+def calibrate(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    episodes: Annotated[int, typer.Option(min=1, help="Known episodes to replay.")] = 5,
+    seed: int = 0,
+    margin: Annotated[
+        float, typer.Option(min=1.0, help="Tolerance = noise floor x margin.")
+    ] = 10.0,
+    min_tolerance: Annotated[float, typer.Option(min=0.0)] = 0.0,
+    verification_mode: Annotated[
+        str, typer.Option(help="default, deterministic, or cpu.")
+    ] = "default",
+) -> None:
+    """Measure per-channel noise floors on this platform and store tolerances."""
+    from faultline.campaign import episode_specs
+    from faultline.divergence import calibrate as run_calibration
+    from faultline.schema import VerificationMode
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    loaded = load_stack(stack)
+    specs = episode_specs(
+        count=episodes,
+        base_seed=seed,
+        max_steps=loaded.max_steps,
+        initial_state_ids=list(loaded.initial_state_ids),
+        prefix="calibration",
+    )
+    calibration = run_calibration(
+        loaded,
+        specs,
+        margin=margin,
+        min_tolerance=min_tolerance,
+        verification_mode=VerificationMode(verification_mode),
+    )
+    loaded.close()
+    with CapsuleStore(store) as capsule_store:
+        ref = capsule_store.save_calibration(calibration)
+    typer.echo(f"calibration {ref[:12]} ({stack}, {episodes} episodes, margin {margin:g})")
+    for name, channel in calibration.channels.items():
+        typer.echo(
+            f"  {name:<18} noise floor {channel.noise_floor:.3g}  tolerance {channel.tolerance:.3g}"
+        )
+
+
+@app.command()
+def diff(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsule's stack.")] = None,
+    mode: Annotated[str, typer.Option(help="policy_rerun or action_replay.")] = "policy_rerun",
+    calibration: Annotated[
+        str, typer.Option(help="Calibration ID, 'latest' for the stack, or 'none'.")
+    ] = "latest",
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Replay a capsule and report where and why reproduction diverged."""
+    from faultline.divergence import DiagnoseMode, diagnose
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store:
+        capsule = capsule_store.get(ref)
+        stack_name = _stack_for(capsule.manifest.source.stack, stack)
+        cal = None
+        cal_ref: str | None = None
+        if calibration == "latest":
+            latest = capsule_store.latest_calibration(stack_name)
+            if latest is not None:
+                cal_ref, cal = latest
+        elif calibration != "none":
+            cal = capsule_store.get_calibration(calibration)
+            cal_ref = calibration
+    loaded = load_stack(stack_name)
+    diagnosis = diagnose(
+        loaded.env,
+        loaded.policy,
+        capsule,
+        mode=DiagnoseMode(mode),
+        calibration=cal,
+        calibration_ref=cal_ref,
+    )
+    loaded.close()
+    report = diagnosis.report
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(report.summary)
+    typer.echo(f"  calibration: {cal_ref[:12] if cal_ref else 'none (declared tolerances)'}")
+    for candidate in report.candidates[:8]:
+        marker = "*" if candidate == report.confirmed else " "
+        layer = candidate.layer.value if candidate.layer else "-"
+        typer.echo(
+            f" {marker} step {candidate.step:<4} {candidate.channel:<18} {layer:<20} "
+            f"error {candidate.error:.3g} (tol {candidate.tolerance:g})"
+        )
+
+
 @bench_app.command("capture")
 def bench_capture(
     stack: StackOption,
