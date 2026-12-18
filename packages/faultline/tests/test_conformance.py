@@ -13,6 +13,7 @@ from faultline.schema import (
     CheckStatus,
     ConformanceReport,
     EnvCapabilities,
+    PolicyCapabilities,
     PolicyIdentity,
 )
 from faultline.store.index import CapsuleStore
@@ -141,6 +142,18 @@ def test_honest_nondeterminism_only_warns() -> None:
     status = _status(report)
     assert status["physics_deterministic"] is CheckStatus.WARN
     assert status["snapshot_restore"] is CheckStatus.SKIP
+    assert report.passed, _failed(report)
+
+
+def test_honest_nondeterministic_inference_is_not_reported_as_a_state_leak() -> None:
+    """For example GPU kernels that do not repeat bit for bit."""
+
+    class Honest(NoiseIgnoringPolicy):
+        def capabilities(self) -> PolicyCapabilities:
+            return PolicyCapabilities(stochastic_input_control=False, deterministic_inference=False)
+
+    report = check_adapters(FakeEnv(), Honest())
+    assert _status(report)["lifecycle_and_resume"] is CheckStatus.PASS
     assert report.passed, _failed(report)
 
 

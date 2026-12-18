@@ -248,13 +248,14 @@ def check_determinism(ctx: _Context) -> tuple[CheckResult, _Run]:
     return _ok(name, detail, measures), reference
 
 
-def check_snapshot(ctx: _Context) -> CheckResult:
+def check_snapshot(ctx: _Context, reference: _Run) -> CheckResult:
     name = "snapshot_restore"
     measures = ("env.snapshot_restore",)
     if not ctx.env.capabilities().snapshot_restore:
         return _skip(name, "not declared", measures)
-    half = max(ctx.steps // 2, 1)
-    lead = _drive(ctx, half)
+    # Halfway through the reference episode, which may be shorter than the step budget.
+    half = max(len(reference.outputs) // 2, 1)
+    lead = _drive(ctx, half, actions=reference.actions, draws=reference.draws)
     if lead.outputs and lead.outputs[-1].done:
         return _skip(name, "episode ended before the snapshot point; increase --steps", measures)
     snapshot = ctx.env.snapshot()
@@ -699,10 +700,14 @@ def check_adapters(
                 ("env.step_perturbations",),
             )
         )
-    checks.append(check_snapshot(ctx))
+    checks.append(check_snapshot(ctx, reference))
     checks.extend(check_inference(ctx))
     checks.extend(check_channels(ctx, reference))
-    checks.append(check_lifecycle(ctx, deterministic=determinism.status is CheckStatus.PASS))
+    # Comparing episodes exactly is only fair if both the physics and the policy repeat exactly.
+    repeatable = determinism.status is CheckStatus.PASS and (
+        declared.policy.deterministic_inference
+    )
+    checks.append(check_lifecycle(ctx, deterministic=repeatable))
     measured = _measured(declared, checks)
     checks.append(check_records(ctx, list(oracles) or [TaskOutcomeOracle()], measured))
     checks = _soften_undeclared(declared, checks)
