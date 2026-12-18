@@ -1,0 +1,56 @@
+"""Discover robot stacks installed as plugins.
+
+An adapter package registers a factory under the ``faultline.stacks`` entry-point group::
+
+    [project.entry-points."faultline.stacks"]
+    my-stack = "my_package.stack:make_stack"
+
+The factory returns a :class:`Stack`. This is how the CLI works with any stack, including
+proprietary ones, without the core importing them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from importlib.metadata import entry_points
+
+from faultline.adapters import EnvAdapter, FailureOracle, PolicyAdapter
+from faultline.oracles import TaskOutcomeOracle
+
+ENTRY_POINT_GROUP = "faultline.stacks"
+
+
+def _default_oracles() -> list[FailureOracle]:
+    return [TaskOutcomeOracle()]
+
+
+@dataclass
+class Stack:
+    """A ready-to-run combination of environment, policy, and oracles."""
+
+    name: str
+    env: EnvAdapter
+    policy: PolicyAdapter
+    oracles: list[FailureOracle] = field(default_factory=_default_oracles)
+    max_steps: int = 200
+    initial_state_ids: Sequence[str] = ()
+
+    def close(self) -> None:
+        self.env.close()
+
+
+StackFactory = Callable[[], Stack]
+
+
+def available_stacks() -> list[str]:
+    return sorted(ep.name for ep in entry_points(group=ENTRY_POINT_GROUP))
+
+
+def load_stack(name: str) -> Stack:
+    for ep in entry_points(group=ENTRY_POINT_GROUP):
+        if ep.name == name:
+            factory: StackFactory = ep.load()
+            return factory()
+    known = ", ".join(available_stacks()) or "none installed"
+    raise KeyError(f"unknown stack {name!r} (available: {known})")
