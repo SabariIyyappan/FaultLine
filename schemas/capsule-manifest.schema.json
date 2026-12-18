@@ -392,6 +392,46 @@
       "title": "EnvIdentity",
       "type": "object"
     },
+    "EpisodeInfo": {
+      "additionalProperties": false,
+      "description": "How the captured episode was run, so it can be re-created.",
+      "properties": {
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "max_steps": {
+          "minimum": 1,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "start_step": {
+          "default": 0,
+          "description": "First captured step; non-zero when a ring buffer trimmed it.",
+          "minimum": 0,
+          "title": "Start Step",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seed",
+        "max_steps"
+      ],
+      "title": "EpisodeInfo",
+      "type": "object"
+    },
     "JsonValue": {},
     "Outcome": {
       "additionalProperties": false,
@@ -781,6 +821,9 @@
     "env": {
       "$ref": "#/$defs/EnvIdentity"
     },
+    "episode": {
+      "$ref": "#/$defs/EpisodeInfo"
+    },
     "extra": {
       "additionalProperties": {
         "$ref": "#/$defs/JsonValue"
@@ -866,6 +909,7 @@
     "env",
     "recipe",
     "capabilities",
+    "episode",
     "outcome"
   ],
   "title": "CapsuleManifest",

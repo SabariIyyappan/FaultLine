@@ -11,6 +11,7 @@ from faultline.schema import (
     ConstructionRecipe,
     EnvCapabilities,
     EnvIdentity,
+    EpisodeInfo,
     Outcome,
     PerturbationAxis,
     PerturbationPoint,
@@ -70,5 +71,6 @@ def manifest(space: PerturbationSpace) -> CapsuleManifest:
         channels=(ChannelSpec(name="qpos", order=0, side="env", default_tolerance=1e-9),),
         perturbation_space=space,
         perturbation_point=PerturbationPoint(values={"camera_yaw": 4.0}),
+        episode=EpisodeInfo(seed=7, max_steps=150),
         outcome=Outcome(success=False, oracle="task_success", episode_length=120),
     )

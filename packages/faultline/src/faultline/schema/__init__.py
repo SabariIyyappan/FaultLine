@@ -22,6 +22,7 @@ from faultline.schema.manifest import (
     ArtifactRef,
     ArtifactRole,
     CapsuleManifest,
+    EpisodeInfo,
     Outcome,
     SourceRef,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "DivergenceReport",
     "EnvCapabilities",
     "EnvIdentity",
+    "EpisodeInfo",
     "InferenceRecord",
     "InvalidTransitionError",
     "JoinKey",

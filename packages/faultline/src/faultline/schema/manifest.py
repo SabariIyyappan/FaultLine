@@ -47,6 +47,17 @@ class SourceRef(Contract):
     runner: str | None = None
 
 
+class EpisodeInfo(Contract):
+    """How the captured episode was run, so it can be re-created."""
+
+    seed: int
+    max_steps: int = Field(ge=1)
+    initial_state_id: str | None = None
+    start_step: int = Field(
+        default=0, ge=0, description="First captured step; non-zero when a ring buffer trimmed it."
+    )
+
+
 class CapsuleManifest(Contract):
     """Immutable description of one failure capsule. Its hash is the capsule ID."""
 
@@ -61,6 +72,7 @@ class CapsuleManifest(Contract):
     channels: tuple[ChannelSpec, ...] = ()
     perturbation_space: PerturbationSpace | None = None
     perturbation_point: PerturbationPoint | None = None
+    episode: EpisodeInfo
     outcome: Outcome
     initial_snapshot: str | None = Field(
         default=None, description="Array-group name of the initial dynamic-state snapshot."
