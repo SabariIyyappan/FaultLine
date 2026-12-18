@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -83,6 +83,28 @@ def prepare(capsule: LoadedCapsule) -> PreparedCapsule:
     )
 
 
+def action_replay_control(prepared: PreparedCapsule) -> RolloutControl:
+    """Restore the capsule's scene and feed back its recorded actions and draws."""
+    actions = prepared.actions
+    return RolloutControl(
+        recipe=prepared.manifest.recipe,
+        initial_snapshot=prepared.snapshot,
+        action=lambda i: actions[i] if i < len(actions) else None,
+        perturbation_draws=prepared.draw,
+        use_policy=False,
+    )
+
+
+def captured_rerun_control(prepared: PreparedCapsule) -> RolloutControl:
+    """Restore the capsule's scene and let the policy act with the captured stochastic input."""
+    return RolloutControl(
+        recipe=prepared.manifest.recipe,
+        initial_snapshot=prepared.snapshot,
+        stochastic_input=prepared.trace.stochastic.get,
+        perturbation_draws=prepared.draw,
+    )
+
+
 @dataclass(frozen=True)
 class ReplayOutcome:
     result: ReproductionResult
@@ -112,20 +134,13 @@ def action_replay(
         raise UnsupportedReplayError("capsule has no initial snapshot")
 
     recorder = TraceRecorder()
-    actions = prepared.actions
     rollout(
         env,
         policy,
-        prepared.spec("action-replay", max_steps=len(actions)),
+        prepared.spec("action-replay", max_steps=len(prepared.actions)),
         recorder,
         eval_id=capsule.manifest.source.eval_id,
-        control=RolloutControl(
-            recipe=capsule.manifest.recipe,
-            initial_snapshot=prepared.snapshot,
-            action=lambda i: actions[i] if i < len(actions) else None,
-            perturbation_draws=prepared.draw,
-            use_policy=False,
-        ),
+        control=action_replay_control(prepared),
     )
     comparison = compare_traces(
         prepared.trace,
@@ -196,18 +211,19 @@ def policy_rerun(
     if seed_only and capsule.manifest.episode.start_step != 0:
         raise UnsupportedReplayError("seed-only reruns need a capsule captured from step 0")
 
-    use_snapshot = not seed_only and prepared.snapshot is not None
-    noise = prepared.trace.stochastic
     reproduced: list[bool] = []
     comparisons: list[Comparison] = []
     for attempt in range(attempts):
-        control = RolloutControl(
-            recipe=None if seed_only else capsule.manifest.recipe,
-            initial_snapshot=prepared.snapshot if use_snapshot else None,
-            stochastic_input=noise.get if captured_noise else None,
-            perturbation_draws=None if seed_only else prepared.draw,
-            policy_noise_seed=None if captured_noise else base_noise_seed + attempt,
-        )
+        if seed_only:
+            control = RolloutControl(policy_noise_seed=base_noise_seed + attempt)
+        elif captured_noise:
+            control = captured_rerun_control(prepared)
+        else:
+            control = replace(
+                captured_rerun_control(prepared),
+                stochastic_input=None,
+                policy_noise_seed=base_noise_seed + attempt,
+            )
         recorder = TraceRecorder()
         rollout(
             env,

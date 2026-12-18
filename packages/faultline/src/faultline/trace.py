@@ -19,8 +19,13 @@ from faultline.adapters import (
     StepOutput,
 )
 from faultline.arrays import as_rows, flatten, is_inline
-from faultline.capture.session import ENV_CHANNELS, POLICY_CHANNELS, STOCHASTIC
-from faultline.schema import InferenceRecord, JoinKey, StepRecord
+from faultline.capture.session import (
+    ENV_CHANNELS,
+    OBSERVATIONS,
+    POLICY_CHANNELS,
+    STOCHASTIC,
+)
+from faultline.schema import ConstructionRecipe, InferenceRecord, JoinKey, StepRecord
 from faultline.store.capsule import LoadedCapsule
 
 
@@ -40,6 +45,8 @@ class Trace:
     """Observation fed to the policy, by chunk index (live traces only)."""
     success: bool = False
     termination_reason: str = ""
+    recipe: ConstructionRecipe | None = None
+    initial_snapshot: dict[str, NDArray[Any]] | None = None
 
     @property
     def failure_mode(self) -> str | None:
@@ -66,14 +73,24 @@ class Trace:
         groups = set(capsule.array_groups())
         stochastic = capsule.arrays(STOCHASTIC) if STOCHASTIC in groups else {}
         outcome = capsule.manifest.outcome
+        observations: dict[int, dict[str, NDArray[Any]]] = {}
+        if OBSERVATIONS in groups:
+            for name, value in capsule.arrays(OBSERVATIONS).items():
+                kind, _, rest = name.partition(".")
+                if kind != "chunk":
+                    continue
+                index, _, key = rest.partition(".")
+                observations.setdefault(int(index), {})[key] = value
         return cls(
             steps=capsule.steps(),
             inference=capsule.inference(),
             env_arrays=capsule.arrays(ENV_CHANNELS) if ENV_CHANNELS in groups else {},
             policy_arrays=capsule.arrays(POLICY_CHANNELS) if POLICY_CHANNELS in groups else {},
             stochastic={int(name.split(".")[1]): value for name, value in stochastic.items()},
+            observations={i: Observation(arrays=a) for i, a in observations.items()},
             success=outcome.success,
             termination_reason=outcome.termination_reason or "",
+            recipe=capsule.manifest.recipe,
         )
 
 
@@ -84,7 +101,11 @@ class TraceRecorder:
         self.trace = Trace()
 
     def on_episode_start(self, context: EpisodeContext) -> None:
-        self.trace = Trace()
+        snapshot = context.initial_snapshot
+        self.trace = Trace(
+            recipe=context.recipe,
+            initial_snapshot=dict(snapshot) if snapshot is not None else None,
+        )
 
     def on_inference(self, key: JoinKey, observation: Observation, output: InferenceOutput) -> None:
         trace = self.trace

@@ -7,6 +7,8 @@ from faultline.replay.engine import (
     RerunOutcome,
     UnsupportedReplayError,
     action_replay,
+    action_replay_control,
+    captured_rerun_control,
     policy_rerun,
     prepare,
 )
@@ -19,6 +21,8 @@ __all__ = [
     "RerunOutcome",
     "UnsupportedReplayError",
     "action_replay",
+    "action_replay_control",
+    "captured_rerun_control",
     "classify",
     "compare_traces",
     "policy_rerun",

@@ -21,8 +21,9 @@ from types import TracebackType
 
 from pydantic import JsonValue
 
-from faultline.ids import is_capsule_id, validate_alias
+from faultline.ids import content_id, is_capsule_id, validate_alias
 from faultline.schema import (
+    Calibration,
     InvalidTransitionError,
     LifecycleState,
     ReproductionResult,
@@ -34,6 +35,7 @@ from faultline.store.migrations import MIGRATIONS
 
 DB_NAME = "faultline.sqlite"
 CAPSULES_DIR = "capsules"
+CALIBRATIONS_DIR = "calibrations"
 MIN_PREFIX = 6
 
 
@@ -334,6 +336,42 @@ class CapsuleStore:
             "SELECT result FROM attempts WHERE capsule_id = ? ORDER BY id", (self.resolve(ref),)
         ).fetchall()
         return [ReproductionResult.model_validate_json(row["result"]) for row in rows]
+
+    # ------------------------------------------------------------------ calibrations
+    def save_calibration(self, calibration: Calibration) -> str:
+        """Store a calibration as a content-addressed JSON file and return its ID."""
+        ref = content_id(calibration)
+        directory = self.root / CALIBRATIONS_DIR
+        directory.mkdir(exist_ok=True)
+        path = directory / f"{ref}.json"
+        if not path.exists():
+            staging = directory / f".{ref}.partial"
+            staging.write_text(calibration.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            staging.replace(path)
+        return ref
+
+    def get_calibration(self, ref: str) -> Calibration:
+        directory = self.root / CALIBRATIONS_DIR
+        matches = sorted(directory.glob(f"{ref}*.json")) if len(ref) >= MIN_PREFIX else []
+        if len(matches) != 1:
+            raise CapsuleNotFoundError(f"calibration {ref!r}")
+        calibration = Calibration.model_validate_json(matches[0].read_text(encoding="utf-8"))
+        if content_id(calibration) != matches[0].stem:
+            raise ValueError(f"calibration {matches[0].stem} does not match its content")
+        return calibration
+
+    def latest_calibration(self, stack: str) -> tuple[str, Calibration] | None:
+        directory = self.root / CALIBRATIONS_DIR
+        found: list[tuple[str, str, Calibration]] = []
+        paths: list[Path] = sorted(directory.glob("*.json")) if directory.exists() else []
+        for path in paths:
+            calibration = Calibration.model_validate_json(path.read_text(encoding="utf-8"))
+            if calibration.stack == stack:
+                found.append((calibration.created_at, path.stem, calibration))
+        if not found:
+            return None
+        _, ref, calibration = max(found, key=lambda item: (item[0], item[1]))
+        return ref, calibration
 
 
 def _split(script: str) -> list[str]:
