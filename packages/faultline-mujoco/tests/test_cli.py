@@ -130,3 +130,35 @@ def test_calibrate_and_diff_commands(tmp_path: Path) -> None:
     assert diffed.exit_code == 0, diffed.output
     assert "faithful" in diffed.output
     assert report_path.exists()
+
+
+def test_adapter_check_then_capture_uses_measured_capabilities(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    runner = CliRunner()
+    checked = runner.invoke(
+        app, ["adapter", "check", "--stack", "mujoco-toy", "--store", str(store)]
+    )
+    assert checked.exit_code == 0, checked.output
+    assert "identity_stable" in checked.output
+    assert "stable across repeated calls and a fresh process" in checked.output
+    assert "conformance passed" in checked.output
+
+    captured = runner.invoke(
+        app,
+        [
+            "capture",
+            "--stack",
+            "mujoco-toy",
+            "--store",
+            str(store),
+            "--episodes",
+            "1",
+            "-p",
+            "light=0.08",
+        ],
+    )
+    assert captured.exit_code == 0, captured.output
+    assert "using measured capabilities" in captured.output
+    with CapsuleStore(store) as opened:
+        capsule = opened.get(opened.list()[0].capsule_id)
+    assert capsule.manifest.capabilities.measured

@@ -22,6 +22,10 @@ schema_app = typer.Typer(help="Work with the public JSON Schemas.", no_args_is_h
 bench_app = typer.Typer(help="Measure FaultLine's own overhead.", no_args_is_help=True)
 experiment_app = typer.Typer(help="Run FaultLine's evidence experiments.", no_args_is_help=True)
 app.add_typer(experiment_app, name="experiment")
+adapter_app = typer.Typer(
+    help="Verify adapters against FaultLine's contracts.", no_args_is_help=True
+)
+app.add_typer(adapter_app, name="adapter")
 app.add_typer(schema_app, name="schema")
 app.add_typer(bench_app, name="bench")
 
@@ -76,6 +80,7 @@ def capture(
     """Run episodes on a stack and capture flagged rollouts as capsules."""
     from faultline.campaign import episode_specs, parse_perturbations
     from faultline.capture import CaptureSession
+    from faultline.conformance import report_applies
     from faultline.ids import short_id
     from faultline.rollout import rollout
     from faultline.stacks import load_stack
@@ -92,6 +97,16 @@ def capture(
     )
     run_id = eval_id or f"eval-{uuid.uuid4().hex[:12]}"
     with CapsuleStore(store) as capsule_store:
+        capabilities = None
+        conformance = capsule_store.latest_conformance(stack)
+        if conformance is not None and report_applies(conformance[1], loaded.env, loaded.policy):
+            capabilities = conformance[1].measured
+            typer.echo(f"using measured capabilities from conformance report {conformance[0][:12]}")
+        else:
+            typer.echo(
+                "using declared capabilities; run 'faultline adapter check' to measure them",
+                err=True,
+            )
         session = CaptureSession(
             loaded.env,
             loaded.policy,
@@ -100,6 +115,7 @@ def capture(
             ring_chunks=ring_chunks,
             persist_all=all_episodes,
             stack_name=stack,
+            capabilities=capabilities,
         )
         for spec in specs:
             rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)
@@ -359,6 +375,64 @@ def diff(
             f" {marker} step {candidate.step:<4} {candidate.channel:<18} {layer:<20} "
             f"error {candidate.error:.3g} (tol {candidate.tolerance:g})"
         )
+
+
+@adapter_app.command("check")
+def adapter_check(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    seed: int = 7,
+    init: Annotated[str | None, typer.Option(help="Initial state id; default the first.")] = None,
+    steps: Annotated[int, typer.Option(min=2, help="Steps per probe rollout.")] = 24,
+    calibration: Annotated[
+        str, typer.Option(help="Calibration ID, 'latest' for the stack, or 'none'.")
+    ] = "none",
+    save: Annotated[
+        bool, typer.Option(help="Store the report; capture then uses the measured set.")
+    ] = True,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Measure what a stack's adapters actually do. Exits non-zero on any failed check."""
+    from faultline.conformance import check_adapters
+    from faultline.stacks import load_stack
+    from faultline.store.index import CapsuleStore
+
+    loaded = load_stack(stack)
+    with CapsuleStore(store) as capsule_store:
+        cal = None
+        if calibration == "latest":
+            latest = capsule_store.latest_calibration(stack)
+            cal = latest[1] if latest else None
+        elif calibration != "none":
+            cal = capsule_store.get_calibration(calibration)
+        report = check_adapters(
+            loaded.env,
+            loaded.policy,
+            oracles=loaded.oracles,
+            stack_name=stack,
+            seed=seed,
+            initial_state_id=init
+            or (loaded.initial_state_ids[0] if loaded.initial_state_ids else None),
+            steps=steps,
+            calibration=cal,
+        )
+        loaded.close()
+        ref = capsule_store.save_conformance(report) if save and report.passed else None
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    marks = {"pass": "ok  ", "fail": "FAIL", "warn": "warn", "skip": "skip"}
+    for check in report.checks:
+        typer.echo(f"  {marks[check.status.value]} {check.name:<26} {check.detail}")
+    measured = report.measured
+    flags = {
+        **{f"env.{k}": v for k, v in measured.env.model_dump().items()},
+        **{f"policy.{k}": v for k, v in measured.policy.model_dump().items()},
+    }
+    typer.echo("measured capabilities: " + ", ".join(k for k, v in flags.items() if v))
+    if not report.passed:
+        typer.echo(f"{stack}: conformance FAILED", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(f"{stack}: conformance passed" + (f" (report {ref[:12]})" if ref else ""))
 
 
 @bench_app.command("capture")
