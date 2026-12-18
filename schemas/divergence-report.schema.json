@@ -1,5 +1,19 @@
 {
   "$defs": {
+    "ChannelLayer": {
+      "description": "Causal layer of a channel (plan section 4.4), used to localise and confirm divergence.",
+      "enum": [
+        "scene_state",
+        "robot_object_state",
+        "observation",
+        "model_input",
+        "stochastic_input",
+        "predicted_action",
+        "executed_action"
+      ],
+      "title": "ChannelLayer",
+      "type": "string"
+    },
     "ConfirmationMethod": {
       "enum": [
         "substitution",
@@ -21,7 +35,19 @@
           "title": "Error",
           "type": "number"
         },
+        "layer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChannelLayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "step": {
+          "description": "Index into the capsule's recorded steps.",
           "minimum": 0,
           "title": "Step",
           "type": "integer"
@@ -104,6 +130,10 @@
       ],
       "default": null
     },
+    "outcome_reproduced": {
+      "title": "Outcome Reproduced",
+      "type": "boolean"
+    },
     "schema_version": {
       "default": "0.1.0",
       "title": "Schema Version",
@@ -112,12 +142,18 @@
     "summary": {
       "title": "Summary",
       "type": "string"
+    },
+    "verification_mode": {
+      "default": "default",
+      "title": "Verification Mode",
+      "type": "string"
     }
   },
   "required": [
     "capsule_id",
     "attempt_kind",
     "diverged",
+    "outcome_reproduced",
     "summary"
   ],
   "title": "DivergenceReport",

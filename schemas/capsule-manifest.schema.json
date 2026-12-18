@@ -111,6 +111,20 @@
       "title": "Capabilities",
       "type": "object"
     },
+    "ChannelLayer": {
+      "description": "Causal layer of a channel (plan section 4.4), used to localise and confirm divergence.",
+      "enum": [
+        "scene_state",
+        "robot_object_state",
+        "observation",
+        "model_input",
+        "stochastic_input",
+        "predicted_action",
+        "executed_action"
+      ],
+      "title": "ChannelLayer",
+      "type": "string"
+    },
     "ChannelSpec": {
       "additionalProperties": false,
       "description": "One adapter-declared comparison channel, in causal order.",
@@ -131,6 +145,18 @@
           ],
           "default": null,
           "title": "Description"
+        },
+        "layer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChannelLayer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Causal layer; channels without one cannot be substituted."
         },
         "name": {
           "title": "Name",

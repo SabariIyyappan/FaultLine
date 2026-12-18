@@ -14,6 +14,7 @@ from faultline.adapters import Array, InferenceOutput, Observation, Snapshot, St
 from faultline.schema import (
     ActionChunkConfig,
     AxisKind,
+    ChannelLayer,
     ChannelSpec,
     ConstructionRecipe,
     EnvCapabilities,
@@ -48,7 +49,12 @@ class FakeEnv:
     def channels(self) -> Sequence[ChannelSpec]:
         return [
             ChannelSpec(
-                name="x", order=0, side="env", default_tolerance=1e-12, trajectory_tolerance=1e-3
+                name="x",
+                order=0,
+                side="env",
+                layer=ChannelLayer.ROBOT_OBJECT_STATE,
+                default_tolerance=1e-12,
+                trajectory_tolerance=1e-3,
             )
         ]
 
@@ -115,7 +121,15 @@ class FakePolicy:
         return PolicyCapabilities(stochastic_input_control=True, deterministic_inference=True)
 
     def channels(self) -> Sequence[ChannelSpec]:
-        return [ChannelSpec(name="obs_x", order=1, side="policy", default_tolerance=1e-12)]
+        return [
+            ChannelSpec(
+                name="obs_x",
+                order=1,
+                side="policy",
+                layer=ChannelLayer.MODEL_INPUT,
+                default_tolerance=1e-12,
+            )
+        ]
 
     def reset(self) -> None:
         pass

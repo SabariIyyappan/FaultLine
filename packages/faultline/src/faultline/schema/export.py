@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from faultline.schema._base import SCHEMA_VERSION
-from faultline.schema.divergence import DivergenceReport
+from faultline.schema.divergence import Calibration, DivergenceReport
 from faultline.schema.manifest import CapsuleManifest
 from faultline.schema.perturbation import PerturbationSpace
 from faultline.schema.records import InferenceRecord, StepRecord
@@ -23,6 +23,7 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "reproduction-result": ReproductionResult,
     "divergence-report": DivergenceReport,
     "perturbation-space": PerturbationSpace,
+    "calibration": Calibration,
 }
 
 

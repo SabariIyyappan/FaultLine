@@ -49,7 +49,7 @@ def test_toy_failure_replays_exactly(stack: Stack, tmp_path: Path) -> None:
 
     replay = action_replay(stack.env, stack.policy, capsule)
     assert replay.result.level is L.EXACT_EXECUTION_REPLAY
-    assert replay.comparison.env["observation"].max_error == 0.0
+    assert replay.comparison.env["image"].max_error == 0.0
 
     rerun = policy_rerun(stack.env, stack.policy, capsule)
     assert rerun.result.level is L.EXACT_EXECUTION_REPLAY

@@ -12,7 +12,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 from faultline.adapters import Array, InferenceOutput, Observation
-from faultline.schema import ActionChunkConfig, ChannelSpec, PolicyCapabilities, PolicyIdentity
+from faultline.schema import (
+    ActionChunkConfig,
+    ChannelLayer,
+    ChannelSpec,
+    PolicyCapabilities,
+    PolicyIdentity,
+)
 from faultline_mujoco import __version__
 from faultline_mujoco.scene import CONTROL_DT, IMAGE_SIZE, MAX_SPEED, meters_per_pixel
 
@@ -60,11 +66,24 @@ class ToyVisionPolicy:
                 name="model_input",
                 order=4,
                 side="policy",
+                layer=ChannelLayer.MODEL_INPUT,
                 default_tolerance=1e-9,
                 description="Detected flag, block pixel centroid, estimated block position.",
             ),
-            ChannelSpec(name="stochastic_input", order=5, side="policy", default_tolerance=0.0),
-            ChannelSpec(name="predicted_chunk", order=6, side="policy", default_tolerance=1e-9),
+            ChannelSpec(
+                name="stochastic_input",
+                order=5,
+                side="policy",
+                layer=ChannelLayer.STOCHASTIC_INPUT,
+                default_tolerance=0.0,
+            ),
+            ChannelSpec(
+                name="predicted_chunk",
+                order=6,
+                side="policy",
+                layer=ChannelLayer.PREDICTED_ACTION,
+                default_tolerance=1e-9,
+            ),
         ]
 
     def reset(self) -> None:

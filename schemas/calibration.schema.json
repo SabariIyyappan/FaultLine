@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "ChannelCalibration": {
+      "additionalProperties": false,
+      "properties": {
+        "noise_floor": {
+          "description": "Largest error seen between faithful replays.",
+          "minimum": 0.0,
+          "title": "Noise Floor",
+          "type": "number"
+        },
+        "tolerance": {
+          "minimum": 0.0,
+          "title": "Tolerance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "noise_floor",
+        "tolerance"
+      ],
+      "title": "ChannelCalibration",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/calibration.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Measured per-channel tolerances for one stack on one platform (plan section 4.4).",
+  "properties": {
+    "channels": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ChannelCalibration"
+      },
+      "title": "Channels",
+      "type": "object"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "env_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Env Versions",
+      "type": "object"
+    },
+    "episodes": {
+      "minimum": 1,
+      "title": "Episodes",
+      "type": "integer"
+    },
+    "margin": {
+      "minimum": 1.0,
+      "title": "Margin",
+      "type": "number"
+    },
+    "min_tolerance": {
+      "minimum": 0.0,
+      "title": "Min Tolerance",
+      "type": "number"
+    },
+    "platform": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Platform",
+      "type": "object"
+    },
+    "policy_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Policy Versions",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stack": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Stack"
+    },
+    "verification_mode": {
+      "title": "Verification Mode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "created_at",
+    "stack",
+    "env_versions",
+    "policy_versions",
+    "platform",
+    "verification_mode",
+    "episodes",
+    "margin",
+    "min_tolerance",
+    "channels"
+  ],
+  "title": "Calibration",
+  "type": "object",
+  "x-faultline-schema-version": "0.1.0"
+}
