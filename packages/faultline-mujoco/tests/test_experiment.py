@@ -72,6 +72,8 @@ def test_interrupted_experiment_resumes_to_the_same_report(tmp_path: Path, stop_
         return data
 
     expected, all_messages = run(tmp_path / "whole")
+    assert all("h left" in message for message in all_messages)
+    assert "at most 0.0h left" in all_messages[-1]
     assert len(all_messages) > stop_after, "the interruption must land inside the run"
     with pytest.raises(_InterruptedError):
         run(tmp_path / "cut", stop=stop_after)

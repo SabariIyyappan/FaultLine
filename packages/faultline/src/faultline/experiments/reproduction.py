@@ -51,6 +51,25 @@ def _silent(message: str) -> None:
     """Default progress sink."""
 
 
+class _Pace:
+    """Estimates the time left from the rollouts finished so far in this process."""
+
+    def __init__(self, remaining: int) -> None:
+        self.remaining = remaining
+        self._rollouts = 0
+        self._seconds = 0.0
+
+    def skip(self, rollouts: int) -> None:
+        self.remaining -= rollouts
+
+    def finish(self, rollouts: int, seconds: float) -> str:
+        self.remaining -= rollouts
+        self._rollouts += rollouts
+        self._seconds += seconds
+        hours = self.remaining * self._seconds / self._rollouts / 3600
+        return f"{seconds:.0f}s, at most {hours:.1f}h left"
+
+
 class Rate(BaseModel):
     hits: int
     trials: int
@@ -103,6 +122,10 @@ class ReproductionReport(BaseModel):
     pools: list[PoolReport]
 
 
+def _rollouts_per_capsule(attempts: int) -> int:
+    return 2 + 2 * attempts  # action replay, captured noise, seed-only, fresh noise
+
+
 def _campaign(
     stack: Stack,
     store: CapsuleStore,
@@ -112,6 +135,7 @@ def _campaign(
     eval_id: str,
     journal: Journal,
     progress: Progress,
+    pace: _Pace,
 ) -> tuple[int, list[LoadedCapsule]]:
     session = CaptureSession(
         stack.env,
@@ -128,6 +152,7 @@ def _campaign(
             capsule_id = journal[key]
             if capsule_id is not None:
                 failures.append(store.get(str(capsule_id)))
+            pace.skip(1)
             continue
         started = time.monotonic()
         rollout(stack.env, stack.policy, spec, session, eval_id=eval_id)
@@ -138,7 +163,7 @@ def _campaign(
         journal.record(key, capsule.capsule_id if capsule is not None else None)
         progress(
             f"[{pool}] episode {done}/{len(specs)}: {'success' if result.success else 'failure'}"
-            f" ({len(failures)} failures, {time.monotonic() - started:.0f}s)"
+            f" ({len(failures)} failures so far, {pace.finish(1, time.monotonic() - started)})"
         )
     return len(specs), failures
 
@@ -155,13 +180,16 @@ def _evaluate(
     limit: int,
     journal: Journal,
     progress: Progress,
+    pace: _Pace,
 ) -> PoolReport:
     outcomes: list[CapsuleOutcome] = []
     selected = capsules[:limit]
+    rollouts = _rollouts_per_capsule(attempts)
     for done, capsule in enumerate(selected, start=1):
         key = f"capsule/{pool}/{capsule.capsule_id}"
         if key in journal:
             outcomes.append(CapsuleOutcome.model_validate(journal[key]))
+            pace.skip(rollouts)
             continue
         started = time.monotonic()
         replay = action_replay(stack.env, stack.policy, capsule)
@@ -202,7 +230,7 @@ def _evaluate(
             f"[{pool}] capsule {done}/{len(selected)}: replay {outcome.action_replay_level.value},"
             f" seed-only {outcome.seed_only_hits}/{attempts},"
             f" fresh noise {outcome.fresh_noise_hits}/{attempts}"
-            f" ({time.monotonic() - started:.0f}s)"
+            f" ({pace.finish(rollouts, time.monotonic() - started)})"
         )
     exact_level = ReproductionLevel.EXACT_EXECUTION_REPLAY
     n = len(outcomes)
@@ -257,6 +285,15 @@ def run_reproduction_experiment(
     )
     if len(journal):
         progress(f"resuming: {len(journal)} finished steps found in {journal.path}")
+    has_discovery = stack.env.perturbation_space() is not None and discovery_episodes > 0
+    # An upper bound until the failures are known: every pool fills its capsule limit.
+    per_capsule = _rollouts_per_capsule(attempts)
+    pace = _Pace(
+        clean_episodes
+        + min(clean_episodes, max_capsules_per_pool) * per_capsule
+        + (discovery_episodes + min(discovery_episodes, max_capsules_per_pool) * per_capsule)
+        * has_discovery
+    )
     clean_specs = episode_specs(
         count=clean_episodes,
         base_seed=seed,
@@ -272,6 +309,7 @@ def run_reproduction_experiment(
         eval_id=f"headline-{seed}-clean",
         journal=journal,
         progress=progress,
+        pace=pace,
     )
     reference_rate = len(clean_failures) / clean_total
 
@@ -302,8 +340,13 @@ def run_reproduction_experiment(
             eval_id=f"headline-{seed}-discovery",
             journal=journal,
             progress=progress,
+            pace=pace,
         )
 
+    pace.remaining = per_capsule * sum(
+        min(len(failures), max_capsules_per_pool)
+        for failures in (clean_failures, discovery_failures)
+    )
     pools = [
         _evaluate(
             stack,
@@ -316,6 +359,7 @@ def run_reproduction_experiment(
             limit=max_capsules_per_pool,
             journal=journal,
             progress=progress,
+            pace=pace,
         ),
         _evaluate(
             stack,
@@ -328,6 +372,7 @@ def run_reproduction_experiment(
             limit=max_capsules_per_pool,
             journal=journal,
             progress=progress,
+            pace=pace,
         ),
     ]
     return ReproductionReport(

@@ -8,7 +8,7 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
-- `faultline experiment reproduction` reports progress after every episode and capsule, and
+- `faultline experiment reproduction` reports progress and the time left after every episode and capsule, and
   `--resume` continues an interrupted run with the same settings.
 
 ## [0.1.0] - 2026-12-18
