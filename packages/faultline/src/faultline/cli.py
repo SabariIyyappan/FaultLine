@@ -471,25 +471,36 @@ def experiment_reproduction(
     attempts: Annotated[int, typer.Option(min=1, help="Reruns per arm per capsule.")] = 10,
     max_capsules: Annotated[int, typer.Option(min=1, help="Capsules evaluated per pool.")] = 20,
     seed: int = 0,
+    resume: Annotated[
+        bool, typer.Option("--resume", help="Continue an interrupted run with the same settings.")
+    ] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Capsule reproduction versus seed-only reproduction (the headline metric)."""
+    from faultline.experiments.journal import JournalMismatchError
     from faultline.experiments.reproduction import run_reproduction_experiment
     from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
     loaded = load_stack(stack)
-    with CapsuleStore(store) as capsule_store:
-        report = run_reproduction_experiment(
-            loaded,
-            capsule_store,
-            clean_episodes=clean_episodes,
-            discovery_episodes=discovery_episodes,
-            attempts=attempts,
-            max_capsules_per_pool=max_capsules,
-            seed=seed,
-        )
-    loaded.close()
+    try:
+        with CapsuleStore(store) as capsule_store:
+            report = run_reproduction_experiment(
+                loaded,
+                capsule_store,
+                clean_episodes=clean_episodes,
+                discovery_episodes=discovery_episodes,
+                attempts=attempts,
+                max_capsules_per_pool=max_capsules,
+                seed=seed,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        loaded.close()
     if out is not None:
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     typer.echo(f"reference failure rate (clean): {report.reference_failure_rate:.3f}")

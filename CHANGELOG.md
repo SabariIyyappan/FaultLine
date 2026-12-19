@@ -4,6 +4,13 @@ All notable changes to FaultLine are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the policy in
 [ADR 0004](docs/adr/0004-license-and-versioning-policy.md).
 
+## [Unreleased]
+
+### Added
+
+- `faultline experiment reproduction` reports progress after every episode and capsule, and
+  `--resume` continues an interrupted run with the same settings.
+
 ## [0.1.0] - 2026-12-18
 
 First usable release: plan steps A to D, end to end on a toy MuJoCo reference stack.
