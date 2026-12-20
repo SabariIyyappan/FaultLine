@@ -1,0 +1,303 @@
+# Connect your own stack
+
+This guide connects your policy and your simulator to FaultLine. You keep your model, benchmark, and
+test loop. Follow it in order; each step is useful on its own.
+
+| After step | You can |
+| --- | --- |
+| [1. Record](#1-record-a-first-failure) | Save every failed episode with its evidence and inspect it |
+| [2. Write the adapters](#2-write-the-two-adapters) | Let FaultLine run your stack |
+| [3. Check them](#3-check-what-your-stack-supports) | Know what your stack really supports |
+| [4. Replay and rerun](#4-replay-and-rerun) | Reproduce failures and find where a replay differs |
+
+Install FaultLine into the Python environment your tests already use:
+
+```bash
+pip install "faultline @ git+https://github.com/SabariIyyappan/FaultLine#subdirectory=packages/faultline"
+```
+
+Everything stays on your machine. FaultLine has no server and sends nothing.
+
+## 1. Record a first failure
+
+Add a recorder to the loop you already have. It needs four calls: when an episode starts, when the
+policy predicts actions, after each environment step, and when the episode ends.
+
+<!-- example: single-loop -->
+```python
+from collections import deque
+
+from faultline import Recorder
+from faultline.schema import EnvIdentity, PolicyIdentity
+
+recorder = Recorder(
+    "faultline-store",
+    policy=PolicyIdentity(name="my-policy", checkpoint="checkpoints/step-40000"),
+    env=EnvIdentity(benchmark="my-benchmark", task="pick-cube"),
+)
+
+for seed in range(20):
+    obs, info = env.reset(seed=seed)
+    plan = deque()
+    with recorder.episode(observation=obs, seed=seed, max_steps=MAX_STEPS) as episode:
+        for _ in range(MAX_STEPS):
+            if not plan:
+                chunk = policy.infer(obs)  # shape (actions, action_dim)
+                episode.inference(obs, chunk)
+                plan.extend(chunk[:5])
+            action = plan.popleft()
+            obs, reward, terminated, truncated, info = env.step(action)
+            episode.step(action, obs, reward=reward, done=terminated)
+            if terminated:
+                break
+        episode.end(success=info["is_success"])
+
+print(recorder.stats)
+```
+
+Each failed episode is now a **capsule**: a folder with the observations, actions, outcome, and
+versions. Look at them:
+
+```bash
+faultline list --store faultline-store
+faultline show <capsule> --store faultline-store
+```
+
+Good to know:
+
+- Observations may be an array or a (nested) dictionary of arrays, numbers, and text.
+- You may execute any number of actions per prediction, and step the simulator before the first one.
+- If your policy hands out one action at a time, record each call as a prediction of one action:
+  `episode.inference(obs, action)`.
+- Leave out `seed` or `max_steps` if your loop does not know them. Do not invent values.
+- Give `end` a `reason`, such as `"dropped_object"`, to group failures by what went wrong.
+- A recording problem is logged and never stops your run. Use `strict=True` while setting up to turn
+  it into an error.
+- If your loop crashes, nothing is saved, because a crash is not a robot failure.
+- Long episodes: `ring_chunks=20` keeps only the last 20 predictions in memory.
+
+### Several environments at once
+
+Open one episode per environment and end each one when it finishes.
+
+<!-- example: parallel -->
+```python
+from faultline import Recorder
+from faultline.schema import EnvIdentity, PolicyIdentity
+
+recorder = Recorder(
+    "faultline-store",
+    policy=PolicyIdentity(name="my-policy", checkpoint="checkpoints/step-40000"),
+    env=EnvIdentity(benchmark="my-benchmark", task="pick-cube"),
+)
+
+observations = [env.reset(seed=i)[0] for i, env in enumerate(envs)]
+running = {
+    i: recorder.episode(observation=obs, seed=i, max_steps=MAX_STEPS)
+    for i, obs in enumerate(observations)
+}
+for step in range(MAX_STEPS):
+    chunks = policy.infer_batch(observations)  # shape (envs, actions, action_dim)
+    for i, episode in list(running.items()):
+        episode.inference(observations[i], chunks[i])  # this environment's part only
+        action = chunks[i][0]
+        obs, reward, terminated, truncated, info = envs[i].step(action)
+        episode.step(action, obs, reward=reward, done=terminated)
+        observations[i] = obs
+        if terminated or step == MAX_STEPS - 1:
+            episode.end(success=info["is_success"])
+            del running[i]
+```
+
+If you stop early, call `episode.discard()` for the episodes that are still open.
+
+### The model is a server
+
+Record on the simulator side, where the loop is. Record the request exactly as you sent it.
+
+<!-- example: model-server -->
+```python
+request = {"observation/image": obs["image"], "observation/state": obs["state"], "prompt": "pick"}
+reply = client.infer(request)
+episode.inference(request, reply["actions"], noise=reply.get("noise"))
+```
+
+`noise` is the random input the model used. Most servers do not return it. That is fine for now;
+[step 5](#my-model-hides-its-noise) explains what it changes.
+
+### What recording alone cannot do
+
+A capsule recorded this way can be inspected but not replayed, because FaultLine does not yet know
+how to run your stack. Evidence that was not recorded cannot be added later, so the capsules you save
+now stay inspect-only. Continue with step 2 to get replayable ones.
+
+## 2. Write the two adapters
+
+An adapter is a small class that tells FaultLine how to run your simulator or your model. Start from
+a package that already works, and replace it piece by piece:
+
+```bash
+faultline adapter new my-robot
+pip install -e ./faultline-my-robot
+faultline adapter check --stack my-robot
+```
+
+As generated, it runs a tiny example robot and passes every check. Change one file, run the check,
+then change the next. Every method has a comment saying what it must do.
+
+### The environment first: `env.py`
+
+1. **`reset` and `step`**: call your simulator. Pass the seed to *every* random generator it uses.
+   If your loop lets the scene settle before the first prediction, do that inside `reset`.
+2. **`identity`**: the benchmark, task, and versions. No timestamps, random names, or temporary paths.
+3. **`recipe` and `build`**: how to create the scene. Put every setting that changes the scene into
+   `recipe(...).params`, and create the simulator from them in `build`. `build` runs before every
+   episode, so keep the simulator and reuse it when the recipe has not changed.
+4. **`channels`**: the values compared after each step. Include what decides success, such as object
+   positions. Return them in `StepOutput.channels` under the same names.
+5. **`snapshot` and `restore`**: the full simulator state. This is the hardest part and gives the most
+   value. Start with `snapshot_restore=False`, get everything else passing, then add it.
+
+State that is easy to forget in a snapshot:
+
+- velocities, not only positions;
+- contacts and solver caches, which physics engines often carry from one step to the next;
+- step counters, timers, and random generators;
+- controller, gripper, and previous-action state;
+- anything a wrapper or your adapter remembers, such as earlier observations.
+
+Snapshot values must be arrays of numbers or text. If your engine can only save its state as bytes,
+store them with `np.frombuffer(data, dtype=np.uint8)`. Read the engine's documentation for what its
+own save function leaves out.
+
+### Then the model: `policy.py`
+
+1. **`infer`**: take an `Observation`, return a chunk of actions with shape `(actions, action_dim)` in
+   the units your environment expects. Include your pre- and post-processing.
+2. **`identity`**: the checkpoint, its revision or hash, and how many actions are predicted
+   (`chunk_size`) and executed (`n_action_steps`).
+3. **`sample_stochastic_input`**: the model's random input. Choose one:
+
+   | Your model | Return | In `infer` |
+   | --- | --- | --- |
+   | Takes one noise tensor (most flow-matching models) | That tensor | Pass it in |
+   | Draws noise several times (for example DDPM samplers) | A seed: `rng.integers(0, 2**31, size=1)` | Seed the generator the sampler uses, then run it |
+   | Uses no randomness, or hides it | `None` | Nothing. If it hides it, see [step 5](#my-model-hides-its-noise) |
+
+   In `infer`, use the value exactly as given and return the same value in
+   `InferenceOutput.stochastic_input`.
+4. **`reset`**: clear everything the model remembers, such as action queues and caches.
+
+FaultLine calls `infer` **once per chunk**, not once per step, and executes the first
+`n_action_steps` actions itself. So:
+
+- Return the whole chunk. Do not use a helper that returns one action at a time from a queue.
+- If your model looks at several past observations, it would miss the ones between calls. Let the
+  *environment* adapter keep the last few observations, return them in every `Observation`, and
+  include them in `snapshot`.
+
+### Last: `stack.py`
+
+Set `max_steps`, and list `initial_state_ids` if your benchmark has fixed starting scenes. Keep heavy
+imports and model loading out of the top of your files; load the model on the first `infer`.
+
+## 3. Check what your stack supports
+
+```bash
+faultline adapter check --stack my-robot --store faultline-store
+```
+
+The check runs short episodes and measures every capability you declared. Save the result in the same
+store you capture into, so capsules carry the measured capabilities. Use `--steps` to make the test
+episodes longer, so that the robot touches something during them.
+
+| Failed check | Usual cause |
+| --- | --- |
+| `identity_stable` | `identity()` contains something that changes, such as a time or a temporary path |
+| `recipe_deterministic` | `recipe()` contains a changing value, or a perturbation is missing from `params` |
+| `reset_repeatable` | A random generator does not get the seed, or state is left over from the last episode |
+| `physics_deterministic` | The simulator has randomness `reset` does not control, or leftover state |
+| `snapshot_restore` | `snapshot()` misses some state; see the list in step 2 |
+| `step_draws_reported` | `step_perturbations` is declared, but `StepOutput.perturbation_draws` is empty |
+| `inference_deterministic` | Leftover model state, or randomness the given noise does not control |
+| `stochastic_input_control` | `infer` ignores the given noise, or does not return it |
+| `channels_declared` | A declared channel is missing from the output, or a name is used twice |
+| `model_input_exposed` | No policy channel has the layer `MODEL_INPUT` |
+| `action_chunk_shape` | The chunk is not `(chunk_size, action_dim)`, or contains NaN |
+| `lifecycle_and_resume` | `reset()` does not fully clean up after an interrupted episode |
+| `records_valid` | An output cannot be stored, or a fresh capsule does not replay |
+| `capabilities_verified` | Summary: a capability is declared but failed above |
+
+For every failure you have two honest choices: fix the cause, or declare that capability `False`.
+Declaring it `False` is not a defect. It only limits what FaultLine will claim.
+
+If a check fails by a tiny amount, such as `1e-7` from GPU rounding, measure the normal variation with
+`faultline calibrate --stack my-robot`, then run the check with `--calibration latest`.
+
+## 4. Replay and rerun
+
+Let FaultLine run the episodes:
+
+```bash
+faultline capture --stack my-robot --store faultline-store --episodes 20
+faultline replay <capsule> --store faultline-store      # same actions: does the simulator repeat?
+faultline rerun <capsule> --store faultline-store       # same noise: does the policy repeat?
+faultline rerun <capsule> --store faultline-store --fresh-noise -n 20 --reference-rate 0.35
+faultline diff <capsule> --store faultline-store        # where did they start to differ?
+```
+
+`--reference-rate` is your normal failure rate. A failure counts as reproduced with fresh noise only
+if it happens clearly more often than that.
+
+Or keep recording in your own loop, now with your adapters' identities and measured capabilities:
+
+<!-- example: for-stack -->
+```python
+from faultline import Recorder
+
+recorder = Recorder.for_stack(stack, "faultline-store")  # or the name, "my-robot"
+adapter = stack.env
+
+adapter.build(adapter.recipe(None))
+observation = adapter.reset(seed=7)
+with recorder.episode(
+    observation=observation, seed=7, max_steps=stack.max_steps, snapshot=adapter.snapshot
+) as episode:
+    success = run_my_episode(adapter, stack.policy, observation, episode)
+    episode.end(success=success, reason=None if success else "timeout")
+```
+
+To get replayable capsules, also pass:
+
+- `snapshot`: the state right after the reset, in the format your adapter's `restore` accepts;
+- `noise` to `inference`, if the model is stochastic;
+- `channels` to `inference` and `step`, with the names your adapters declare;
+- `reason` to `end`, with the same words your adapters use. FaultLine uses `"timeout"` when the step
+  budget runs out.
+
+## 5. When your stack cannot do everything
+
+| Your stack | Best result FaultLine will claim |
+| --- | --- |
+| Saves and restores state, repeats exactly, and accepts the noise | Exact replay |
+| Saves and restores state, but hides the noise or does not repeat exactly | Same trajectory |
+| Only resets to the same starting scene | Statistical: the failure happens clearly more often than normal |
+| None of these | Not reproduced; the evidence is still saved |
+
+### My simulator cannot restore state
+
+Set `snapshot_restore=False`. If the same seed gives the same starting scene, keep
+`restageable_initial_condition=True`. `replay` is then unavailable, but `rerun` starts from the seed
+and measures how often the failure comes back.
+
+If the physics is deterministic, you may be able to do better: save the seed and every action since
+the reset as the snapshot, and let `restore` reset and repeat those actions. It is slower but exact.
+
+### My model hides its noise
+
+Return `None` from `sample_stochastic_input` and set `stochastic_input_control=False` and
+`deterministic_inference=False`. `replay` still works, because it does not call the model. `rerun`
+measures how often the failure comes back.
+
+If you can change the server, let it accept a seed with each request. This is usually a few lines and
+makes exact reruns possible.
