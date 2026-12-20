@@ -454,20 +454,22 @@ Level 2: model adapter + sim adapter ──┘                                  
 
 | Level | The team provides | The team gets | Limits |
 | --- | --- | --- | --- |
-| **1. Record** (planned) | A few calls in its own loop: episode start, inference, step, episode end | Failure capsules with evidence and provenance, and inspection | No replay, reruns, or verified fixes |
+| **1. Record** (built) | A few calls in its own loop: episode start, inference, step, episode end | Failure capsules with evidence and provenance, and inspection | No replay, reruns, or verified fixes |
 | **2. Connect** (built) | A `PolicyAdapter` and an `EnvAdapter` that pass `faultline adapter check` | Replay, reruns, and divergence; later validation, minimization, and verification | Capped by measured capabilities (section 12.4) |
 | **Repair** (planned, optional) | A `RepairBackend` around its trainer, on top of Level 2 | Repair data, a training hand-off, and before/after evidence | Needs a source of valid example data (section 15) |
 
-Level 1 shows value before anyone writes an adapter. A Level 1 capsule may also store optional state, such as a simulator snapshot or policy noise. Once the team adds Level 2 adapters, that capsule can be replayed as far as its recorded evidence permits.
+Level 1 shows value before anyone writes an adapter. A capsule recorded with identities alone stays evidence-only, even after the team adds adapters: it claims no replay capability, and state that was not recorded cannot be recovered. Once the adapters exist, the same recorder can use them (`Recorder.for_stack`) in the team's own loop. New capsules can then be replayed as far as their own evidence permits: a simulator snapshot, the policy noise, and a seed (ADR 0008).
 
 ### Steps for a new team
 
 1. Install `faultline` next to the existing stack.
 2. Add the recorder to the test loop and capture a first failure.
-3. Copy the starter template and write the two adapters.
+3. Create a starter package with `faultline adapter new` and replace its two adapters.
 4. Run `faultline adapter check` to measure what the stack really supports.
 5. Replay and rerun captured failures.
 6. Optionally connect the trainer.
+
+`docs/connect-your-stack.md` walks through steps 1 to 5.
 
 ### What stays private
 
@@ -513,7 +515,7 @@ The FaultLine core never imports SmolVLA, LIBERO, LeRobot, W&B, or any other int
 
 - **PolicyAdapter:** policy identity (model, checkpoint content hash, config, processor revision); episode reset; inference from an observation with an optional supplied stochastic input, returning the predicted action chunk plus an inference record (stochastic input used, RNG state, chunk boundaries); declared capabilities.
 - **EnvAdapter:** environment identity (benchmark, task, versions, image digest); reset to a declared initial condition; step; observe; outcome; optional state snapshot and restore; optional application of a typed perturbation; declared comparison channels for divergence.
-- **RunnerAdapter:** the Level 1 contract. The team's own test loop reports rollout lifecycle callbacks (episode start, inference, step, episode end) so FaultLine captures without owning the loop. The recorder that makes this a few lines of code is planned.
+- **Recorder:** the Level 1 contract. The team's own test loop reports episode start, inference, step, and episode end, so FaultLine captures without owning the loop. It shares one capture path with Level 2 (ADR 0008).
 - **FailureSource:** anything that produces candidate failures (FaultLine's own discovery search, external red-teaming or robustness tools, real-robot logs, user bug reports).
 - **FailureOracle:** decides whether a rollout is a failure or an interesting event. Benchmark task success is the default; companies add their own predicates.
 - **RepairBackend:** exports repair data and triggers training. LeRobotDataset v3 plus LeRobot fine-tuning is the reference; a company trainer or data pipeline plugs in through the same contract.
@@ -725,9 +727,9 @@ This is a dependency order, not a timeline.
 
 Capture, capsule store, action replay, policy rerun, divergence, calibration, and the adapter check work on the toy MuJoCo stack. SmolVLA on LIBERO is connected through the public contracts, and the first headline experiment is published.
 
-### 2. Connect
+### 2. Connect (done)
 
-Build the Level 1 recorder, a starter template, and a "connect your own stack" guide.
+The Level 1 recorder, a starter template (`faultline adapter new`), and the guide `docs/connect-your-stack.md`.
 
 ### 3. Prove it on a second stack
 
@@ -961,7 +963,7 @@ Agents may implement internals independently, but changes to these contracts req
 
 The project can be split into the following relatively independent areas once the shared contracts are agreed:
 
-- **Connecting stacks:** Level 1 recorder; policy, environment, runner, oracle, failure-source, and repair-backend interfaces; conformance kit; starter template, guide, and one non-reference example adapter.
+- **Connecting stacks:** Level 1 recorder; policy, environment, oracle, failure-source, and repair-backend interfaces; conformance kit; starter template, guide, and one non-reference example adapter.
 - **Reference stack:** maintain the LeRobot and LIBERO adapters and their capture/reset/noise hooks; upstream missing generic hooks where appropriate.
 - **Capsule and storage:** manifest, provenance, artifact layout, SQLite metadata, portable export/import, schema migration.
 - **Replay and divergence:** action replay, policy rerun, fidelity checks, step alignment, first-divergence localization.

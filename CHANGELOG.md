@@ -8,14 +8,34 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
+- `faultline.Recorder` records failures from a test loop FaultLine does not run, including parallel
+  episodes, loops without a seed, and steps before the first inference. `Recorder.for_stack` uses an
+  installed stack so that new capsules can be replayed as far as their evidence allows (ADR 0008).
+- `faultline adapter new` creates an installable adapter package that runs as generated.
+- Guide: [Connect your own stack](docs/connect-your-stack.md).
+- `faultline adapter check` names missing methods and wrong return types, and prints the usual cause
+  of each failed check.
+- `faultline bench capture --recorder` measures the recorder's overhead in a plain loop.
 - `faultline experiment reproduction` reports progress and the time left after every episode and capsule, and
   `--resume` continues an interrupted run with the same settings.
 - The reproduction report records the result of every seed-only and fresh-noise attempt.
 
 ### Changed
 
+- `EpisodeInfo.seed` and `max_steps` may be `null`, meaning "not recorded". Capsules from v0.1.0 load
+  with the same IDs.
+- `replay`, `rerun`, and `diff` say which evidence a capsule lacks instead of failing with a
+  traceback. Reruns with captured noise are refused if a stochastic policy's noise was not recorded.
+- **Breaking:** `CaptureSession` takes a `StackDescription` (see `describe_adapters`) instead of two
+  adapters, and `EpisodeContext` carries an `EpisodeInfo` instead of an `EpisodeSpec`.
+- **Breaking:** the unused `RunnerAdapter` protocol is removed.
 - `faultline experiment reproduction` gives every failure its own policy noise seeds; before, all
   failures shared one set. Runs started with an older version cannot be resumed.
+
+### Fixed
+
+- Reruns of capsules captured with a ring buffer used fresh noise instead of the captured noise.
+- Scalar arrays came back from a capsule with shape `(1,)`.
 
 ## [0.1.0] - 2026-12-18
 

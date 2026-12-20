@@ -38,6 +38,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Capability | Command | Notes |
 | --- | --- | --- |
 | Capture failures as content-addressed capsules | `capture` | Two-sided join validation, ring buffer, scene snapshots, captured noise and perturbation draws |
+| Record failures from your own test loop | `faultline.Recorder` | Parallel episodes; never interrupts the loop; claims only what was recorded |
 | Action replay | `replay` | Restores the scene and feeds back recorded actions |
 | Policy rerun | `rerun` | Captured noise, fresh noise, or a seed-only baseline, with Wilson intervals |
 | Honest reproduction levels | all | Capped by the capsule's capabilities; statistical claims need a reference failure rate |
@@ -51,8 +52,18 @@ FaultLine is meant for your own policy and benchmark. There are two levels:
 
 | Level | You provide | You get | Status |
 | --- | --- | --- | --- |
-| 1. Record | A few calls in your existing test loop | Failure capsules to inspect | Planned |
+| 1. Record | A few calls in your existing test loop | Failure capsules to inspect | Works today |
 | 2. Connect | A policy adapter and an environment adapter | Replay, reruns, and divergence diagnosis | Works today |
+
+```python
+recorder = Recorder("faultline-store", policy=PolicyIdentity(...), env=EnvIdentity(...))
+with recorder.episode(observation=obs, seed=7) as episode:
+    ...  # your loop, plus episode.inference(obs, chunk) and episode.step(action, obs)
+    episode.end(success=success)
+```
+
+**Start here: [Connect your own stack](docs/connect-your-stack.md).** `faultline adapter new my-robot`
+creates a working adapter package to edit.
 
 FaultLine's core never imports a simulator or model library. A stack is an `EnvAdapter`, a
 `PolicyAdapter`, and optional `FailureOracle`s, registered under the `faultline.stacks` entry point:
@@ -85,6 +96,7 @@ honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a co
 | `packages/faultline-mujoco` | Toy MuJoCo reference stack and example adapters |
 | `packages/faultline-lerobot` | Adapter for LeRobot policies such as SmolVLA |
 | `packages/faultline-libero` | Adapter for LIBERO, and the SmolVLA + LIBERO stack |
+| `docs/connect-your-stack.md` | Guide for connecting your own policy and simulator |
 | `docs/results` | Published experiment results with raw JSON |
 | `docs/adr` | Architecture decision records |
 | `schemas` | Generated JSON Schemas for the public contracts |
