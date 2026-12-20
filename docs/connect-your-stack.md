@@ -145,6 +145,16 @@ faultline adapter check --stack my-robot
 As generated, it runs a tiny example robot and passes every check. Change one file, run the check,
 then change the next. Every method has a comment saying what it must do.
 
+The example policy only understands the example robot. While you work on `env.py`, replace it in
+`stack.py` with a stand-in that returns random actions within your limits:
+
+<!-- example: random-policy -->
+```python
+from faultline.placeholders import RandomPolicy
+
+policy = RandomPolicy(low=[-1.0, -1.0], high=[1.0, 1.0])  # one value per action dimension
+```
+
 ### The environment first: `env.py`
 
 1. **`reset` and `step`**: call your simulator. Pass the seed to *every* random generator it uses.
@@ -158,7 +168,16 @@ then change the next. Every method has a comment saying what it must do.
 5. **`snapshot` and `restore`**: the full simulator state. This is the hardest part and gives the most
    value. Start with `snapshot_restore=False`, get everything else passing, then add it.
 
-State that is easy to forget in a snapshot:
+There are two ways to save the state. Try them in this order if your simulator is deterministic and
+episodes take seconds to simulate:
+
+1. **Repeat the actions.** Save the seed and every action since the reset; `restore` resets and
+   repeats them. This brings back hidden state too, so it is the easiest to get right.
+2. **Save the state itself.** Faster for long or slow episodes, but easy to get subtly wrong. An
+   engine's own save function may read back correctly and still continue differently. Believe the
+   check, not the values you read back.
+
+State that is easy to forget when you save it yourself:
 
 - velocities, not only positions;
 - contacts and solver caches, which physics engines often carry from one step to the next;
@@ -167,15 +186,15 @@ State that is easy to forget in a snapshot:
 - anything a wrapper or your adapter remembers, such as earlier observations.
 
 Snapshot values must be arrays of numbers or text. If your engine can only save its state as bytes,
-store them with `np.frombuffer(data, dtype=np.uint8)`. Read the engine's documentation for what its
-own save function leaves out.
+store them with `np.frombuffer(data, dtype=np.uint8)`. Names of snapshot values and channels may use
+letters, digits, `.`, `_`, and `-`.
 
 ### Then the model: `policy.py`
 
 1. **`infer`**: take an `Observation`, return a chunk of actions with shape `(actions, action_dim)` in
    the units your environment expects. Include your pre- and post-processing.
-2. **`identity`**: the checkpoint, its revision or hash, and how many actions are predicted
-   (`chunk_size`) and executed (`n_action_steps`).
+2. **`identity`**: the checkpoint, its revision or hash, the device (`runtime`), how many actions
+   `infer` returns (`chunk_size`), and how many of them are executed (`n_action_steps`).
 3. **`sample_stochastic_input`**: the model's random input. Choose one:
 
    | Your model | Return | In `infer` |
@@ -185,7 +204,8 @@ own save function leaves out.
    | Uses no randomness, or hides it | `None` | Nothing. If it hides it, see [step 5](#my-model-hides-its-noise) |
 
    In `infer`, use the value exactly as given and return the same value in
-   `InferenceOutput.stochastic_input`.
+   `InferenceOutput.stochastic_input`. If your library does not let you pass a generator, call its
+   sampler directly, or seed the library's global generator just before the call.
 4. **`reset`**: clear everything the model remembers, such as action queues and caches.
 
 FaultLine calls `infer` **once per chunk**, not once per step, and executes the first
@@ -208,8 +228,12 @@ faultline adapter check --stack my-robot --store faultline-store
 ```
 
 The check runs short episodes and measures every capability you declared. Save the result in the same
-store you capture into, so capsules carry the measured capabilities. Use `--steps` to make the test
-episodes longer, so that the robot touches something during them.
+store you capture into, so capsules carry the measured capabilities.
+
+Contact is where restoring usually goes wrong, and the default of 24 steps may end before the robot
+touches anything. Snapshots are tested halfway through the test episode, so set `--steps` to at least
+twice the number of steps your robot needs to reach an object. `probe_moves_scene` warns if an object
+never moved.
 
 | Failed check | Usual cause |
 | --- | --- |
@@ -217,7 +241,8 @@ episodes longer, so that the robot touches something during them.
 | `recipe_deterministic` | `recipe()` contains a changing value, or a perturbation is missing from `params` |
 | `reset_repeatable` | A random generator does not get the seed, or state is left over from the last episode |
 | `physics_deterministic` | The simulator has randomness `reset` does not control, or leftover state |
-| `snapshot_restore` | `snapshot()` misses some state; see the list in step 2 |
+| `snapshot_restore` | A restored run does not continue like the original; see step 2 |
+| `probe_moves_scene` | Warning only: the test episode is too short to touch an object; use `--steps` |
 | `step_draws_reported` | `step_perturbations` is declared, but `StepOutput.perturbation_draws` is empty |
 | `inference_deterministic` | Leftover model state, or randomness the given noise does not control |
 | `stochastic_input_control` | `infer` ignores the given noise, or does not return it |
@@ -225,7 +250,7 @@ episodes longer, so that the robot touches something during them.
 | `model_input_exposed` | No policy channel has the layer `MODEL_INPUT` |
 | `action_chunk_shape` | The chunk is not `(chunk_size, action_dim)`, or contains NaN |
 | `lifecycle_and_resume` | `reset()` does not fully clean up after an interrupted episode |
-| `records_valid` | An output cannot be stored, or a fresh capsule does not replay |
+| `records_valid` | An output cannot be stored, or a fresh capsule does not replay exactly |
 | `capabilities_verified` | Summary: a capability is declared but failed above |
 
 For every failure you have two honest choices: fix the cause, or declare that capability `False`.
@@ -290,8 +315,8 @@ Set `snapshot_restore=False`. If the same seed gives the same starting scene, ke
 `restageable_initial_condition=True`. `replay` is then unavailable, but `rerun` starts from the seed
 and measures how often the failure comes back.
 
-If the physics is deterministic, you may be able to do better: save the seed and every action since
-the reset as the snapshot, and let `restore` reset and repeat those actions. It is slower but exact.
+Before you settle for this, try repeating the actions, as described in
+[step 2](#the-environment-first-envpy). It needs only a deterministic simulator.
 
 ### My model hides its noise
 
