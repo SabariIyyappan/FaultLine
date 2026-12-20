@@ -24,7 +24,7 @@ _FIXED_DATE = (1980, 1, 1, 0, 0, 0)
 def write_npz(path: Path, arrays: Mapping[str, NDArray[Any]]) -> None:
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(arrays):
-            array = np.ascontiguousarray(arrays[name])
+            array = np.asarray(arrays[name], order="C")  # unlike ascontiguousarray, keeps 0-d
             if array.dtype.hasobject:
                 raise TypeError(f"array {name!r} has an object dtype and cannot be stored safely")
             buffer = io.BytesIO()

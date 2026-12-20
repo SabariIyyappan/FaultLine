@@ -12,6 +12,7 @@ from faultline.ids import content_id
 from faultline.schema import CapsuleManifest, InferenceRecord, JoinKey, StepRecord
 from faultline.store.capsule import CapsuleDraft, read_capsule, write_capsule
 from faultline.store.errors import CapsuleIntegrityError
+from faultline.store.npz import read_npz, write_npz
 
 
 def _key(step: int) -> JoinKey:
@@ -149,3 +150,10 @@ def test_npz_bytes_are_deterministic(tmp_path: Path, draft: CapsuleDraft) -> Non
         assert (a.path / ref.path).read_bytes() == (b.path / ref.path).read_bytes()
     with zipfile.ZipFile(a.path / "arrays" / "stochastic.npz") as archive:
         assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+
+
+def test_npz_keeps_shapes_including_scalars(tmp_path: Path) -> None:
+    arrays = {"scalar": np.array(3), "text": np.array("hi"), "row": np.zeros(2)}
+    write_npz(tmp_path / "a.npz", arrays)
+    loaded = read_npz(tmp_path / "a.npz")
+    assert {k: v.shape for k, v in loaded.items()} == {"scalar": (), "text": (), "row": (2,)}
