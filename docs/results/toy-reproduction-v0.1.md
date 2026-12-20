@@ -38,6 +38,7 @@ Reference (clean) failure rate: 3/200 = 1.5%.
 - Toy stack only. It is fully deterministic on one machine, so exact replay is expected; real
   stacks (LIBERO, SmolVLA on GPU) are the real test (milestone M8).
 - Three clean-pool failures is a small sample; the effect size is large but the interval is wide.
-- The seed-only and fresh-noise arms use the same noise seeds, also shared across capsules. They are
-  paired, not independent, so the matching columns are not separate evidence and the pooled
-  intervals are too narrow.
+- The seed-only and fresh-noise arms use the same noise seeds. They are paired, not independent, so
+  the matching columns are not separate evidence.
+- All capsules share those seeds, and the pooled intervals treat every try as independent, so they
+  may be too narrow. Later versions use separate seeds per failure.

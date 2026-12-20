@@ -23,7 +23,7 @@ Reference (clean) failure rate: 18/50 = 36%. Every evaluated failure was a timeo
 
 The 95% Wilson interval for 10/10 is 0.72–1.00. For the clean seed-only rate, resampling whole
 capsules gives about 0.56–0.94. The report's narrower 0.63–0.86 treats all 50 tries as independent,
-which they are not (see Limits).
+but tries of the same failure are related.
 
 Seed-only hits out of 5 for the ten clean capsules, in report order: 4, 3, 5, 4, 1, 5, 1, 5, 5, 5.
 
@@ -44,8 +44,9 @@ Seed-only hits out of 5 for the ten clean capsules, in report order: 4, 3, 5, 4,
   and their counts match for every capsule. The fresh-noise column is therefore not separate
   evidence. The match suggests that the scene snapshot added nothing here beyond the saved seed and
   initial state; the difference came from the captured noise.
-- **The same 5 noise seeds are used for every capsule**, so tries are also correlated across
-  capsules. The capsule-resampled interval does not account for this.
+- **The same 5 noise seeds are used for every capsule**, so tries may also be correlated across
+  capsules. The scenes differ, so the effect may be small, but this report has only totals and
+  cannot show it. Later versions use separate seeds per failure and record every try.
 - Captured-noise reruns had one attempt per capsule, against five for the other arms.
 - The evaluated capsules are the first 10 failures in each pool, not a random sample.
 - One task, one policy, one seed, and one machine. Replay across GPUs or library versions is
