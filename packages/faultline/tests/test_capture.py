@@ -6,11 +6,19 @@ from typing import Any
 import numpy as np
 import pytest
 
-from faultline.adapters import EpisodeSpec
+from faultline.adapters import EpisodeContext, EpisodeSpec
 from faultline.capture import CaptureSession, JoinError, describe_adapters, validate_join
 from faultline.oracles import TaskOutcomeOracle
+from faultline.replay import UnsupportedReplayError, action_replay, policy_rerun
 from faultline.rollout import rollout
-from faultline.schema import InferenceRecord, JoinKey, PerturbationPoint, StepRecord
+from faultline.schema import (
+    EpisodeInfo,
+    InferenceRecord,
+    JoinKey,
+    PerturbationPoint,
+    ReproductionLevel,
+    StepRecord,
+)
 from faultline.store.index import CapsuleStore
 
 from .fakes import FakeEnv, FakePolicy
@@ -115,12 +123,21 @@ def test_join_accepts_aligned_streams() -> None:
     )
 
 
+def test_join_accepts_steps_before_the_first_inference() -> None:
+    validate_join([_step(0, 0, 0), _step(1, 0, 1), _step(2, 1, 3)], [_infer(2, 1, 2)])
+
+
 @pytest.mark.parametrize(
     ("steps", "inference", "message"),
     [
         ([_step(0, 0, 1), _step(0, 0, 2, "other")], [_infer(0, 0, 0)], "more than one episode"),
         ([_step(0, 0, 1), _step(2, 0, 2)], [_infer(0, 0, 0)], "contiguous"),
         ([_step(0, 0, 1), _step(1, 1, 2)], [_infer(0, 0, 0)], "no inference"),
+        (
+            [_step(0, 0, 0), _step(1, 1, 2), _step(2, 2, 3), _step(3, 3, 5)],
+            [_infer(1, 1, 1), _infer(3, 3, 4)],
+            "chunk 2 has steps but no inference",
+        ),
         ([_step(0, 0, 0)], [_infer(0, 0, 0)], "duplicate"),
         ([_step(0, 0, 0)], [_infer(0, 0, 1)], "precede"),
         ([_step(1, 0, 1)], [_infer(0, 0, 0)], "does not match"),
@@ -139,3 +156,44 @@ def test_large_channels_are_stored_as_arrays() -> None:
     assert is_inline(np.zeros(10))
     assert not is_inline(np.zeros(2048))
     assert not is_inline(np.array(["a"]))
+
+
+def test_capsule_with_settling_steps_replays_but_does_not_rerun(tmp_path: Path) -> None:
+    """A loop that steps the simulator twice before asking the policy anything."""
+    env, policy = FakeEnv(), FakePolicy()
+    env.build(env.recipe(WINDY))
+    observation = env.reset(3)
+    with CapsuleStore(tmp_path) as store:
+        session = CaptureSession(describe_adapters(env, policy), [TaskOutcomeOracle()], store=store)
+        session.on_episode_start(
+            EpisodeContext(
+                eval_id="e",
+                episode_id="ep",
+                episode=EpisodeInfo(seed=3, max_steps=6),
+                recipe=env.recipe(WINDY),
+                initial_observation=observation,
+                initial_snapshot=env.snapshot(),
+                perturbation_point=WINDY,
+            )
+        )
+        rng = np.random.default_rng(0)
+        actions = [np.array([0.5])] * 2
+        for step in range(6):
+            chunk = 0 if step < 2 else 1 + (step - 2) // 2
+            if step >= 2 and step % 2 == 0:
+                output = policy.infer(observation, policy.sample_stochastic_input(rng))
+                session.on_inference(_key(step, chunk, 10 * step), observation, output)
+                actions = list(output.action_chunk)
+            action = actions[step % 2]
+            result = env.step(action)
+            session.on_step(_key(step, chunk, 10 * step + 1), action, result)
+            observation = result.observation
+        session.on_episode_end("ep", False, "timeout")
+        capsule = session.results[0].capsule
+        assert capsule is not None
+        assert len(capsule.steps()) == 6
+        assert len(capsule.inference()) == 2
+        replay = action_replay(FakeEnv(), policy, capsule)
+        assert replay.result.level is ReproductionLevel.EXACT_EXECUTION_REPLAY
+        with pytest.raises(UnsupportedReplayError, match="2 steps ran before the first inference"):
+            policy_rerun(FakeEnv(), policy, capsule)

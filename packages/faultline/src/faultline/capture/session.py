@@ -190,12 +190,11 @@ class CaptureSession:
 
     def on_step(self, key: JoinKey, action: Array, output: StepOutput) -> None:
         if not self._chunks or self._chunks[-1].index != key.chunk_index:
-            # Policy-free replay: open a chunk without an inference record.
-            snapshot = (
-                self.stack.snapshot()
-                if self.stack.snapshot is not None and not self._chunks
-                else None
-            )
+            # Steps without an inference: a policy-free replay, or a scene settling before the
+            # first inference. The step already happened, so only the episode's initial snapshot
+            # describes the state before it.
+            context = self._context
+            snapshot = context.initial_snapshot if context and not self._chunks else None
             self._chunks.append(
                 _Chunk(
                     index=key.chunk_index,

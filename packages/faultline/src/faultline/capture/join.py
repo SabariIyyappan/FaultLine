@@ -23,7 +23,8 @@ def validate_join(steps: Sequence[StepRecord], inference: Sequence[InferenceReco
     Rules: all records share one ``eval_id`` and ``episode_id``; sequence numbers are unique and
     increasing across both streams; steps are contiguous; every inference precedes the steps of
     its chunk and starts at the first step of that chunk; every step belongs to a chunk that has
-    an inference record (when any inference was captured).
+    an inference record (when any inference was captured). The one exception is steps taken before
+    the first inference, for example while a simulator settles.
     """
     keys = [r.key for r in steps] + [r.key for r in inference]
     if not keys:
@@ -48,12 +49,15 @@ def validate_join(steps: Sequence[StepRecord], inference: Sequence[InferenceReco
     chunk_start = {r.key.chunk_index: r for r in inference}
     if len(chunk_start) != len(inference):
         raise JoinError("more than one inference record for a chunk")
+    first_inferred = min(chunk_start)
     first_step: dict[int, StepRecord] = {}
     for record in steps:
         first_step.setdefault(record.key.chunk_index, record)
     for chunk_index, step_record in first_step.items():
         infer = chunk_start.get(chunk_index)
         if infer is None:
+            if chunk_index < first_inferred:
+                continue
             raise JoinError(f"chunk {chunk_index} has steps but no inference record")
         if infer.key.step != step_record.key.step:
             raise JoinError(f"chunk {chunk_index}: inference step does not match its first step")
