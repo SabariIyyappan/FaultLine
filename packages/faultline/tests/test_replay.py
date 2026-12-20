@@ -63,6 +63,12 @@ def test_rerun_with_captured_noise_is_exact(tmp_path: Path) -> None:
     assert all(c.within_tolerance for c in outcome.comparisons[0].policy.values())
 
 
+def test_rerun_with_captured_noise_from_ring_buffer_start_is_exact(tmp_path: Path) -> None:
+    capsule = _failure(tmp_path, ring_chunks=2)
+    outcome = policy_rerun(FakeEnv(), FakePolicy(), capsule)
+    assert outcome.result.level is L.EXACT_EXECUTION_REPLAY
+
+
 def test_fresh_noise_rerun_claims_statistical_only_above_reference(tmp_path: Path) -> None:
     capsule = _failure(tmp_path)
     above = policy_rerun(

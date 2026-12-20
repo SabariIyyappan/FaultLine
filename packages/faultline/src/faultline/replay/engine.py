@@ -59,6 +59,16 @@ class PreparedCapsule:
         """Step budget left from the capsule's starting point."""
         return self.manifest.episode.max_steps - self.manifest.episode.start_step
 
+    def noise(self, index: int) -> NDArray[Any] | None:
+        """Stochastic input of the ``index``-th captured inference.
+
+        Chunk numbers in a capsule do not start at zero when a ring buffer trimmed it.
+        """
+        inference = self.trace.inference
+        if index >= len(inference):
+            return None
+        return self.trace.stochastic.get(inference[index].key.chunk_index)
+
     def draw(self, index: int) -> NDArray[np.float64] | None:
         return self.draws[index] if index < len(self.draws) else None
 
@@ -100,7 +110,7 @@ def captured_rerun_control(prepared: PreparedCapsule) -> RolloutControl:
     return RolloutControl(
         recipe=prepared.manifest.recipe,
         initial_snapshot=prepared.snapshot,
-        stochastic_input=prepared.trace.stochastic.get,
+        stochastic_input=prepared.noise,
         perturbation_draws=prepared.draw,
     )
 

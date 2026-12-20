@@ -101,12 +101,14 @@ def _substituted(
 
         return replace(base, observation=observation)
     if layer is ChannelLayer.STOCHASTIC_INPUT:
-        first_chunk = original.steps[start].key.chunk_index
+        chunks = [r.key.chunk_index for r in original.inference]
+        first_chunk = chunks.index(original.steps[start].key.chunk_index)
         fallback = base.stochastic_input
 
         def noise(chunk: int) -> np.ndarray | None:
-            if chunk >= first_chunk and chunk in original.stochastic:
-                return original.stochastic[chunk]
+            captured = prepared.noise(chunk) if chunk >= first_chunk else None
+            if captured is not None:
+                return captured
             return fallback(chunk) if fallback else None
 
         return replace(base, stochastic_input=noise)
