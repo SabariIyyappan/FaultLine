@@ -12,6 +12,8 @@ Protocol:
   and ``attempts`` fresh-noise reruns from the capsule.
 * Seed-only means what a typical evaluation saves: environment seed, task, initial-state id, and
   perturbation, without the policy's noise, the scene snapshot, or perturbation draws.
+* Every failure gets its own policy noise seeds. Its seed-only and fresh-noise reruns share them, so
+  the two arms are paired: any difference between them comes from what the capsule restores.
 """
 
 from __future__ import annotations
@@ -41,7 +43,11 @@ ASSUMPTIONS = (
     "not the policy's stochastic input, the scene snapshot, or per-step perturbation draws.",
     "Reproduced means the same outcome and the same failure mode (termination reason).",
     "The reference failure rate is the failure fraction of the clean pool's campaign.",
+    "Each failure has its own policy noise seeds, shared by its seed-only and fresh-noise reruns: "
+    "the two arms are paired, not independent evidence.",
 )
+
+_NOISE_SEED_STREAM = 1_000_003
 
 
 Progress = Callable[[str], None]
@@ -49,6 +55,15 @@ Progress = Callable[[str], None]
 
 def _silent(message: str) -> None:
     """Default progress sink."""
+
+
+def _noise_seed(episode_seed: int) -> int:
+    """First policy noise seed for a failure's reruns; attempts count up from it.
+
+    Derived from the episode seed, which is unique within a run, so that repeating the experiment
+    repeats the noise. Capsule ids would not work: they include the capture time.
+    """
+    return int(np.random.SeedSequence([_NOISE_SEED_STREAM, episode_seed]).generate_state(1)[0])
 
 
 class _Pace:
@@ -96,6 +111,9 @@ class CapsuleOutcome(BaseModel):
     seed_only_hits: int
     fresh_noise_hits: int
     attempts: int
+    noise_seed: int = Field(description="Policy noise seed of attempt 0; later attempts add 1.")
+    seed_only_reproduced: list[bool] = Field(description="Per attempt, in noise-seed order.")
+    fresh_noise_reproduced: list[bool] = Field(description="Per attempt, in noise-seed order.")
     fresh_noise_level: ReproductionLevel
 
 
@@ -194,6 +212,7 @@ def _evaluate(
         started = time.monotonic()
         replay = action_replay(stack.env, stack.policy, capsule)
         exact = policy_rerun(stack.env, stack.policy, capsule)
+        noise_seed = _noise_seed(capsule.manifest.episode.seed)
         seed_only = policy_rerun(
             stack.env,
             stack.policy,
@@ -201,6 +220,7 @@ def _evaluate(
             attempts=attempts,
             captured_noise=False,
             seed_only=True,
+            base_noise_seed=noise_seed,
         )
         fresh = policy_rerun(
             stack.env,
@@ -209,6 +229,7 @@ def _evaluate(
             attempts=attempts,
             captured_noise=False,
             reference_rate=reference_rate,
+            base_noise_seed=noise_seed,
         )
         for result in (replay.result, exact.result, seed_only.result, fresh.result):
             store.record_attempt(result)
@@ -222,6 +243,9 @@ def _evaluate(
             seed_only_hits=seed_only.result.failure_mode_reproductions,
             fresh_noise_hits=fresh.result.failure_mode_reproductions,
             attempts=attempts,
+            noise_seed=noise_seed,
+            seed_only_reproduced=seed_only.reproduced,
+            fresh_noise_reproduced=fresh.reproduced,
             fresh_noise_level=fresh.result.level,
         )
         outcomes.append(outcome)
@@ -277,6 +301,7 @@ def run_reproduction_experiment(
         "attempts": attempts,
         "max_capsules_per_pool": max_capsules_per_pool,
         "seed": seed,
+        "noise_seeds": "per-failure",  # refuses to resume runs that shared seeds across failures
     }
     journal = Journal(
         store.root / "experiments" / f"reproduction-{stack.name}-seed{seed}.jsonl",

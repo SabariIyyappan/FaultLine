@@ -32,6 +32,15 @@ def test_reproduction_experiment_small(tmp_path: Path) -> None:
     assert discovery.seed_only_reproduction.trials == discovery.evaluated * 2
     assert report.assumptions
 
+    capsules = [c for p in report.pools for c in p.capsules]
+    assert len(capsules) >= 2
+    used = [c.noise_seed + attempt for c in capsules for attempt in range(c.attempts)]
+    assert len(set(used)) == len(used), "failures must not share policy noise seeds"
+    for c in capsules:
+        assert len(c.seed_only_reproduced) == len(c.fresh_noise_reproduced) == c.attempts
+        assert sum(c.seed_only_reproduced) == c.seed_only_hits
+        assert sum(c.fresh_noise_reproduced) == c.fresh_noise_hits
+
 
 class _InterruptedError(Exception):
     pass

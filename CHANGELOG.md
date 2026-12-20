@@ -10,6 +10,12 @@ All notable changes to FaultLine are documented here. The format follows
 
 - `faultline experiment reproduction` reports progress and the time left after every episode and capsule, and
   `--resume` continues an interrupted run with the same settings.
+- The reproduction report records the result of every seed-only and fresh-noise attempt.
+
+### Changed
+
+- `faultline experiment reproduction` gives every failure its own policy noise seeds; before, all
+  failures shared one set. Runs started with an older version cannot be resumed.
 
 ## [0.1.0] - 2026-12-18
 
