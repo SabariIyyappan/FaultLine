@@ -11,6 +11,9 @@ environment seed, task, initial-state id, and perturbation, but not the policy's
 
 ## Results
 
+Adapter check before the run: 13 of 13 checks passed (report `201fc81fec71`), including exact
+snapshot restore, deterministic physics, and deterministic inference.
+
 Reference (clean) failure rate: 18/50 = 36%. Every evaluated failure was a timeout.
 
 | Pool | Failures | Evaluated | Action replay exact | Capsule (captured noise) | Seed-only | Capsule (fresh noise) |
@@ -48,4 +51,5 @@ Seed-only hits out of 5 for the ten clean capsules, in report order: 4, 3, 5, 4,
 - One task, one policy, one seed, and one machine. Replay across GPUs or library versions is
   untested.
 - With timeouts as the only failure mode, matching the mode adds little beyond "failed again".
-- The adapter check for this run was not saved with these results.
+- The adapter check's JSON report was not saved; its result above comes from the notebook's printed
+  output.
