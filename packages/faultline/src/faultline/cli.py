@@ -37,8 +37,22 @@ app.add_typer(bench_app, name="bench")
 
 DEFAULT_STORE = Path(os.environ.get("FAULTLINE_STORE", ".faultline"))
 
+
+def _usable_store(path: Path) -> Path:
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise typer.BadParameter(f"cannot create {path}: {error.strerror}") from error
+    return path
+
+
 StoreOption = Annotated[
-    Path, typer.Option("--store", help="Capsule store directory (env: FAULTLINE_STORE).")
+    Path,
+    typer.Option(
+        "--store",
+        help="Capsule store directory (env: FAULTLINE_STORE).",
+        callback=_usable_store,
+    ),
 ]
 StackOption = Annotated[str, typer.Option("--stack", help="Installed stack name.")]
 PerturbOption = Annotated[
@@ -134,8 +148,13 @@ def capture(
             persist_all=all_episodes,
             stack_name=stack,
         )
-        for spec in specs:
-            rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)
+        for number, spec in enumerate(specs, start=1):
+            result = rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)
+            typer.echo(
+                f"episode {number}/{len(specs)}: {result.termination_reason} "
+                f"after {result.steps} steps",
+                err=True,
+            )
     loaded.close()
 
     successes = sum(r.success for r in session.results)
@@ -432,7 +451,8 @@ def adapter_new(
     typer.echo("next:")
     typer.echo(f"  pip install -e {target}")
     typer.echo(f"  faultline adapter check --stack {name}")
-    typer.echo("then replace env.py and policy.py; see docs/connect-your-stack.md")
+    typer.echo("then replace env.py and policy.py; see")
+    typer.echo("https://github.com/SabariIyyappan/FaultLine/blob/main/docs/connect-your-stack.md")
 
 
 @adapter_app.command("check")

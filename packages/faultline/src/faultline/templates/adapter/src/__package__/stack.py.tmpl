@@ -12,6 +12,9 @@ def make_stack() -> Stack:
     return Stack(
         name="{{name}}",
         env={{class}}Env(),
+        # While you work on env.py, use a stand-in that ignores observations:
+        #   from faultline.placeholders import RandomPolicy
+        #   policy=RandomPolicy(low=[-1, -1], high=[1, 1]),  # your action limits
         policy={{class}}Policy(),
         oracles=[TaskOutcomeOracle()],  # what counts as a failure; add your own rules here
         max_steps=40,  # step budget per episode

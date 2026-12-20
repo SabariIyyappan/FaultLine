@@ -20,7 +20,7 @@ from faultline.schema import (
 )
 from {{package}} import __version__
 
-CHUNK_SIZE = 8  # actions predicted per call
+CHUNK_SIZE = 8  # actions `infer` returns per call
 N_ACTION_STEPS = 4  # actions executed before the model is called again
 ACTION_DIM = 2
 NOISE_SCALE = 0.5
@@ -32,11 +32,13 @@ class {{class}}Policy:
         return PolicyIdentity(
             name="{{name}}-policy",
             checkpoint="built-in example",  # a path or repository name
+            revision=None,  # the exact commit or version of the checkpoint
             content_hash=None,  # the SHA-256 of the weights, if you have it
             config={"noise_scale": NOISE_SCALE},
             action_chunk=ActionChunkConfig(chunk_size=CHUNK_SIZE, n_action_steps=N_ACTION_STEPS),
             # Add your model library versions.
             versions={"{{dist}}": __version__},
+            runtime={"device": "cpu"},  # where the model runs; results can differ between devices
         )
 
     def capabilities(self) -> PolicyCapabilities:

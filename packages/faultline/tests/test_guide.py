@@ -9,7 +9,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from faultline.conformance import HINTS
+from faultline.adapters import Observation
+from faultline.conformance import HINTS, check_adapters
 from faultline.recorder import Recorder
 from faultline.replay import policy_rerun
 from faultline.schema import ReproductionLevel
@@ -65,7 +66,13 @@ def _in_temporary_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_every_example_is_tested() -> None:
-    assert set(EXAMPLES) == {"single-loop", "parallel", "model-server", "for-stack"}
+    assert set(EXAMPLES) == {
+        "single-loop",
+        "parallel",
+        "model-server",
+        "random-policy",
+        "for-stack",
+    }
 
 
 def test_single_loop_example() -> None:
@@ -92,6 +99,14 @@ def test_model_server_example() -> None:
     (capsule,) = _capsules()
     assert str(capsule.arrays("observations")["chunk.0.prompt"]) == "pick"
     assert capsule.arrays("stochastic")["chunk.0"].tolist() == [1.0, 1.0, 1.0]
+
+
+def test_random_policy_example_lets_an_environment_be_checked_alone() -> None:
+    policy = _run("random-policy")["policy"]
+    report = check_adapters(FakeEnv(), policy, steps=12)
+    assert report.passed, [c for c in report.checks if c.status.value == "fail"]
+    actions = policy.infer(Observation(arrays={}), None).action_chunk
+    assert actions.shape == (4, 2)
 
 
 def test_for_stack_example_gives_a_replayable_capsule() -> None:

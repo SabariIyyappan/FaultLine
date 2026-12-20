@@ -15,7 +15,7 @@ from faultline.store.capsule import LoadedCapsule
 
 HINT = (
     "Evidence that was not recorded cannot be added later; record new episodes with it. "
-    "See docs/connect-your-stack.md."
+    "See https://github.com/SabariIyyappan/FaultLine/blob/main/docs/connect-your-stack.md"
 )
 
 
