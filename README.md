@@ -43,7 +43,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Honest reproduction levels | all | Capped by the capsule's capabilities; statistical claims need a reference failure rate |
 | Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
-| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy results](docs/results/toy-reproduction-v0.1.md)) |
+| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md)) |
 
 ## Bring your own stack
 

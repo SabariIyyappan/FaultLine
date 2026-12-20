@@ -8,7 +8,8 @@
   The executed notebook, with its outputs, is in git history at `cd07bd0`.
 
 This is a bring-up check that FaultLine works on a real policy, simulator, and GPU. It is not the
-headline capsule-versus-seed experiment, which has not been run on this stack yet.
+headline capsule-versus-seed experiment, which is reported in
+[`libero-smolvla-reproduction-seed0.md`](libero-smolvla-reproduction-seed0.md).
 
 ## Results
 
