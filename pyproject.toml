@@ -11,7 +11,7 @@ package = false
 [tool.uv.workspace]
 members = ["packages/*"]
 # Heavy stacks with their own dependency ranges (ADR 0005).
-exclude = ["packages/faultline-lerobot", "packages/faultline-libero"]
+exclude = ["packages/faultline-lerobot", "packages/faultline-libero", "packages/faultline-pusht"]
 
 [tool.uv.sources]
 faultline = { workspace = true }
@@ -50,6 +50,7 @@ exclude = [
   # Type-checked where torch, lerobot, and libero are installed (ADR 0005).
   "packages/faultline-lerobot",
   "packages/faultline-libero",
+  "packages/faultline-pusht",
 ]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
@@ -60,7 +61,11 @@ reportMissingTypeStubs = false
 [tool.pytest.ini_options]
 testpaths = ["packages"]
 # Pure helpers of the adapters outside the workspace lock (ADR 0005).
-pythonpath = ["packages/faultline-lerobot/src", "packages/faultline-libero/src"]
+pythonpath = [
+  "packages/faultline-lerobot/src",
+  "packages/faultline-libero/src",
+  "packages/faultline-pusht/src",
+]
 addopts = "-ra --strict-markers --import-mode=importlib"
 xfail_strict = true
 
@@ -73,5 +78,5 @@ include_external_packages = true
 name = "Core never imports third-party robotics stacks"
 type = "forbidden"
 source_modules = ["faultline"]
-forbidden_modules = ["mujoco", "lerobot", "libero", "vla_eval", "wandb", "torch"]
+forbidden_modules = ["mujoco", "pymunk", "gym_pusht", "lerobot", "libero", "vla_eval", "wandb", "torch"]
 allow_indirect_imports = true

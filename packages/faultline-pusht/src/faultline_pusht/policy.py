@@ -1,0 +1,148 @@
+"""Policy adapter: the public LeRobot checkpoint `lerobot/diffusion_pusht` for FaultLine."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Sequence
+from functools import cached_property
+from importlib.metadata import version
+from typing import Any
+
+import numpy as np
+
+from faultline.adapters import Array, InferenceOutput, Observation
+from faultline.schema import (
+    ActionChunkConfig,
+    ChannelLayer,
+    ChannelSpec,
+    PolicyCapabilities,
+    PolicyIdentity,
+)
+from faultline_pusht import N_OBS_STEPS, __version__
+
+CHECKPOINT = "lerobot/diffusion_pusht"
+REVISION = "046fc281b07dcb97b191aaf3d48b457347f3dabe"
+CHUNK_SIZE = 8  # LeRobot returns only the part of its 16-step horizon that is executed
+N_ACTION_STEPS = 8
+LIBRARIES = ("lerobot", "torch", "torchvision", "diffusers", "numpy")
+
+
+class PushtPolicy:
+    @cached_property
+    def _device(self) -> str:
+        chosen = os.environ.get("FAULTLINE_POLICY_DEVICE")
+        if chosen:
+            return chosen
+        import torch
+
+        if torch.cuda.is_available():
+            return "cuda"
+        return "mps" if torch.backends.mps.is_available() else "cpu"
+
+    def identity(self) -> PolicyIdentity:
+        return PolicyIdentity(
+            name="diffusion",
+            checkpoint=CHECKPOINT,
+            revision=REVISION,  # a commit hash, so weights and processors cannot change under it
+            processor_revision=REVISION,
+            config={"noise_scheduler": "DDPM", "n_obs_steps": N_OBS_STEPS, "sampler_rng": "cpu"},
+            action_chunk=ActionChunkConfig(chunk_size=CHUNK_SIZE, n_action_steps=N_ACTION_STEPS),
+            versions={"faultline-pusht": __version__, **{n: version(n) for n in LIBRARIES}},
+            runtime={"device": self._device},
+        )
+
+    def capabilities(self) -> PolicyCapabilities:
+        return PolicyCapabilities(
+            stochastic_input_control=True,  # one seed drives every draw of the DDPM sampler
+            deterministic_inference=True,
+            exposes_model_input=True,
+        )
+
+    def channels(self) -> Sequence[ChannelSpec]:
+        return [
+            ChannelSpec(
+                name="model_input",
+                order=10,
+                side="policy",
+                layer=ChannelLayer.MODEL_INPUT,
+                default_tolerance=1e-9,
+                description="Normalized images, then normalized agent positions, flattened.",
+            ),
+            ChannelSpec(
+                name="predicted_chunk",
+                order=11,
+                side="policy",
+                layer=ChannelLayer.PREDICTED_ACTION,
+                units="px",
+                default_tolerance=1e-9,
+            ),
+        ]
+
+    def reset(self) -> None:
+        """Nothing to clear: `infer` bypasses LeRobot's observation and action queues."""
+
+    def sample_stochastic_input(self, rng: np.random.Generator) -> Array | None:
+        """A seed, because DDPM draws new noise at every one of its 100 denoising steps."""
+        return rng.integers(0, 2**31, size=1)
+
+    @cached_property
+    def _model(self) -> tuple[Any, Any, Any]:
+        from lerobot.policies.diffusion.modeling_diffusion import DiffusionPolicy
+        from lerobot.policies.factory import make_pre_post_processors
+
+        policy = DiffusionPolicy.from_pretrained(CHECKPOINT, revision=REVISION)
+        policy.to(self._device).eval()
+        config = policy.config
+        if (config.n_obs_steps, config.n_action_steps) != (N_OBS_STEPS, N_ACTION_STEPS):
+            raise ValueError("the checkpoint's step settings do not match this adapter")
+        preprocess, postprocess = make_pre_post_processors(
+            config,
+            pretrained_path=CHECKPOINT,
+            pretrained_revision=REVISION,
+            preprocessor_overrides={"device_processor": {"device": self._device}},
+        )
+        return policy, preprocess, postprocess
+
+    def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
+        import torch
+
+        if stochastic_input is None:
+            raise ValueError("this policy needs a sampler seed")
+        policy, preprocess, postprocess = self._model
+
+        # The observation already holds the last N_OBS_STEPS frames; process them as a batch.
+        pixels = np.ascontiguousarray(observation.arrays["pixels"])
+        agent_pos = np.array(observation.arrays["agent_pos"], dtype=np.float32)
+        batch = preprocess(
+            {
+                "observation.image": torch.from_numpy(pixels).permute(0, 3, 1, 2).float() / 255,
+                "observation.state": torch.from_numpy(agent_pos),
+            }
+        )
+        image, state = batch["observation.image"], batch["observation.state"]
+
+        # LeRobot's `predict_action_chunk` accepts the first noise but not a generator for the noise
+        # DDPM adds later, so call the sampler below it. A private CPU generator drives all draws.
+        model = policy.diffusion
+        generator = torch.Generator(device="cpu").manual_seed(int(stochastic_input[0]))
+        noise = torch.randn(1, policy.config.horizon, 2, generator=generator)
+        with torch.no_grad():
+            condition = model._prepare_global_conditioning(
+                {
+                    "observation.state": state[None],  # (batch, steps, 2)
+                    "observation.images": image[None, :, None],  # (batch, steps, cameras, C, H, W)
+                }
+            )
+            actions = model.conditional_sample(
+                1, global_cond=condition, generator=generator, noise=noise
+            )
+        first = N_OBS_STEPS - 1  # the horizon starts at the oldest observation
+        chunk = postprocess(actions[0, first : first + CHUNK_SIZE]).cpu().numpy().astype(np.float64)
+        return InferenceOutput(
+            action_chunk=chunk,
+            stochastic_input=stochastic_input,
+            channels={
+                "model_input": torch.cat([image.flatten(), state.flatten()]).cpu().numpy(),
+                "predicted_chunk": chunk,
+            },
+        )

@@ -69,3 +69,20 @@ jobs:
           enable-cache: true
           python-version: "3.10"
       - run: bash scripts/check-template.sh
+
+  pusht-env:
+    name: PushT environment adapter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv venv "$RUNNER_TEMP/pusht"
+      - run: >-
+          uv pip install --python "$RUNNER_TEMP/pusht"
+          ./packages/faultline ./packages/faultline-pusht pytest
+      - run: >-
+          "$RUNNER_TEMP/pusht/bin/python" -m pytest -c /dev/null --rootdir .
+          packages/faultline-pusht/tests
