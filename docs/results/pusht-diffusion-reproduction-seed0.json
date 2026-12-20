@@ -1,0 +1,234 @@
+{
+  "faultline_version": "0.1.0",
+  "stack": "pusht",
+  "seed": 0,
+  "attempts": 5,
+  "reference_failure_rate": 0.4666666666666667,
+  "assumptions": [
+    "Seed-only reruns restore the environment seed, task, initial-state id, and perturbation, but not the policy's stochastic input, the scene snapshot, or per-step perturbation draws.",
+    "Reproduced means the same outcome and the same failure mode (termination reason).",
+    "The reference failure rate is the failure fraction of the clean pool's campaign.",
+    "Each failure has its own policy noise seeds, shared by its seed-only and fresh-noise reruns: the two arms are paired, not independent evidence."
+  ],
+  "pools": [
+    {
+      "pool": "evaluation",
+      "episodes": 15,
+      "failures": 7,
+      "evaluated": 5,
+      "action_replay_exact": {
+        "hits": 5,
+        "trials": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "capsule_reproduction": {
+        "hits": 5,
+        "trials": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "seed_only_reproduction": {
+        "hits": 16,
+        "trials": 25,
+        "rate": 0.64,
+        "ci95": [
+          0.4452,
+          0.7975
+        ]
+      },
+      "fresh_noise_reproduction": {
+        "hits": 16,
+        "trials": 25,
+        "rate": 0.64,
+        "ci95": [
+          0.4452,
+          0.7975
+        ]
+      },
+      "statistically_confirmed": 1,
+      "capsules": [
+        {
+          "capsule_id": "bb38d394c8af7f63379e2a711695c2c4218be9c1597811b58b848b92d355aca3",
+          "failure_mode": "timeout",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 5,
+          "fresh_noise_hits": 5,
+          "attempts": 5,
+          "noise_seed": 3371130103,
+          "seed_only_reproduced": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "fresh_noise_reproduced": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "fresh_noise_level": "statistical_reproduction"
+        },
+        {
+          "capsule_id": "39a41232132f303b927877c8d627e3982a5e69ac75e97cedab8148e575711561",
+          "failure_mode": "timeout",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 2,
+          "fresh_noise_hits": 2,
+          "attempts": 5,
+          "noise_seed": 3040443152,
+          "seed_only_reproduced": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          "fresh_noise_reproduced": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          "fresh_noise_level": "not_reproduced"
+        },
+        {
+          "capsule_id": "b54ce567633d132c6d1cdba286f57020dc0a64b312e91c6ba49e0c02efcf095d",
+          "failure_mode": "timeout",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 3,
+          "fresh_noise_hits": 3,
+          "attempts": 5,
+          "noise_seed": 2518605922,
+          "seed_only_reproduced": [
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "fresh_noise_reproduced": [
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "fresh_noise_level": "not_reproduced"
+        },
+        {
+          "capsule_id": "04c6a16aaf24061c5406c2e080f9b95eeb127e4574d4555bc1b9b68c667ee6db",
+          "failure_mode": "timeout",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 4,
+          "fresh_noise_hits": 4,
+          "attempts": 5,
+          "noise_seed": 2651390649,
+          "seed_only_reproduced": [
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "fresh_noise_reproduced": [
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "fresh_noise_level": "not_reproduced"
+        },
+        {
+          "capsule_id": "b66fa134525027dd9ca1f91a8435b0cc9fd7ba5d72f5881a1c2fde0b70b2af9a",
+          "failure_mode": "timeout",
+          "perturbation": {},
+          "action_replay_level": "exact_execution_replay",
+          "captured_rerun_level": "exact_execution_replay",
+          "seed_only_hits": 2,
+          "fresh_noise_hits": 2,
+          "attempts": 5,
+          "noise_seed": 1889531180,
+          "seed_only_reproduced": [
+            false,
+            true,
+            false,
+            true,
+            false
+          ],
+          "fresh_noise_reproduced": [
+            false,
+            true,
+            false,
+            true,
+            false
+          ],
+          "fresh_noise_level": "not_reproduced"
+        }
+      ]
+    },
+    {
+      "pool": "discovery",
+      "episodes": 0,
+      "failures": 0,
+      "evaluated": 0,
+      "action_replay_exact": {
+        "hits": 0,
+        "trials": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          1.0
+        ]
+      },
+      "capsule_reproduction": {
+        "hits": 0,
+        "trials": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          1.0
+        ]
+      },
+      "seed_only_reproduction": {
+        "hits": 0,
+        "trials": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          1.0
+        ]
+      },
+      "fresh_noise_reproduction": {
+        "hits": 0,
+        "trials": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          1.0
+        ]
+      },
+      "statistically_confirmed": 0,
+      "capsules": []
+    }
+  ]
+}
