@@ -14,9 +14,9 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 ```
 
 > **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
-> conformance kit work end to end on a toy MuJoCo reference stack. LIBERO and SmolVLA adapters are
-> next. APIs and the capsule schema may change before `v1.0`. See the
-> [project plan](faultline-plan.md) for the full design.
+> conformance kit work end to end on a toy MuJoCo stack and on SmolVLA with LIBERO. Validation,
+> repair, and regression testing are planned. APIs and the capsule schema may change before `v1.0`.
+> See the [project plan](faultline-plan.md) for the full design.
 
 ## Quickstart
 
@@ -47,6 +47,13 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 
 ## Bring your own stack
 
+FaultLine is meant for your own policy and benchmark. There are two levels:
+
+| Level | You provide | You get | Status |
+| --- | --- | --- | --- |
+| 1. Record | A few calls in your existing test loop | Failure capsules to inspect | Planned |
+| 2. Connect | A policy adapter and an environment adapter | Replay, reruns, and divergence diagnosis | Works today |
+
 FaultLine's core never imports a simulator or model library. A stack is an `EnvAdapter`, a
 `PolicyAdapter`, and optional `FailureOracle`s, registered under the `faultline.stacks` entry point:
 
@@ -65,8 +72,8 @@ honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a co
 - **Honest reproduction levels.** Every result says whether it was an exact replay, a trajectory
   replay, a statistical reproduction, or not reproduced.
 - **Bring your own stack.** Policies, simulators, robots, runners, and trainers integrate through
-  public adapter contracts. SmolVLA, LIBERO, LeRobot, and vla-eval are the first reference adapters,
-  not assumptions in the core.
+  public adapter contracts. SmolVLA, LIBERO, and LeRobot are the reference stack, not assumptions in
+  the core.
 - **Local-first.** No hosted service, no telemetry. W&B and the Hugging Face Hub are optional mirrors.
 - **Safe to share.** Capsules never contain executable formats such as pickle.
 
@@ -76,6 +83,8 @@ honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a co
 | --- | --- |
 | `packages/faultline` | Stack-agnostic core and CLI |
 | `packages/faultline-mujoco` | Toy MuJoCo reference stack and example adapters |
+| `packages/faultline-lerobot` | Adapter for LeRobot policies such as SmolVLA |
+| `packages/faultline-libero` | Adapter for LIBERO, and the SmolVLA + LIBERO stack |
 | `docs/results` | Published experiment results with raw JSON |
 | `docs/adr` | Architecture decision records |
 | `schemas` | Generated JSON Schemas for the public contracts |

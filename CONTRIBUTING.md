@@ -28,8 +28,8 @@ uv run pytest
   levels, divergence reports, or lifecycle states need an ADR or RFC and regenerated JSON Schemas.
 - **Capsules are untrusted input.** Never add a format that can execute code when loaded.
 - **Evidence with every feature.** Each change ships with tests or a reproducible fixture.
-- **Upstream first.** If a hook belongs in LeRobot, LIBERO, or vla-eval, propose it there and keep
-  only a thin shim here.
+- **Upstream first.** If a hook belongs in an open-source dependency such as LeRobot or LIBERO,
+  propose it there and keep only a thin shim here.
 
 ## Commits
 
