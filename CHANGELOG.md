@@ -15,6 +15,11 @@ All notable changes to FaultLine are documented here. The format follows
 - Guide: [Connect your own stack](docs/connect-your-stack.md).
 - `faultline adapter check` names missing methods and wrong return types, and prints the usual cause
   of each failed check.
+- `faultline-pusht`: Diffusion Policy on PushT, a second real stack, first written by an agent that had
+  only the guide ([results](docs/results/pusht-diffusion.md)).
+- `faultline.placeholders.RandomPolicy` lets an environment be checked before the model is connected.
+- `faultline adapter check` warns when the test episode never moved an object.
+- `faultline capture` reports each finished episode.
 - `faultline bench capture --recorder` measures the recorder's overhead in a plain loop.
 - `faultline experiment reproduction` reports progress and the time left after every episode and capsule, and
   `--resume` continues an interrupted run with the same settings.
@@ -34,6 +39,8 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
+  compared restored runs only with each other. Run the check again for your own adapters.
 - Reruns of capsules captured with a ring buffer used fresh noise instead of the captured noise.
 - Scalar arrays came back from a capsule with shape `(1,)`.
 

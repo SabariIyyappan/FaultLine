@@ -14,7 +14,8 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 ```
 
 > **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
-> conformance kit work end to end on a toy MuJoCo stack and on SmolVLA with LIBERO. Validation,
+> conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, and on Diffusion
+> Policy with PushT. Validation,
 > repair, and regression testing are planned. APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
 
@@ -44,7 +45,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Honest reproduction levels | all | Capped by the capsule's capabilities; statistical claims need a reference failure rate |
 | Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
-| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md)) |
+| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 
 ## Bring your own stack
 
@@ -96,6 +97,7 @@ honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a co
 | `packages/faultline-mujoco` | Toy MuJoCo reference stack and example adapters |
 | `packages/faultline-lerobot` | Adapter for LeRobot policies such as SmolVLA |
 | `packages/faultline-libero` | Adapter for LIBERO, and the SmolVLA + LIBERO stack |
+| `packages/faultline-pusht` | Adapter for PushT, and the Diffusion Policy + PushT stack |
 | `docs/connect-your-stack.md` | Guide for connecting your own policy and simulator |
 | `docs/results` | Published experiment results with raw JSON |
 | `docs/adr` | Architecture decision records |

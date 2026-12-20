@@ -731,9 +731,11 @@ Capture, capsule store, action replay, policy rerun, divergence, calibration, an
 
 The Level 1 recorder, a starter template (`faultline adapter new`), and the guide `docs/connect-your-stack.md`.
 
-### 3. Prove it on a second stack
+### 3. Prove it on a second stack (done)
 
-Connect a different policy and a different simulator using only the public guide, with no change to the core. Every place the guide or contracts fall short is a bug.
+Connect a different policy and a different simulator using only the public guide. Diffusion Policy on PushT was connected by an AI agent that had only the guide, the template, and public documentation; see `docs/results/pusht-diffusion.md`. The contracts needed no change. The test did find a bug in the adapter check, now fixed, and about a dozen guide, template, and message problems.
+
+Still open: a real outside team connecting its own stack. An AI agent is only an approximation of that.
 
 ### 4. Trust the failure
 
