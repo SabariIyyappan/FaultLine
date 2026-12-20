@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -32,6 +33,13 @@ def value_error(a: NDArray[np.float64] | None, b: NDArray[np.float64] | None) ->
 
 def _as_float(value: object) -> NDArray[np.float64] | None:
     return None if value is None else np.asarray(value, dtype=np.float64)
+
+
+def _observation_error(a: NDArray[Any], b: NDArray[Any] | None) -> float:
+    """Like :func:`value_error`, but observations may also hold text such as an instruction."""
+    if b is not None and (a.dtype.kind in "US" or b.dtype.kind in "US"):
+        return 0.0 if a.tolist() == b.tolist() else math.inf
+    return value_error(_as_float(a), _as_float(b))
 
 
 def locate(
@@ -94,7 +102,7 @@ def locate(
                         i,
                         key,
                         ChannelLayer.OBSERVATION,
-                        value_error(_as_float(value), _as_float(other)),
+                        _observation_error(value, other),
                         tolerance(key, spec.default_tolerance if spec else 0.0),
                     )
             for spec in policy_specs:

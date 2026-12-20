@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import uuid
 from collections.abc import Generator
@@ -237,6 +238,10 @@ def replay(
     )
     for check in outcome.comparison.env.values():
         status = "ok" if check.within_tolerance else f"exceeds at step {check.first_violation}"
+        if math.isinf(check.max_error):
+            status = (
+                f"not recorded, or recorded with another shape, at step {check.first_violation}"
+            )
         typer.echo(
             f"  {check.name:<14} max error {check.max_error:.3g} (tol {check.tolerance:g}) {status}"
         )
@@ -461,9 +466,12 @@ def bench_capture(
     stack: StackOption,
     episodes: Annotated[int, typer.Option(min=1)] = 20,
     seed: int = 0,
+    recorder: Annotated[
+        bool, typer.Option("--recorder", help="Measure the recorder in a plain test loop.")
+    ] = False,
 ) -> None:
     """Report capture overhead and bytes per capsule for a stack."""
-    from faultline.bench import benchmark_capture
+    from faultline.bench import benchmark_capture, benchmark_recorder
     from faultline.campaign import episode_specs
     from faultline.stacks import load_stack
 
@@ -474,7 +482,7 @@ def bench_capture(
         max_steps=loaded.max_steps,
         initial_state_ids=list(loaded.initial_state_ids),
     )
-    result = benchmark_capture(loaded, specs)
+    result = benchmark_recorder(loaded, specs) if recorder else benchmark_capture(loaded, specs)
     loaded.close()
     typer.echo(f"episodes            {result.episodes}")
     typer.echo(f"baseline            {result.baseline_seconds:.2f}s")

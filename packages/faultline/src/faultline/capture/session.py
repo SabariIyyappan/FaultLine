@@ -7,7 +7,7 @@ from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -41,7 +41,6 @@ from faultline.schema import (
     StepRecord,
 )
 from faultline.store.capsule import CapsuleDraft, LoadedCapsule
-from faultline.store.index import CapsuleStore
 
 SNAPSHOTS = "snapshots"
 STOCHASTIC = "stochastic"
@@ -88,6 +87,12 @@ def describe_adapters(
     )
 
 
+class CapsuleSink(Protocol):
+    """Where finished capsules go; normally a :class:`~faultline.store.index.CapsuleStore`."""
+
+    def add(self, draft: CapsuleDraft, *, actor: str = ...) -> LoadedCapsule: ...
+
+
 @dataclass
 class _Chunk:
     """Everything captured for one inference and the steps it produced."""
@@ -125,7 +130,7 @@ class CaptureSession:
         stack: StackDescription,
         oracles: Sequence[FailureOracle],
         *,
-        store: CapsuleStore | None,
+        store: CapsuleSink | None,
         failure_source: str = "evaluation",
         runner: str = "faultline.rollout",
         stack_name: str | None = None,
@@ -246,6 +251,13 @@ class CaptureSession:
         )
 
     # ------------------------------------------------------------- capsule assembly
+    @property
+    def start_snapshot(self) -> Mapping[str, Array] | None:
+        """Snapshot of the first retained step, if one was taken."""
+        if self._chunks:
+            return self._chunks[0].snapshot
+        return self._context.initial_snapshot if self._context else None
+
     def _draft(
         self, success: bool, termination_reason: str, verdicts: tuple[OracleVerdict, ...]
     ) -> CapsuleDraft:
@@ -259,7 +271,7 @@ class CaptureSession:
 
         first = chunks[0] if chunks else None
         start_step = first.start_step if first else 0
-        snapshot = first.snapshot if first else context.initial_snapshot
+        snapshot = self.start_snapshot
         start_observation = first.observation if first else context.initial_observation
 
         arrays: dict[str, dict[str, NDArray[Any]]] = {}
