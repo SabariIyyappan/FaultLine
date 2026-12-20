@@ -515,6 +515,8 @@ The FaultLine core never imports SmolVLA, LIBERO, LeRobot, W&B, or any other int
 
 - **PolicyAdapter:** policy identity (model, checkpoint content hash, config, processor revision); episode reset; inference from an observation with an optional supplied stochastic input, returning the predicted action chunk plus an inference record (stochastic input used, RNG state, chunk boundaries); declared capabilities.
 - **EnvAdapter:** environment identity (benchmark, task, versions, image digest); reset to a declared initial condition; step; observe; outcome; optional state snapshot and restore; optional application of a typed perturbation; declared comparison channels for divergence.
+
+  An `EnvAdapter` is built from two layers (ADR 0009, proposed). An **engine layer**, one per physics engine (MuJoCo first, then SAPIEN or Isaac Lab when a stack needs them), saves and restores the engine's state, steps it, and renders. A **benchmark layer** adds tasks, initial conditions, success checks, perturbations, and any state the benchmark keeps outside the engine. Engine state alone is not enough: LIBERO's sensors and gripper, and pymunk in PushT, needed more. The layers are helper libraries, not a new contract, and the adapter check still measures every adapter.
 - **Recorder:** the Level 1 contract. The team's own test loop reports episode start, inference, step, and episode end, so FaultLine captures without owning the loop. It shares one capture path with Level 2 (ADR 0008).
 - **FailureSource:** anything that produces candidate failures (FaultLine's own discovery search, external red-teaming or robustness tools, real-robot logs, user bug reports).
 - **FailureOracle:** decides whether a rollout is a failure or an interesting event. Benchmark task success is the default; companies add their own predicates.
@@ -752,6 +754,8 @@ Promote confirmed capsules into named regression cases, rerun them in a CI step,
 ### 7. Scale and share
 
 Add failure discovery v1 (section 8), the synchronized viewer (section 24), trackers, and the Capsule Hub (section 21). Discovery follows repair because a team's normal tests already supply failures.
+
+Add shared engine layers (section 12.2, ADR 0009) so that a new benchmark on a supported engine needs only its benchmark layer. Start by moving the MuJoCo code shared by the toy and LIBERO adapters into one layer; this small step can come earlier, at any stage. Then connect a second MuJoCo benchmark (robosuite or MuJoCo Playground) to show the layer saves work, before adding another engine.
 
 ### 8. Real robots
 
@@ -997,6 +1001,7 @@ These are the assumptions most likely to break the plan. Each should be resolved
 
 - **LIBERO state restoration (resolved):** action replay is exact on the tasks tested. ADR 0006 lists the required state.
 - **Adapter effort:** will teams write two adapters? The Level 1 recorder, the template, and the second-stack test exist to lower and measure that effort.
+- **Engine layers:** how much of a benchmark adapter can a shared engine layer really cover (ADR 0009)? In LIBERO and PushT, the engine's own state was not the whole scene. Measure it when a second benchmark on the same engine is connected.
 - **Value of replay alone:** saved seeds already reproduce many failures (section 2). Is exact replay enough to make a team adopt FaultLine before repair exists?
 - **Closed simulators and policies:** how many company stacks can restore simulator state and accept policy noise? Those that cannot get a lower reproduction level (section 12.4).
 - **Source of repair data:** for failures that are not visual, is there a valid source of correct examples, or do most end as "needs demonstrations"?
