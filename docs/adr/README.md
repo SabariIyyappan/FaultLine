@@ -11,3 +11,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0004](0004-license-and-versioning-policy.md) | License and versioning policy | Accepted |
 | [0005](0005-heavy-adapters-outside-the-workspace-lock.md) | Heavy stack adapters live outside the workspace lock | Accepted |
 | [0006](0006-libero-restore-state.md) | State needed to restore a LIBERO scene exactly | Accepted |
+| [0007](0007-connect-through-recorder-and-adapters.md) | Connect company stacks through a recorder and adapters | Accepted |
