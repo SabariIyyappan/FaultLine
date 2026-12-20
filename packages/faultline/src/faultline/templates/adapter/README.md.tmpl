@@ -1,0 +1,18 @@
+# {{dist}}
+
+FaultLine adapters for `{{name}}`. As generated, this package runs a tiny built-in example: a point
+robot that must reach a goal. Replace it with your own stack, one file at a time.
+
+```bash
+pip install -e .                              # in the environment that already has faultline
+faultline adapter check --stack {{name}}
+faultline capture --stack {{name}} --episodes 20
+faultline list
+```
+
+1. `src/{{package}}/env.py`: your simulator.
+2. `src/{{package}}/policy.py`: your model.
+3. `src/{{package}}/stack.py`: which tasks, starting scenes, and step budget to use.
+
+Run `faultline adapter check` after each change. The guide is `docs/connect-your-stack.md` in the
+FaultLine repository.

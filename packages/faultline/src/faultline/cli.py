@@ -9,11 +9,14 @@ import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from faultline import __version__
+
+if TYPE_CHECKING:
+    from faultline.stacks import Stack
 
 app = typer.Typer(
     name="faultline",
@@ -47,6 +50,20 @@ PerturbOption = Annotated[
 @app.callback()
 def main() -> None:
     """FaultLine command-line interface."""
+
+
+def _load_stack(name: str) -> Stack:
+    from faultline.stacks import available_stacks, load_stack
+
+    if name not in available_stacks():
+        known = ", ".join(available_stacks()) or "none"
+        typer.echo(
+            f"Stack {name!r} is not installed (installed: {known}). Install its package into this "
+            "Python environment, or create one with 'faultline adapter new'.",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    return load_stack(name)
 
 
 @app.command()
@@ -86,10 +103,9 @@ def capture(
     from faultline.conformance import report_applies
     from faultline.ids import short_id
     from faultline.rollout import rollout
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
-    loaded = load_stack(stack)
+    loaded = _load_stack(stack)
     point = parse_perturbations(perturb or [])
     specs = episode_specs(
         count=episodes,
@@ -220,13 +236,12 @@ def replay(
 ) -> None:
     """Action replay: restore the scene and feed back the recorded actions."""
     from faultline.replay import action_replay, require_action_replay
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
     with CapsuleStore(store) as capsule_store, _explain_refusal():
         capsule = capsule_store.get(ref)
         require_action_replay(capsule)  # before loading a stack, which may be slow
-        loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
+        loaded = _load_stack(_stack_for(capsule.manifest.source.stack, stack))
         outcome = action_replay(loaded.env, loaded.policy, capsule)
         loaded.close()
         if record:
@@ -270,7 +285,6 @@ def rerun(
 ) -> None:
     """Policy rerun: let the policy act again on the captured condition."""
     from faultline.replay import policy_rerun, require_policy_rerun
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
     if seed_only:
@@ -278,7 +292,7 @@ def rerun(
     with CapsuleStore(store) as capsule_store, _explain_refusal():
         capsule = capsule_store.get(ref)
         require_policy_rerun(capsule, seed_only=seed_only)
-        loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
+        loaded = _load_stack(_stack_for(capsule.manifest.source.stack, stack))
         outcome = policy_rerun(
             loaded.env,
             loaded.policy,
@@ -317,10 +331,9 @@ def calibrate(
     from faultline.campaign import episode_specs
     from faultline.divergence import calibrate as run_calibration
     from faultline.schema import VerificationMode
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
-    loaded = load_stack(stack)
+    loaded = _load_stack(stack)
     specs = episode_specs(
         count=episodes,
         base_seed=seed,
@@ -359,7 +372,6 @@ def diff(
     """Replay a capsule and report where and why reproduction diverged."""
     from faultline.divergence import DiagnoseMode, diagnose
     from faultline.replay import require_action_replay, require_policy_rerun
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
     with CapsuleStore(store) as capsule_store, _explain_refusal():
@@ -378,7 +390,7 @@ def diff(
         elif calibration != "none":
             cal = capsule_store.get_calibration(calibration)
             cal_ref = calibration
-    loaded = load_stack(stack_name)
+    loaded = _load_stack(stack_name)
     with _explain_refusal():
         diagnosis = diagnose(
             loaded.env,
@@ -403,6 +415,26 @@ def diff(
         )
 
 
+@adapter_app.command("new")
+def adapter_new(
+    name: Annotated[str, typer.Argument(help="Stack name, such as my-robot.")],
+    out: Annotated[Path, typer.Option(help="Folder to create the package in.")] = Path(),
+) -> None:
+    """Create a starter adapter package that already runs; replace it piece by piece."""
+    from faultline.scaffold import create_adapter
+
+    try:
+        target = create_adapter(name, out)
+    except (ValueError, FileExistsError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    typer.echo(f"created {target}")
+    typer.echo("next:")
+    typer.echo(f"  pip install -e {target}")
+    typer.echo(f"  faultline adapter check --stack {name}")
+    typer.echo("then replace env.py and policy.py; see docs/connect-your-stack.md")
+
+
 @adapter_app.command("check")
 def adapter_check(
     stack: StackOption,
@@ -419,11 +451,10 @@ def adapter_check(
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Measure what a stack's adapters actually do. Exits non-zero on any failed check."""
-    from faultline.conformance import check_adapters
-    from faultline.stacks import load_stack
+    from faultline.conformance import HINTS, AdapterContractError, check_adapters
     from faultline.store.index import CapsuleStore
 
-    loaded = load_stack(stack)
+    loaded = _load_stack(stack)
     with CapsuleStore(store) as capsule_store:
         cal = None
         if calibration == "latest":
@@ -431,17 +462,21 @@ def adapter_check(
             cal = latest[1] if latest else None
         elif calibration != "none":
             cal = capsule_store.get_calibration(calibration)
-        report = check_adapters(
-            loaded.env,
-            loaded.policy,
-            oracles=loaded.oracles,
-            stack_name=stack,
-            seed=seed,
-            initial_state_id=init
-            or (loaded.initial_state_ids[0] if loaded.initial_state_ids else None),
-            steps=steps,
-            calibration=cal,
-        )
+        try:
+            report = check_adapters(
+                loaded.env,
+                loaded.policy,
+                oracles=loaded.oracles,
+                stack_name=stack,
+                seed=seed,
+                initial_state_id=init
+                or (loaded.initial_state_ids[0] if loaded.initial_state_ids else None),
+                steps=steps,
+                calibration=cal,
+            )
+        except AdapterContractError as error:
+            typer.echo(f"{stack}: {error}", err=True)
+            raise typer.Exit(code=1) from error
         loaded.close()
         ref = capsule_store.save_conformance(report) if save and report.passed else None
     if out is not None:
@@ -449,6 +484,8 @@ def adapter_check(
     marks = {"pass": "ok  ", "fail": "FAIL", "warn": "warn", "skip": "skip"}
     for check in report.checks:
         typer.echo(f"  {marks[check.status.value]} {check.name:<26} {check.detail}")
+        if check.status.value == "fail" and check.name in HINTS:
+            typer.echo(f"       likely cause: {HINTS[check.name]}")
     measured = report.measured
     flags = {
         **{f"env.{k}": v for k, v in measured.env.model_dump().items()},
@@ -473,9 +510,8 @@ def bench_capture(
     """Report capture overhead and bytes per capsule for a stack."""
     from faultline.bench import benchmark_capture, benchmark_recorder
     from faultline.campaign import episode_specs
-    from faultline.stacks import load_stack
 
-    loaded = load_stack(stack)
+    loaded = _load_stack(stack)
     specs = episode_specs(
         count=episodes,
         base_seed=seed,
@@ -508,10 +544,9 @@ def experiment_reproduction(
     """Capsule reproduction versus seed-only reproduction (the headline metric)."""
     from faultline.experiments.journal import JournalMismatchError
     from faultline.experiments.reproduction import run_reproduction_experiment
-    from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
-    loaded = load_stack(stack)
+    loaded = _load_stack(stack)
     try:
         with CapsuleStore(store) as capsule_store:
             report = run_reproduction_experiment(

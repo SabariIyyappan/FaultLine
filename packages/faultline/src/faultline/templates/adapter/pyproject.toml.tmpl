@@ -1,0 +1,18 @@
+[project]
+name = "{{dist}}"
+version = "0.1.0"
+description = "FaultLine adapters for {{name}}."
+requires-python = ">=3.10"
+# Add your simulator and model libraries here.
+dependencies = ["faultline>=0.1.0", "numpy>=1.26"]
+
+# This is how `faultline ... --stack {{name}}` finds your stack.
+[project.entry-points."faultline.stacks"]
+{{name}} = "{{package}}.stack:make_stack"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{package}}"]

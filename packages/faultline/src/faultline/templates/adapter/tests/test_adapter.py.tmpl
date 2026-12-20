@@ -1,0 +1,14 @@
+"""Run this in your CI: it fails when the stack stops doing what the adapters claim."""
+
+from __future__ import annotations
+
+from faultline.conformance import check_adapters
+from faultline.stacks import load_stack
+
+
+def test_stack_does_what_it_claims() -> None:
+    stack = load_stack("{{name}}")
+    report = check_adapters(stack.env, stack.policy, oracles=stack.oracles, stack_name=stack.name)
+    stack.close()
+    problems = [f"{c.name}: {c.detail}" for c in report.checks if c.status.value == "fail"]
+    assert report.passed, "\n".join(problems)

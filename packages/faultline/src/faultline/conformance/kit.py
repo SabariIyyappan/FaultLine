@@ -79,6 +79,52 @@ class _Context:
         return self.tolerances.get(name, 0.0)
 
 
+# ---------------------------------------------------------------------------- contract
+class AdapterContractError(TypeError):
+    """An adapter lacks a method or returns the wrong type, so it cannot be checked yet."""
+
+
+def _require_methods(adapter: object, protocol: type, role: str) -> None:
+    expected = [name for name in vars(protocol) if not name.startswith("_")]
+    missing = [name for name in expected if not callable(getattr(adapter, name, None))]
+    if missing:
+        raise AdapterContractError(
+            f"{role} {type(adapter).__name__} is missing: {', '.join(missing)}"
+        )
+
+
+def _require_type(adapter: object, method: str, value: object, expected: type) -> None:
+    if not isinstance(value, expected):
+        raise AdapterContractError(
+            f"{type(adapter).__name__}.{method}() returned {type(value).__name__}, "
+            f"expected faultline.adapters.{expected.__name__}"
+        )
+
+
+def validate_contract(
+    env: EnvAdapter, policy: PolicyAdapter, seed: int, initial_state_id: str | None
+) -> None:
+    """Catch wrong shapes of an adapter early, with a message that names the method."""
+    _require_methods(env, EnvAdapter, "environment adapter")
+    _require_methods(policy, PolicyAdapter, "policy adapter")
+    env.build(env.recipe(None))
+    policy.reset()
+    observation = env.reset(seed, initial_state_id)
+    _require_type(env, "reset", observation, Observation)
+    noise = policy.sample_stochastic_input(np.random.default_rng(0))
+    output = policy.infer(observation, noise)
+    _require_type(policy, "infer", output, InferenceOutput)
+    shape = np.asarray(output.action_chunk).shape
+    if len(shape) != 2:
+        raise AdapterContractError(
+            f"{type(policy).__name__}.infer() returned an action chunk with shape "
+            f"{shape}, expected (chunk_size, action_dim)"
+        )
+    result = env.step(np.asarray(output.action_chunk[0], dtype=np.float64))
+    _require_type(env, "step", result, StepOutput)
+    _require_type(env, "step().observation", result.observation, Observation)
+
+
 # ---------------------------------------------------------------------------- driving helpers
 def _drive(
     ctx: _Context,
@@ -671,6 +717,7 @@ def check_adapters(
     """Run every conformance check against an environment and policy pair."""
     from faultline.oracles import TaskOutcomeOracle
 
+    validate_contract(env, policy, seed, initial_state_id)
     declared = Capabilities(env=env.capabilities(), policy=policy.capabilities())
     tolerances: dict[str, float] = {
         c.name: c.default_tolerance for c in [*env.channels(), *policy.channels()]

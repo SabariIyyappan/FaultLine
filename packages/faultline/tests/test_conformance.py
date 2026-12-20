@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
 from faultline.adapters import Array, InferenceOutput, Observation, Snapshot, StepOutput
-from faultline.conformance import check_adapters, report_applies
+from faultline.conformance import HINTS, AdapterContractError, check_adapters, report_applies
 from faultline.schema import (
     ChannelLayer,
     ChannelSpec,
@@ -186,3 +187,25 @@ def test_reports_round_trip_through_the_store(tmp_path: Path) -> None:
         assert store.latest_conformance("other") is None
     assert report_applies(report, FakeEnv(), FakePolicy())
     assert not report_applies(report, FakeEnv(), UnstableIdentityPolicy())
+
+
+def test_wrong_return_types_are_named() -> None:
+    class RawGymEnv(FakeEnv):
+        def step(self, action: Any, perturbation_draws: Any = None) -> Any:
+            return np.zeros(1), 0.0, False, False, {}
+
+    with pytest.raises(AdapterContractError, match=r"RawGymEnv\.step\(\) returned tuple"):
+        check_adapters(RawGymEnv(), FakePolicy())
+
+
+def test_missing_methods_are_named() -> None:
+    class Half:
+        def identity(self) -> None: ...
+
+    with pytest.raises(AdapterContractError, match=r"Half is missing: .*infer"):
+        check_adapters(FakeEnv(), Half())  # type: ignore[arg-type]
+
+
+def test_every_check_has_a_hint() -> None:
+    report = check_adapters(FakeEnv(), FakePolicy())
+    assert {c.name for c in report.checks} <= set(HINTS)

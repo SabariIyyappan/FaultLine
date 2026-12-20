@@ -1,0 +1,91 @@
+"""Policy adapter: connects your model to FaultLine.
+
+The example steers towards the goal with some random noise. Replace `infer` with your model, or with
+a call to your model server.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import numpy as np
+
+from faultline.adapters import Array, InferenceOutput, Observation
+from faultline.schema import (
+    ActionChunkConfig,
+    ChannelLayer,
+    ChannelSpec,
+    PolicyCapabilities,
+    PolicyIdentity,
+)
+from {{package}} import __version__
+
+CHUNK_SIZE = 8  # actions predicted per call
+N_ACTION_STEPS = 4  # actions executed before the model is called again
+ACTION_DIM = 2
+NOISE_SCALE = 0.5
+
+
+class {{class}}Policy:
+    def identity(self) -> PolicyIdentity:
+        """Must change whenever the model changes, and never otherwise."""
+        return PolicyIdentity(
+            name="{{name}}-policy",
+            checkpoint="built-in example",  # a path or repository name
+            content_hash=None,  # the SHA-256 of the weights, if you have it
+            config={"noise_scale": NOISE_SCALE},
+            action_chunk=ActionChunkConfig(chunk_size=CHUNK_SIZE, n_action_steps=N_ACTION_STEPS),
+            # Add your model library versions.
+            versions={"{{dist}}": __version__},
+        )
+
+    def capabilities(self) -> PolicyCapabilities:
+        """Claim only what is true. `faultline adapter check` tests every claim."""
+        return PolicyCapabilities(
+            stochastic_input_control=True,  # False if you cannot supply the model's random input
+            deterministic_inference=True,  # the same observation and noise give the same actions
+            exposes_model_input=True,  # a channel below has the layer MODEL_INPUT
+        )
+
+    def channels(self) -> Sequence[ChannelSpec]:
+        """Values compared at every model call. Emit each one in `InferenceOutput.channels`."""
+        return [
+            ChannelSpec(
+                name="model_input",
+                order=10,
+                side="policy",
+                layer=ChannelLayer.MODEL_INPUT,
+                default_tolerance=1e-9,
+            ),
+            ChannelSpec(
+                name="predicted_chunk",
+                order=11,
+                side="policy",
+                layer=ChannelLayer.PREDICTED_ACTION,
+                default_tolerance=1e-9,
+            ),
+        ]
+
+    def reset(self) -> None:
+        """Clear anything the model remembers from the previous episode."""
+
+    def sample_stochastic_input(self, rng: np.random.Generator) -> Array | None:
+        """Draw the model's random input using only `rng`.
+
+        This can be the noise itself or a seed for your sampler, for example
+        `rng.integers(0, 2**31, size=1)`. Return None if the model uses no randomness or hides it.
+        """
+        return rng.standard_normal((CHUNK_SIZE, ACTION_DIM))
+
+    def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
+        """Predict actions. Use `stochastic_input` exactly as given, and report it back."""
+        noise = np.zeros((CHUNK_SIZE, ACTION_DIM)) if stochastic_input is None else stochastic_input
+        state = np.concatenate([observation.arrays[k] for k in ("position", "velocity", "goal")])
+        position, velocity, goal = state[0:2], state[2:4], state[4:6]
+        steering = goal - position - 1.5 * velocity
+        chunk = np.tile(steering, (CHUNK_SIZE, 1)) + NOISE_SCALE * noise
+        return InferenceOutput(
+            action_chunk=chunk,  # shape (CHUNK_SIZE, ACTION_DIM)
+            stochastic_input=stochastic_input,
+            channels={"model_input": state, "predicted_chunk": chunk},
+        )
