@@ -22,9 +22,11 @@ HINTS: dict[str, str] = {
     ),
     "snapshot_restore": (
         "snapshot() misses some state. Often forgotten: velocities, contacts and solver caches, "
-        "counters, random state, controller state, and anything your adapter remembers. Add it, "
-        + _HONEST
+        "counters, random state, controller state, and anything your adapter remembers. An engine's "
+        "own save function may also leave things out. Add the state, save the seed and all actions "
+        "and repeat them instead, " + _HONEST
     ),
+    "probe_moves_scene": "use --steps to make the probe episode reach the objects",
     "step_draws_reported": (
         "return the random draws in StepOutput.perturbation_draws, or declare "
         "step_perturbations=False"

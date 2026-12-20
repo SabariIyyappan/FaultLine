@@ -64,9 +64,16 @@ class CapsuleDraft:
     media: Mapping[str, bytes] = field(default_factory=_empty_media)
 
 
+class InvalidNameError(ValueError):
+    """A name that cannot safely become part of a file name."""
+
+
 def _check_name(kind: str, name: str) -> str:
     if not _NAME_RE.match(name):
-        raise ValueError(f"invalid {kind} name: {name!r}")
+        raise InvalidNameError(
+            f"invalid {kind} name {name!r}: use only letters, digits, '.', '_', and '-' in the "
+            "names of snapshot values, observations, and channels"
+        )
     return name
 
 

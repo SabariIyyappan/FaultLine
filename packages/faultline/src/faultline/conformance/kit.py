@@ -45,6 +45,7 @@ from faultline.schema import (
     EnvCapabilities,
     JoinKey,
     PolicyCapabilities,
+    ReproductionLevel,
 )
 
 DEFAULT_SEED = 7
@@ -133,22 +134,26 @@ def _drive(
     actions: Sequence[Array] | None = None,
     draws: Sequence[Array | None] | None = None,
     snapshot: Snapshot | None = None,
+    start: Observation | None = None,
     rebuild: bool = True,
     reset: bool = True,
     noise_seed: int = 0,
 ) -> _Run:
-    """Step the environment, taking actions from ``actions`` or from the policy."""
+    """Step the environment, taking actions from ``actions`` or from the policy.
+
+    ``start`` continues the current episode in place, from the observation it last returned.
+    """
     env, policy = ctx.env, ctx.policy
     if rebuild:
         env.build(ctx.recipe)
-    observation: Observation | None = None
+    observation = start
     if reset:
         policy.reset()
         observation = env.reset(ctx.seed, ctx.initial_state_id)
     if snapshot is not None:
         observation = env.restore(snapshot)
     if observation is None:
-        raise ValueError("nothing to start from: pass reset=True or a snapshot")
+        raise ValueError("nothing to start from: pass reset=True, a snapshot, or start")
     run = _Run(initial=observation)
     chunk = policy.identity().action_chunk
     per_chunk = chunk.n_action_steps if chunk else 1
@@ -301,32 +306,80 @@ def check_snapshot(ctx: _Context, reference: _Run) -> CheckResult:
         return _skip(name, "not declared", measures)
     # Halfway through the reference episode, which may be shorter than the step budget.
     half = max(len(reference.outputs) // 2, 1)
+    rest, rest_draws = reference.actions[half:], reference.draws[half:]
     lead = _drive(ctx, half, actions=reference.actions, draws=reference.draws)
-    if lead.outputs and lead.outputs[-1].done:
+    if not rest or (lead.outputs and lead.outputs[-1].done):
         return _skip(name, "episode ended before the snapshot point; increase --steps", measures)
     snapshot = ctx.env.snapshot()
-    tail = _drive(ctx, ctx.steps - half, rebuild=False, reset=False, snapshot=snapshot)
-    # Continuing after restore on the same instance catches state the snapshot leaves out.
-    same = _drive(
+    # The run that was never interrupted is the truth. Comparing restored runs only with each other
+    # would accept a restore that is wrong in the same way every time.
+    uninterrupted = _drive(
         ctx,
-        ctx.steps,
-        actions=tail.actions,
-        draws=tail.draws,
-        snapshot=snapshot,
+        len(rest),
+        actions=rest,
+        draws=rest_draws,
+        start=lead.outputs[-1].observation,
         rebuild=False,
         reset=False,
     )
-    mismatch = _first_mismatch(ctx, tail, same)
-    if mismatch:
-        return _fail(name, f"restore on the same instance diverges: {mismatch}", measures)
-    rebuilt = _drive(ctx, ctx.steps, actions=tail.actions, draws=tail.draws, snapshot=snapshot)
-    mismatch = _first_mismatch(ctx, tail, rebuilt)
-    if mismatch:
-        return _fail(name, f"restore into a rebuilt scene diverges: {mismatch}", measures)
-    initial = _observation_error(ctx, tail.initial, rebuilt.initial)
-    if initial is not None:
-        return _fail(name, f"restored observation {initial[0]!r} differs", measures)
-    return _ok(name, "restore reproduces the continuation, in place and after a rebuild", measures)
+    for rebuild, where in ((False, "on the same instance"), (True, "into a rebuilt scene")):
+        restored = _drive(
+            ctx,
+            len(rest),
+            actions=rest,
+            draws=rest_draws,
+            snapshot=snapshot,
+            rebuild=rebuild,
+            reset=rebuild,
+        )
+        mismatch = _first_mismatch(ctx, uninterrupted, restored)
+        if mismatch:
+            return _fail(
+                name, f"restore {where} differs from the uninterrupted run: {mismatch}", measures
+            )
+        initial = _observation_error(ctx, uninterrupted.initial, restored.initial)
+        if initial is not None:
+            return _fail(
+                name,
+                f"restore {where} returns a different observation {initial[0]!r} "
+                f"(error {initial[1]:.3g})",
+                measures,
+            )
+    return _ok(
+        name,
+        f"restoring at step {half} continues like the uninterrupted run, in place and after a "
+        "rebuild",
+        measures,
+    )
+
+
+def check_coverage(ctx: _Context, reference: _Run) -> CheckResult:
+    """Warn when the probe episode left part of the scene untouched."""
+    name = "probe_moves_scene"
+    layers = (ChannelLayer.SCENE_STATE, ChannelLayer.ROBOT_OBJECT_STATE)
+    still = [
+        spec.name
+        for spec in ctx.env.channels()
+        if spec.layer in layers
+        and all(
+            value_error(
+                np.asarray(o.channels.get(spec.name, 0.0), float),
+                np.asarray(reference.outputs[0].channels.get(spec.name, 0.0), float),
+            )
+            == 0.0
+            for o in reference.outputs
+        )
+    ]
+    if still:
+        return CheckResult(
+            name=name,
+            status=CheckStatus.WARN,
+            detail=(
+                f"{', '.join(still)} never changed in {len(reference.outputs)} steps, so the checks "
+                "above did not test contact with it; increase --steps"
+            ),
+        )
+    return _ok(name, "every state channel changed during the probe episode")
 
 
 def check_inference(ctx: _Context) -> list[CheckResult]:
@@ -551,9 +604,9 @@ def check_records(
 ) -> CheckResult:
     """Capture a capsule, read it back with full verification, and action-replay it."""
     from faultline.capture import CaptureSession, describe_adapters
-    from faultline.replay import UnsupportedReplayError, action_replay
+    from faultline.replay import UnsupportedReplayError, action_replay, classify
     from faultline.rollout import RolloutControl, rollout
-    from faultline.store.capsule import read_capsule
+    from faultline.store.capsule import InvalidNameError, read_capsule
     from faultline.store.index import CapsuleStore
 
     name = "records_valid"
@@ -573,14 +626,17 @@ def check_records(
             store=store,
             persist_all=True,
         )
-        result = rollout(
-            ctx.env,
-            ctx.policy,
-            spec,
-            session,
-            eval_id="conformance",
-            control=RolloutControl(recipe=ctx.recipe),
-        )
+        try:
+            result = rollout(
+                ctx.env,
+                ctx.policy,
+                spec,
+                session,
+                eval_id="conformance",
+                control=RolloutControl(recipe=ctx.recipe),
+            )
+        except InvalidNameError as error:
+            return _fail(name, str(error))
         capsule = session.results[0].capsule
         if capsule is None:
             return _fail(name, "capture produced no capsule")
@@ -596,6 +652,17 @@ def check_records(
         level = outcome.result.level.value
         if not outcome.comparison.outcome_match:
             return _fail(name, f"action replay of a fresh capsule changed the outcome ({level})")
+        # The result's own level may be capped by the policy; the simulator must still repeat.
+        replayed = classify(outcome.comparison)
+        if (
+            capabilities.env.deterministic_physics
+            and replayed is not ReproductionLevel.EXACT_EXECUTION_REPLAY
+        ):
+            return _fail(
+                name,
+                f"restore and deterministic physics are claimed, but replaying a fresh capsule "
+                f"was not exact ({replayed.value})",
+            )
     return _ok(name, f"records join, validate, and round-trip; action replay: {level}")
 
 
@@ -746,6 +813,7 @@ def check_adapters(
             )
         )
     checks.append(check_snapshot(ctx, reference))
+    checks.append(check_coverage(ctx, reference))
     checks.extend(check_inference(ctx))
     checks.extend(check_channels(ctx, reference))
     # Comparing episodes exactly is only fair if both the physics and the policy repeat exactly.

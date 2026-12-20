@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,37 @@ class LossyRestoreEnv(FakeEnv):
     def restore(self, snapshot: Snapshot) -> Observation:
         self.x = float(snapshot["x"][0])
         return self._obs()
+
+
+class RepeatableWrongRestoreEnv(FakeEnv):
+    """Restores to the same wrong place every time, like an engine whose save function loses an
+    offset. Restored runs agree with each other, but not with the run that was never interrupted."""
+
+    def restore(self, snapshot: Snapshot) -> Observation:
+        super().restore(snapshot)
+        self.x -= 0.3
+        return self._obs()
+
+
+class HiddenStateEnv(FakeEnv):
+    """Physics depends on a remembered action that the snapshot leaves out and restore resets."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.previous = 0.0
+
+    def reset(self, seed: int, initial_state_id: str | None = None) -> Observation:
+        self.previous = 0.0
+        return super().reset(seed, initial_state_id)
+
+    def restore(self, snapshot: Snapshot) -> Observation:
+        self.previous = 0.0
+        return super().restore(snapshot)
+
+    def step(self, action: Array, perturbation_draws: Array | None = None) -> StepOutput:
+        self.x += 0.01 * self.previous
+        self.previous = float(action[0])
+        return super().step(action, perturbation_draws)
 
 
 class NondeterministicEnv(FakeEnv):
@@ -112,6 +144,8 @@ def test_honest_adapters_pass_with_measured_capabilities() -> None:
     ("env", "policy", "expected", "dropped"),
     [
         (LossyRestoreEnv(), FakePolicy(), {"snapshot_restore"}, "snapshot_restore"),
+        (RepeatableWrongRestoreEnv(), FakePolicy(), {"snapshot_restore"}, "snapshot_restore"),
+        (HiddenStateEnv(), FakePolicy(), {"snapshot_restore"}, "snapshot_restore"),
         (NondeterministicEnv(), FakePolicy(), {"physics_deterministic"}, "deterministic_physics"),
         (MissingChannelEnv(), FakePolicy(), {"channels_declared"}, None),
         (FakeEnv(), UnstableIdentityPolicy(), {"identity_stable"}, None),
@@ -209,3 +243,34 @@ def test_missing_methods_are_named() -> None:
 def test_every_check_has_a_hint() -> None:
     report = check_adapters(FakeEnv(), FakePolicy())
     assert {c.name for c in report.checks} <= set(HINTS)
+
+
+def test_untouched_objects_are_reported_as_a_warning() -> None:
+    class StillObject(FakeEnv):
+        def channels(self) -> list[ChannelSpec]:
+            cube = super().channels()[0].model_copy(update={"name": "cube", "order": 2})
+            return [*super().channels(), cube]
+
+        def step(self, action: Array, perturbation_draws: Array | None = None) -> StepOutput:
+            output = super().step(action, perturbation_draws)
+            return replace(output, channels={**output.channels, "cube": np.zeros(1)})
+
+    report = check_adapters(StillObject(), FakePolicy())
+    check = next(c for c in report.checks if c.name == "probe_moves_scene")
+    assert check.status is CheckStatus.WARN
+    assert "cube never changed" in check.detail
+    assert report.passed
+
+
+def test_unusable_snapshot_names_are_explained() -> None:
+    class SlashEnv(FakeEnv):
+        def snapshot(self) -> Snapshot:
+            return {f"state/{k}": v for k, v in super().snapshot().items()}
+
+        def restore(self, snapshot: Snapshot) -> Observation:
+            return super().restore({k.removeprefix("state/"): v for k, v in snapshot.items()})
+
+    report = check_adapters(SlashEnv(), FakePolicy())
+    check = next(c for c in report.checks if c.name == "records_valid")
+    assert check.status is CheckStatus.FAIL
+    assert "use only letters, digits" in check.detail
