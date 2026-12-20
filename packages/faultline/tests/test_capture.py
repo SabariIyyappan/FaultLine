@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
 from faultline.adapters import EpisodeSpec
-from faultline.capture import CaptureSession, JoinError, validate_join
+from faultline.capture import CaptureSession, JoinError, describe_adapters, validate_join
 from faultline.oracles import TaskOutcomeOracle
 from faultline.rollout import rollout
 from faultline.schema import InferenceRecord, JoinKey, PerturbationPoint, StepRecord
@@ -17,9 +18,11 @@ from .fakes import FakeEnv, FakePolicy
 WINDY = PerturbationPoint(values={"wind": 1.0})
 
 
-def _capture(store: CapsuleStore, spec: EpisodeSpec, **kwargs: object) -> CaptureSession:
+def _capture(store: CapsuleStore, spec: EpisodeSpec, **kwargs: Any) -> CaptureSession:
     env, policy = FakeEnv(), FakePolicy()
-    session = CaptureSession(env, policy, [TaskOutcomeOracle()], store=store, **kwargs)  # type: ignore[arg-type]
+    session = CaptureSession(
+        describe_adapters(env, policy), [TaskOutcomeOracle()], store=store, **kwargs
+    )
     rollout(env, policy, spec, session, eval_id="eval-1")
     return session
 
@@ -82,7 +85,7 @@ def test_ring_buffer_keeps_recent_chunks_with_snapshot(tmp_path: Path) -> None:
 
 def test_capture_without_store_reports_verdicts() -> None:
     env, policy = FakeEnv(), FakePolicy()
-    session = CaptureSession(env, policy, [TaskOutcomeOracle()], store=None)
+    session = CaptureSession(describe_adapters(env, policy), [TaskOutcomeOracle()], store=None)
     rollout(
         env,
         policy,

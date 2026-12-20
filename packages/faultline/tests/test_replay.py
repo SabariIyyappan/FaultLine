@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from faultline.adapters import EpisodeSpec
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.oracles import TaskOutcomeOracle
 from faultline.replay import UnsupportedReplayError, action_replay, policy_rerun
 from faultline.rollout import rollout
@@ -19,10 +20,12 @@ from .fakes import FakeEnv, FakePolicy
 L = ReproductionLevel
 
 
-def _failure(tmp_path: Path, **kwargs: object) -> LoadedCapsule:
+def _failure(tmp_path: Path, **kwargs: Any) -> LoadedCapsule:
     env, policy = FakeEnv(), FakePolicy()
     store = CapsuleStore(tmp_path)
-    session = CaptureSession(env, policy, [TaskOutcomeOracle()], store=store, **kwargs)  # type: ignore[arg-type]
+    session = CaptureSession(
+        describe_adapters(env, policy), [TaskOutcomeOracle()], store=store, **kwargs
+    )
     spec = EpisodeSpec(
         episode_id="bad",
         seed=5,

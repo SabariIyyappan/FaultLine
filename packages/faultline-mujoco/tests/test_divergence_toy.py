@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from faultline.adapters import EpisodeSpec
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.divergence import calibrate, diagnose
 from faultline.rollout import rollout
 from faultline.schema import ChannelLayer, ConfirmationMethod, ConstructionRecipe
@@ -30,7 +30,10 @@ def test_injected_camera_fault_is_localised_and_confirmed(tmp_path: Path) -> Non
     stack = load_stack("mujoco-toy")
     with CapsuleStore(tmp_path) as store:
         session = CaptureSession(
-            stack.env, stack.policy, stack.oracles, store=store, persist_all=True
+            describe_adapters(stack.env, stack.policy),
+            stack.oracles,
+            store=store,
+            persist_all=True,
         )
         rollout(
             stack.env,

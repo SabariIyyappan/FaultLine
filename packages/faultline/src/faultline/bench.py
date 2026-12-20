@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from faultline.adapters import EpisodeSpec
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.rollout import NullObserver, rollout
 from faultline.stacks import Stack
 from faultline.store.index import CapsuleStore
@@ -41,7 +41,10 @@ def benchmark_capture(stack: Stack, specs: list[EpisodeSpec]) -> CaptureBenchmar
 
     with tempfile.TemporaryDirectory() as tmp, CapsuleStore(Path(tmp)) as store:
         session = CaptureSession(
-            stack.env, stack.policy, stack.oracles, store=store, persist_all=True
+            describe_adapters(stack.env, stack.policy),
+            stack.oracles,
+            store=store,
+            persist_all=True,
         )
         captured = 0.0
         for spec in specs:

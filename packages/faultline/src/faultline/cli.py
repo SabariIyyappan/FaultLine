@@ -79,7 +79,7 @@ def capture(
 ) -> None:
     """Run episodes on a stack and capture flagged rollouts as capsules."""
     from faultline.campaign import episode_specs, parse_perturbations
-    from faultline.capture import CaptureSession
+    from faultline.capture import CaptureSession, describe_adapters
     from faultline.conformance import report_applies
     from faultline.ids import short_id
     from faultline.rollout import rollout
@@ -108,14 +108,12 @@ def capture(
                 err=True,
             )
         session = CaptureSession(
-            loaded.env,
-            loaded.policy,
+            describe_adapters(loaded.env, loaded.policy, capabilities),
             loaded.oracles,
             store=capsule_store,
             ring_chunks=ring_chunks,
             persist_all=all_episodes,
             stack_name=stack,
-            capabilities=capabilities,
         )
         for spec in specs:
             rollout(loaded.env, loaded.policy, spec, session, eval_id=run_id)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -22,6 +22,7 @@ from faultline.adapters import (
     Observation,
     OracleVerdict,
     PolicyAdapter,
+    Snapshot,
     StepOutput,
 )
 from faultline.arrays import as_rows, flatten, is_inline
@@ -29,10 +30,14 @@ from faultline.capture.join import validate_join
 from faultline.schema import (
     Capabilities,
     CapsuleManifest,
+    ChannelSpec,
+    EnvIdentity,
     EpisodeInfo,
     InferenceRecord,
     JoinKey,
     Outcome,
+    PerturbationSpace,
+    PolicyIdentity,
     SourceRef,
     StepRecord,
 )
@@ -49,6 +54,39 @@ INITIAL = "initial"
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+@dataclass(frozen=True)
+class StackDescription:
+    """What capture needs to know about a stack, whoever runs the episode (ADR 0008).
+
+    Identities are callables because they may only be complete once an episode is running, for
+    example when they include the seed.
+    """
+
+    policy: Callable[[], PolicyIdentity]
+    env: Callable[[], EnvIdentity]
+    capabilities: Capabilities
+    channels: tuple[ChannelSpec, ...] = ()
+    perturbation_space: PerturbationSpace | None = None
+    snapshot: Callable[[], Snapshot] | None = None
+    """Full dynamic state of the running episode, or ``None`` if it cannot be saved."""
+
+
+def describe_adapters(
+    env: EnvAdapter, policy: PolicyAdapter, capabilities: Capabilities | None = None
+) -> StackDescription:
+    """Describe a Level 2 stack. ``capabilities`` overrides the adapters' declarations, e.g. with
+    a measured set."""
+    declared = Capabilities(policy=policy.capabilities(), env=env.capabilities())
+    return StackDescription(
+        policy=policy.identity,
+        env=env.identity,
+        capabilities=capabilities or declared,
+        channels=tuple(sorted([*env.channels(), *policy.channels()], key=lambda c: c.order)),
+        perturbation_space=env.perturbation_space(),
+        snapshot=env.snapshot if declared.env.snapshot_restore else None,
+    )
 
 
 @dataclass
@@ -85,8 +123,7 @@ class CaptureSession:
 
     def __init__(
         self,
-        env: EnvAdapter,
-        policy: PolicyAdapter,
+        stack: StackDescription,
         oracles: Sequence[FailureOracle],
         *,
         store: CapsuleStore | None,
@@ -96,23 +133,19 @@ class CaptureSession:
         ring_chunks: int | None = None,
         persist_all: bool = False,
         actor: str = "faultline-capture",
-        capabilities: Capabilities | None = None,
     ) -> None:
-        """``capabilities`` overrides the adapters' declarations, e.g. with a measured set."""
         if ring_chunks is not None and ring_chunks < 1:
             raise ValueError("ring_chunks must be at least 1")
-        self.env, self.policy, self.oracles = env, policy, list(oracles)
+        self.stack, self.oracles = stack, list(oracles)
         self.store = store
         self.failure_source, self.runner, self.actor = failure_source, runner, actor
         self.stack_name = stack_name
-        self.capabilities = capabilities
         self.ring_chunks = ring_chunks
         self.persist_all = persist_all
         self.results: list[CaptureResult] = []
         self._context: EpisodeContext | None = None
         self._chunks: deque[_Chunk] = deque(maxlen=ring_chunks)
         self._pending_observation: Observation | None = None
-        self._captures_snapshots = env.capabilities().snapshot_restore
 
     # ------------------------------------------------------------- observer API
     def on_episode_start(self, context: EpisodeContext) -> None:
@@ -124,14 +157,14 @@ class CaptureSession:
 
     def on_inference(self, key: JoinKey, observation: Observation, output: InferenceOutput) -> None:
         snapshot = None
-        if self._captures_snapshots and (self.ring_chunks is not None or not self._chunks):
+        if self.stack.snapshot is not None and (self.ring_chunks is not None or not self._chunks):
             snapshot = (
                 self._context.initial_snapshot
                 if not self._chunks and key.step == 0 and self._context
                 else None
             )
             if snapshot is None:
-                snapshot = self.env.snapshot()
+                snapshot = self.stack.snapshot()
         chunk = _Chunk(
             index=key.chunk_index,
             start_step=key.step,
@@ -160,7 +193,9 @@ class CaptureSession:
         if not self._chunks or self._chunks[-1].index != key.chunk_index:
             # Policy-free replay: open a chunk without an inference record.
             snapshot = (
-                self.env.snapshot() if self._captures_snapshots and not self._chunks else None
+                self.stack.snapshot()
+                if self.stack.snapshot is not None and not self._chunks
+                else None
             )
             self._chunks.append(
                 _Chunk(
@@ -258,7 +293,6 @@ class CaptureSession:
                 arrays[group] = values
 
         failure = next((v for v in verdicts if v.is_failure), verdicts[0] if verdicts else None)
-        env_identity = self.env.identity()
         manifest = CapsuleManifest(
             faultline_version=__version__,
             captured_at=_now(),
@@ -269,15 +303,12 @@ class CaptureSession:
                 runner=self.runner,
                 stack=self.stack_name,
             ),
-            policy=self.policy.identity(),
-            env=env_identity,
+            policy=self.stack.policy(),
+            env=self.stack.env(),
             recipe=context.recipe,
-            capabilities=self.capabilities
-            or Capabilities(policy=self.policy.capabilities(), env=self.env.capabilities()),
-            channels=tuple(
-                sorted([*self.env.channels(), *self.policy.channels()], key=lambda c: c.order)
-            ),
-            perturbation_space=self.env.perturbation_space(),
+            capabilities=self.stack.capabilities,
+            channels=self.stack.channels,
+            perturbation_space=self.stack.perturbation_space,
             perturbation_point=context.spec.perturbation_point,
             episode=EpisodeInfo(
                 seed=context.spec.seed,

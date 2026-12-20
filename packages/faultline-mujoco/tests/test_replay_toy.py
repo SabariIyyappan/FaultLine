@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from faultline.adapters import EpisodeSpec
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.replay import action_replay, policy_rerun
 from faultline.rollout import rollout
 from faultline.schema import PerturbationPoint, ReproductionLevel
@@ -29,7 +29,7 @@ def _capture_failures(
     stack: Stack, root: Path, point: dict[str, float], n: int = 12
 ) -> list[LoadedCapsule]:
     store = CapsuleStore(root)
-    session = CaptureSession(stack.env, stack.policy, stack.oracles, store=store)
+    session = CaptureSession(describe_adapters(stack.env, stack.policy), stack.oracles, store=store)
     for seed in range(n):
         spec = EpisodeSpec(
             episode_id=f"ep{seed}",

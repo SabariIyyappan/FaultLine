@@ -504,7 +504,7 @@ def check_records(
     ctx: _Context, oracles: Sequence[FailureOracle], capabilities: Capabilities
 ) -> CheckResult:
     """Capture a capsule, read it back with full verification, and action-replay it."""
-    from faultline.capture import CaptureSession
+    from faultline.capture import CaptureSession, describe_adapters
     from faultline.replay import UnsupportedReplayError, action_replay
     from faultline.rollout import RolloutControl, rollout
     from faultline.store.capsule import read_capsule
@@ -522,12 +522,10 @@ def check_records(
         CapsuleStore(Path(tmp)) as store,
     ):
         session = CaptureSession(
-            ctx.env,
-            ctx.policy,
+            describe_adapters(ctx.env, ctx.policy, capabilities),
             oracles,
             store=store,
             persist_all=True,
-            capabilities=capabilities,
         )
         result = rollout(
             ctx.env,

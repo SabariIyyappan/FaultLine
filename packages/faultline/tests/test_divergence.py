@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from faultline.adapters import Array, EpisodeSpec, InferenceOutput, Observation
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.divergence import DiagnoseMode, diagnose, locate
 from faultline.oracles import TaskOutcomeOracle
 from faultline.rollout import rollout
@@ -20,7 +20,10 @@ from .fakes import FakeEnv, FakePolicy
 def _capture_success(tmp_path: Path) -> LoadedCapsule:
     env, policy = FakeEnv(), FakePolicy()
     session = CaptureSession(
-        env, policy, [TaskOutcomeOracle()], store=CapsuleStore(tmp_path), persist_all=True
+        describe_adapters(env, policy),
+        [TaskOutcomeOracle()],
+        store=CapsuleStore(tmp_path),
+        persist_all=True,
     )
     rollout(env, policy, EpisodeSpec(episode_id="ok", seed=2, max_steps=40), session, eval_id="e")
     capsule = session.results[0].capsule

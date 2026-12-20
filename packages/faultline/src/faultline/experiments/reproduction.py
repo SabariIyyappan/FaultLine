@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, JsonValue
 from faultline import __version__
 from faultline.adapters import EpisodeSpec
 from faultline.campaign import episode_specs, sample_points
-from faultline.capture import CaptureSession
+from faultline.capture import CaptureSession, describe_adapters
 from faultline.experiments.journal import Journal
 from faultline.ids import content_id
 from faultline.replay import action_replay, policy_rerun
@@ -156,8 +156,7 @@ def _campaign(
     pace: _Pace,
 ) -> tuple[int, list[LoadedCapsule]]:
     session = CaptureSession(
-        stack.env,
-        stack.policy,
+        describe_adapters(stack.env, stack.policy),
         stack.oracles,
         store=store,
         failure_source=pool,
