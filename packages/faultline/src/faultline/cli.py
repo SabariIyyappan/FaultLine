@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -171,7 +173,8 @@ def show(
         typer.echo(f"state     {capsule_store.state(ref).value}")
         typer.echo(f"policy    {m.policy.name} ({m.policy.checkpoint})")
         typer.echo(f"env       {m.env.benchmark}/{m.env.task} init={m.episode.initial_state_id}")
-        typer.echo(f"episode   seed={m.episode.seed} steps={m.outcome.episode_length}")
+        seed = "not recorded" if m.episode.seed is None else m.episode.seed
+        typer.echo(f"episode   seed={seed} steps={m.outcome.episode_length}")
         typer.echo(f"perturb   {json.dumps(point, sort_keys=True)}")
         typer.echo(
             f"outcome   {'success' if m.outcome.success else 'failure'}: {m.outcome.failure_mode}"
@@ -195,6 +198,18 @@ def _stack_for(capsule_stack: str | None, override: str | None) -> str:
     return name
 
 
+@contextmanager
+def _explain_refusal() -> Generator[None, None, None]:
+    """Print why a capsule cannot be replayed or rerun instead of a traceback."""
+    from faultline.replay import UnsupportedReplayError
+
+    try:
+        yield
+    except UnsupportedReplayError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+
+
 @app.command()
 def replay(
     ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
@@ -203,12 +218,13 @@ def replay(
     record: Annotated[bool, typer.Option(help="Record the attempt in the store.")] = True,
 ) -> None:
     """Action replay: restore the scene and feed back the recorded actions."""
-    from faultline.replay import action_replay
+    from faultline.replay import action_replay, require_action_replay
     from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
-    with CapsuleStore(store) as capsule_store:
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
         capsule = capsule_store.get(ref)
+        require_action_replay(capsule)  # before loading a stack, which may be slow
         loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
         outcome = action_replay(loaded.env, loaded.policy, capsule)
         loaded.close()
@@ -248,14 +264,15 @@ def rerun(
     record: Annotated[bool, typer.Option(help="Record the attempt in the store.")] = True,
 ) -> None:
     """Policy rerun: let the policy act again on the captured condition."""
-    from faultline.replay import policy_rerun
+    from faultline.replay import policy_rerun, require_policy_rerun
     from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
     if seed_only:
         captured_noise = False
-    with CapsuleStore(store) as capsule_store:
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
         capsule = capsule_store.get(ref)
+        require_policy_rerun(capsule, seed_only=seed_only)
         loaded = load_stack(_stack_for(capsule.manifest.source.stack, stack))
         outcome = policy_rerun(
             loaded.env,
@@ -336,11 +353,16 @@ def diff(
 ) -> None:
     """Replay a capsule and report where and why reproduction diverged."""
     from faultline.divergence import DiagnoseMode, diagnose
+    from faultline.replay import require_action_replay, require_policy_rerun
     from faultline.stacks import load_stack
     from faultline.store.index import CapsuleStore
 
-    with CapsuleStore(store) as capsule_store:
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
         capsule = capsule_store.get(ref)
+        if DiagnoseMode(mode) is DiagnoseMode.ACTION_REPLAY:
+            require_action_replay(capsule)
+        else:
+            require_policy_rerun(capsule)
         stack_name = _stack_for(capsule.manifest.source.stack, stack)
         cal = None
         cal_ref: str | None = None
@@ -352,14 +374,15 @@ def diff(
             cal = capsule_store.get_calibration(calibration)
             cal_ref = calibration
     loaded = load_stack(stack_name)
-    diagnosis = diagnose(
-        loaded.env,
-        loaded.policy,
-        capsule,
-        mode=DiagnoseMode(mode),
-        calibration=cal,
-        calibration_ref=cal_ref,
-    )
+    with _explain_refusal():
+        diagnosis = diagnose(
+            loaded.env,
+            loaded.policy,
+            capsule,
+            mode=DiagnoseMode(mode),
+            calibration=cal,
+            calibration_ref=cal_ref,
+        )
     loaded.close()
     report = diagnosis.report
     if out is not None:

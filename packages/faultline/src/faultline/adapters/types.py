@@ -14,7 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import JsonValue
 
-from faultline.schema import ConstructionRecipe, PerturbationPoint
+from faultline.schema import ConstructionRecipe, EpisodeInfo, PerturbationPoint
 
 Array = NDArray[Any]
 Snapshot = Mapping[str, Array]
@@ -69,13 +69,15 @@ class EpisodeSpec:
 
 @dataclass(frozen=True)
 class EpisodeContext:
-    """Information a runner reports when an episode starts."""
+    """Information reported when an episode starts, by FaultLine's loop or by a recorder."""
 
     eval_id: str
-    spec: EpisodeSpec
+    episode_id: str
+    episode: EpisodeInfo
     recipe: ConstructionRecipe
     initial_observation: Observation
     initial_snapshot: Snapshot | None
+    perturbation_point: PerturbationPoint | None = None
 
 
 @dataclass(frozen=True)

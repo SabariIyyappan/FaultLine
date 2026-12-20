@@ -1,0 +1,158 @@
+{
+  "artifacts": [
+    {
+      "media_type": "application/x-npz",
+      "path": "arrays/observations.npz",
+      "role": "state",
+      "sha256": "6d219f897823fc6cbc8d467bb2f49c72e370a364ab56e767a0d9f16591f0ab94",
+      "size": 1991
+    },
+    {
+      "media_type": "application/x-npz",
+      "path": "arrays/snapshots.npz",
+      "role": "state",
+      "sha256": "700fc56e7ea6eb20df70ddd8aefa572bc8944bfed2d54c1f70ea79051505b22c",
+      "size": 376
+    },
+    {
+      "media_type": "application/x-npz",
+      "path": "arrays/stochastic.npz",
+      "role": "state",
+      "sha256": "3d0122cf258568677a2887f7f2badb09cec4f5b1d58b308840a93d5c750e558e",
+      "size": 2045
+    },
+    {
+      "media_type": "application/vnd.apache.parquet",
+      "path": "inference.parquet",
+      "role": "inference",
+      "sha256": "7db224fb6d29af0e33bced7dea9bece2b50e8f5592801e3a08d9fa999c168aac",
+      "size": 3198
+    },
+    {
+      "media_type": "application/vnd.apache.parquet",
+      "path": "steps.parquet",
+      "role": "steps",
+      "sha256": "fc1e5f606fae78092e69d1550ad38542901345abc3e148b253477172cca47a08",
+      "size": 3476
+    }
+  ],
+  "capabilities": {
+    "env": {
+      "build_time_perturbations": true,
+      "deterministic_physics": true,
+      "restageable_initial_condition": true,
+      "snapshot_restore": true,
+      "step_perturbations": false
+    },
+    "measured": false,
+    "policy": {
+      "deterministic_inference": true,
+      "exposes_model_input": false,
+      "stochastic_input_control": true
+    }
+  },
+  "captured_at": "2026-12-20T17:59:16.873871+00:00",
+  "channels": [
+    {
+      "default_tolerance": 1e-12,
+      "description": null,
+      "layer": "robot_object_state",
+      "name": "x",
+      "order": 0,
+      "side": "env",
+      "trajectory_tolerance": 0.001,
+      "units": null
+    },
+    {
+      "default_tolerance": 1e-12,
+      "description": null,
+      "layer": "model_input",
+      "name": "obs_x",
+      "order": 1,
+      "side": "policy",
+      "trajectory_tolerance": null,
+      "units": null
+    }
+  ],
+  "env": {
+    "benchmark": "fake",
+    "env_seed": 5,
+    "image_digest": null,
+    "initial_state_id": null,
+    "reset_mode": null,
+    "suite": null,
+    "task": "reach",
+    "task_version": null,
+    "versions": {}
+  },
+  "episode": {
+    "initial_state_id": null,
+    "max_steps": 20,
+    "seed": 5,
+    "start_step": 0
+  },
+  "extra": {},
+  "faultline_version": "0.1.0",
+  "initial_snapshot": "snapshots/initial",
+  "outcome": {
+    "episode_length": 20,
+    "failure_mode": "timeout",
+    "oracle": "task_outcome",
+    "success": false,
+    "termination_reason": "timeout"
+  },
+  "parent_id": null,
+  "perturbation_point": {
+    "values": {
+      "wind": 1.0
+    }
+  },
+  "perturbation_space": {
+    "axes": [
+      {
+        "choices": null,
+        "high": 1.0,
+        "kind": "continuous",
+        "low": 0.0,
+        "name": "wind",
+        "nominal": 0.0,
+        "units": null
+      }
+    ],
+    "name": "fake",
+    "version": "1"
+  },
+  "policy": {
+    "action_chunk": {
+      "chunk_size": 4,
+      "n_action_steps": 2
+    },
+    "checkpoint": "none",
+    "config": {},
+    "content_hash": null,
+    "name": "fake",
+    "processor_revision": null,
+    "revision": null,
+    "runtime": {},
+    "versions": {}
+  },
+  "recipe": {
+    "asset_hashes": {},
+    "builder": "fake",
+    "builder_version": "1",
+    "image_size": null,
+    "model_hash": null,
+    "params": {
+      "wind": 1.0
+    },
+    "render_backend": null
+  },
+  "schema_version": "0.1.0",
+  "source": {
+    "episode_id": "bad",
+    "eval_id": "eval",
+    "failure_source": "evaluation",
+    "runner": "faultline.rollout",
+    "stack": null
+  }
+}

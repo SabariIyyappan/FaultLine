@@ -100,7 +100,7 @@ class EnvAdapter(Protocol):
 
 
 class RolloutObserver(Protocol):
-    """Lifecycle callbacks a runner invokes; implemented by FaultLine's capture session."""
+    """Lifecycle callbacks a test loop invokes; implemented by FaultLine's capture session."""
 
     def on_episode_start(self, context: EpisodeContext) -> None: ...
 
@@ -111,14 +111,6 @@ class RolloutObserver(Protocol):
     def on_step(self, key: JoinKey, action: Array, output: StepOutput) -> None: ...
 
     def on_episode_end(self, episode_id: str, success: bool, termination_reason: str) -> None: ...
-
-
-class RunnerAdapter(Protocol):
-    """An evaluation runner FaultLine attaches to instead of owning the loop."""
-
-    name: str
-
-    def run(self, episodes: Iterable[EpisodeSpec], observer: RolloutObserver) -> None: ...
 
 
 class FailureOracle(Protocol):

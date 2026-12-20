@@ -22,7 +22,7 @@ from faultline.adapters import (
     RolloutObserver,
     Snapshot,
 )
-from faultline.schema import ConstructionRecipe, JoinKey
+from faultline.schema import ConstructionRecipe, EpisodeInfo, JoinKey
 
 POLICY_NOISE_STREAM = 1
 """Sub-stream index used to derive the policy's noise generator from the episode seed."""
@@ -80,10 +80,16 @@ def rollout(
     observer.on_episode_start(
         EpisodeContext(
             eval_id=eval_id,
-            spec=spec,
+            episode_id=spec.episode_id,
+            episode=EpisodeInfo(
+                seed=spec.seed,
+                max_steps=spec.max_steps,
+                initial_state_id=spec.initial_state_id,
+            ),
             recipe=recipe,
             initial_observation=observation,
             initial_snapshot=snapshot,
+            perturbation_point=spec.perturbation_point,
         )
     )
 

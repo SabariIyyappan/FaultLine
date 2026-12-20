@@ -211,7 +211,10 @@ def _evaluate(
         started = time.monotonic()
         replay = action_replay(stack.env, stack.policy, capsule)
         exact = policy_rerun(stack.env, stack.policy, capsule)
-        noise_seed = _noise_seed(capsule.manifest.episode.seed)
+        episode_seed = capsule.manifest.episode.seed
+        if episode_seed is None:  # impossible for capsules this experiment captured itself
+            raise ValueError(f"capsule {capsule.capsule_id} has no seed for the seed-only arm")
+        noise_seed = _noise_seed(episode_seed)
         seed_only = policy_rerun(
             stack.env,
             stack.policy,

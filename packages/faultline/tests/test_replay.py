@@ -12,7 +12,7 @@ from faultline.replay import UnsupportedReplayError, action_replay, policy_rerun
 from faultline.rollout import rollout
 from faultline.schema import AttemptKind, PerturbationPoint, ReproductionLevel
 from faultline.stats import wilson_interval
-from faultline.store.capsule import LoadedCapsule
+from faultline.store.capsule import CapsuleDraft, LoadedCapsule, write_capsule
 from faultline.store.index import CapsuleStore
 
 from .fakes import FakeEnv, FakePolicy
@@ -94,6 +94,40 @@ def test_seed_only_needs_full_episode(tmp_path: Path) -> None:
     capsule = _failure(tmp_path, ring_chunks=2)
     with pytest.raises(UnsupportedReplayError):
         policy_rerun(FakeEnv(), FakePolicy(), capsule, seed_only=True, captured_noise=False)
+
+
+def _without(capsule: LoadedCapsule, root: Path, **episode: Any) -> LoadedCapsule:
+    """The same evidence as ``capsule``, with some episode facts not recorded."""
+    m = capsule.manifest
+    manifest = m.model_copy(
+        update={"episode": m.episode.model_copy(update=episode), "artifacts": ()}
+    )
+    arrays = {group: capsule.arrays(group) for group in capsule.array_groups()}
+    return write_capsule(
+        root,
+        CapsuleDraft(
+            manifest=manifest, steps=capsule.steps(), inference=capsule.inference(), arrays=arrays
+        ),
+    )
+
+
+def test_missing_seed_only_matters_without_the_snapshot(tmp_path: Path) -> None:
+    capsule = _without(_failure(tmp_path / "a"), tmp_path / "b", seed=None)
+    assert action_replay(FakeEnv(), FakePolicy(), capsule).result.level is (
+        L.EXACT_EXECUTION_REPLAY
+    )
+    assert policy_rerun(FakeEnv(), FakePolicy(), capsule).result.level is L.EXACT_EXECUTION_REPLAY
+    with pytest.raises(UnsupportedReplayError, match="no environment seed was recorded"):
+        policy_rerun(FakeEnv(), FakePolicy(), capsule, seed_only=True, captured_noise=False)
+
+
+def test_missing_step_budget_blocks_reruns_but_not_action_replay(tmp_path: Path) -> None:
+    capsule = _without(_failure(tmp_path / "a"), tmp_path / "b", max_steps=None)
+    assert action_replay(FakeEnv(), FakePolicy(), capsule).result.level is (
+        L.EXACT_EXECUTION_REPLAY
+    )
+    with pytest.raises(UnsupportedReplayError, match="no step budget was recorded"):
+        policy_rerun(FakeEnv(), FakePolicy(), capsule)
 
 
 def test_wilson_interval() -> None:

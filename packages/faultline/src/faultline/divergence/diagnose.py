@@ -22,6 +22,12 @@ from faultline.replay.engine import (
     captured_rerun_control,
     prepare,
 )
+from faultline.replay.evidence import (
+    require_action_replay,
+    require_captured_noise,
+    require_policy_rerun,
+    samples_noise,
+)
 from faultline.rollout import RolloutControl, rollout
 from faultline.schema import (
     Calibration,
@@ -135,6 +141,12 @@ def diagnose(
     max_substitutions: int = 8,
 ) -> Diagnosis:
     """Replay ``capsule`` on the given stack and explain any divergence from the original."""
+    if mode is DiagnoseMode.ACTION_REPLAY:
+        require_action_replay(capsule)
+    else:
+        require_policy_rerun(capsule)
+        if samples_noise(policy):
+            require_captured_noise(capsule)
     prepared = prepare(capsule)
     merged = {**(calibration.tolerances() if calibration else {}), **(tolerances or {})}
     if mode is DiagnoseMode.ACTION_REPLAY:

@@ -32,7 +32,6 @@ from faultline.schema import (
     CapsuleManifest,
     ChannelSpec,
     EnvIdentity,
-    EpisodeInfo,
     InferenceRecord,
     JoinKey,
     Outcome,
@@ -298,7 +297,7 @@ class CaptureSession:
             captured_at=_now(),
             source=SourceRef(
                 eval_id=context.eval_id,
-                episode_id=context.spec.episode_id,
+                episode_id=context.episode_id,
                 failure_source=self.failure_source,
                 runner=self.runner,
                 stack=self.stack_name,
@@ -309,13 +308,8 @@ class CaptureSession:
             capabilities=self.stack.capabilities,
             channels=self.stack.channels,
             perturbation_space=self.stack.perturbation_space,
-            perturbation_point=context.spec.perturbation_point,
-            episode=EpisodeInfo(
-                seed=context.spec.seed,
-                max_steps=context.spec.max_steps,
-                initial_state_id=context.spec.initial_state_id,
-                start_step=start_step,
-            ),
+            perturbation_point=context.perturbation_point,
+            episode=context.episode.model_copy(update={"start_step": start_step}),
             outcome=Outcome(
                 success=success,
                 oracle=failure.oracle if failure else None,

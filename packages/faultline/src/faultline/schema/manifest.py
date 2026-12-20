@@ -49,10 +49,13 @@ class SourceRef(Contract):
 
 
 class EpisodeInfo(Contract):
-    """How the captured episode was run, so it can be re-created."""
+    """How the captured episode was run, so it can be re-created.
 
-    seed: int
-    max_steps: int = Field(ge=1)
+    A test loop FaultLine does not own may not know every value; ``None`` means "not recorded".
+    """
+
+    seed: int | None = Field(default=None, description="Environment seed, if recorded.")
+    max_steps: int | None = Field(default=None, ge=1, description="Step budget, if recorded.")
     initial_state_id: str | None = None
     start_step: int = Field(
         default=0, ge=0, description="First captured step; non-zero when a ring buffer trimmed it."

@@ -8,7 +8,6 @@ from faultline.adapters.protocols import (
     PolicyAdapter,
     RepairBackend,
     RolloutObserver,
-    RunnerAdapter,
     Tracker,
 )
 from faultline.adapters.types import (
@@ -36,7 +35,6 @@ __all__ = [
     "PolicyAdapter",
     "RepairBackend",
     "RolloutObserver",
-    "RunnerAdapter",
     "Snapshot",
     "StepOutput",
     "Tracker",

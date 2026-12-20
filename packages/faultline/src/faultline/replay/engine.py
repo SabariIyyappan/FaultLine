@@ -10,9 +10,16 @@ import numpy as np
 from numpy.typing import NDArray
 
 from faultline.adapters import EnvAdapter, EpisodeSpec, PolicyAdapter
-from faultline.capabilities import cap_level, supports_action_replay, supports_policy_rerun
+from faultline.capabilities import cap_level
 from faultline.capture.session import INITIAL, SNAPSHOTS
 from faultline.replay.compare import Comparison, classify, compare_traces
+from faultline.replay.evidence import (
+    UnsupportedReplayError,
+    require_action_replay,
+    require_captured_noise,
+    require_policy_rerun,
+    samples_noise,
+)
 from faultline.rollout import RolloutControl, rollout
 from faultline.schema import (
     AttemptKind,
@@ -24,10 +31,6 @@ from faultline.schema import (
 from faultline.stats import Interval, wilson_interval
 from faultline.store.capsule import LoadedCapsule
 from faultline.trace import Trace, TraceRecorder
-
-
-class UnsupportedReplayError(RuntimeError):
-    """The capsule's or stack's capabilities do not allow the requested operation."""
 
 
 @dataclass(frozen=True)
@@ -48,7 +51,8 @@ class PreparedCapsule:
         m = self.manifest
         return EpisodeSpec(
             episode_id=f"{m.source.episode_id}/{suffix}",
-            seed=m.episode.seed,
+            # Only reached without a seed when a snapshot replaces the reset state.
+            seed=m.episode.seed if m.episode.seed is not None else 0,
             initial_state_id=m.episode.initial_state_id,
             perturbation_point=m.perturbation_point,
             max_steps=max_steps if max_steps is not None else self.remaining_steps,
@@ -57,7 +61,10 @@ class PreparedCapsule:
     @property
     def remaining_steps(self) -> int:
         """Step budget left from the capsule's starting point."""
-        return self.manifest.episode.max_steps - self.manifest.episode.start_step
+        episode = self.manifest.episode
+        if episode.max_steps is None:
+            raise UnsupportedReplayError("the capsule does not record its step budget (max_steps)")
+        return episode.max_steps - episode.start_step
 
     def noise(self, index: int) -> NDArray[Any] | None:
         """Stochastic input of the ``index``-th captured inference.
@@ -136,12 +143,13 @@ def action_replay(
     Tests whether the environment and its state were captured faithfully, independently of the
     policy.
     """
+    require_action_replay(capsule)
+    if not env.capabilities().snapshot_restore:
+        raise UnsupportedReplayError(
+            "action replay needs an environment adapter that can restore snapshots"
+        )
     prepared = prepare(capsule)
     caps = capsule.manifest.capabilities
-    if not (supports_action_replay(caps) and env.capabilities().snapshot_restore):
-        raise UnsupportedReplayError("action replay requires snapshot/restore support")
-    if prepared.snapshot is None:
-        raise UnsupportedReplayError("capsule has no initial snapshot")
 
     recorder = TraceRecorder()
     rollout(
@@ -214,12 +222,11 @@ def policy_rerun(
         raise ValueError("attempts must be at least 1")
     if seed_only and captured_noise:
         raise ValueError("seed-only reruns cannot use captured noise")
+    require_policy_rerun(capsule, seed_only=seed_only)
+    if captured_noise and samples_noise(policy):
+        require_captured_noise(capsule)
     prepared = prepare(capsule)
     caps = capsule.manifest.capabilities
-    if not seed_only and not supports_policy_rerun(caps):
-        raise UnsupportedReplayError("policy rerun requires restore or re-staging support")
-    if seed_only and capsule.manifest.episode.start_step != 0:
-        raise UnsupportedReplayError("seed-only reruns need a capsule captured from step 0")
 
     reproduced: list[bool] = []
     comparisons: list[Comparison] = []
