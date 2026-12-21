@@ -157,3 +157,8 @@ McNemar test; the planted-bug table; what did not work.
   LeRobot's async client does. Failures for this condition are captured separately, with async
   inference on. A and B draw fresh delays, and so does D, which did not record them. E repeats the
   recorded ones.
+- **2026-12-21, during condition 2a, before any of its results (arms A and B dropped from 2a).** On
+  this Mac's CPU, a PushT inference takes about 27 s, so condition 2a with all arms would take about
+  30 hours. Arms A and B rerun with fresh noise from a generator that does not depend on the device, so
+  moving the policy to the CPU tests nothing new for them; their condition 1 rates stand. Condition
+  2a runs D and E only (`--attempts 0`). The first 2a run was stopped before it finished any failure.

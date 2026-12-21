@@ -607,7 +607,9 @@ def experiment_drift(
     stack: StackOption,
     condition: Annotated[str, typer.Option(help="Label of the setup this run is on.")],
     store: StoreOption = DEFAULT_STORE,
-    attempts: Annotated[int, typer.Option(min=1, help="Fresh-noise reruns in arms A and B.")] = 3,
+    attempts: Annotated[
+        int, typer.Option(min=0, help="Fresh-noise reruns in arms A and B; 0 skips both arms.")
+    ] = 3,
     async_delays: Annotated[
         str | None, typer.Option(help="Use the async capture with delays LOW-HIGH, in steps.")
     ] = None,
