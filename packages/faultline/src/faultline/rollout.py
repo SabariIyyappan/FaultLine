@@ -17,7 +17,6 @@ from faultline.adapters import (
     EnvAdapter,
     EpisodeContext,
     EpisodeSpec,
-    NativeRandomness,
     Observation,
     PolicyAdapter,
     RolloutObserver,
@@ -79,9 +78,11 @@ def rollout(
     policy.reset()
     native = control.native_noise_seed is not None
     if native:
-        if not isinstance(policy, NativeRandomness):
+        # getattr rather than isinstance, so wrappers that delegate attributes also qualify.
+        seed_native = getattr(policy, "seed_native", None)
+        if not callable(seed_native):
             raise TypeError("the policy adapter cannot seed its own generator (seed_native)")
-        policy.seed_native(int(control.native_noise_seed or 0))
+        seed_native(int(control.native_noise_seed or 0))
     observation = env.reset(spec.seed, spec.initial_state_id)
     if control.initial_snapshot is not None:
         observation = env.restore(control.initial_snapshot)

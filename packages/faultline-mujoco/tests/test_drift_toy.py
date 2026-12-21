@@ -10,6 +10,7 @@ from faultline.experiments.drift import (
     capture_failures,
     captured_ids,
     plain_diff,
+    run_bugs,
     run_condition,
 )
 from faultline.experiments.journal import JournalMismatchError
@@ -118,3 +119,23 @@ def test_plain_diff_names_the_first_logged_difference() -> None:
     diff = plain_diff(first, other)
     assert diff.group is Group.POLICY
     assert diff.step == 0
+
+
+def test_planted_bugs_are_named_by_layer(tmp_path: Path, captured: list[str]) -> None:
+    with CapsuleStore(tmp_path) as store:
+        report = run_bugs(
+            lambda: _stack(ToyVisionPolicy(noise_scale=1.0)),
+            store,
+            captured,
+            stack_name="mujoco-toy",
+            names=["image_flip", "sensor_lag", "noise_seed_ignored", "chunk_late", "bfloat16"],
+            per_bug=2,
+        )
+    by_name = {r.bug: r for r in report.bugs}
+    assert not by_name["bfloat16"].applicable
+    assert report.applicable == 4
+    for name in ("image_flip", "noise_seed_ignored", "chunk_late", "sensor_lag"):
+        assert by_name[name].e_named, by_name[name]
+    assert by_name["sensor_lag"].d_named
+    assert not by_name["image_flip"].d_named
+    assert by_name["image_flip"].trials[0].e_layer == "model_input"

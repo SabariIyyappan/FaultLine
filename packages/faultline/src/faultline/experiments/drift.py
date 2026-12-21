@@ -186,6 +186,7 @@ class PlainDiff:
     step: int | None
     group: Group | None
     what: str
+    layer: ChannelLayer | None = None
 
 
 def plain_diff(original: Trace, rerun: Trace) -> PlainDiff:
@@ -214,11 +215,18 @@ def plain_diff(original: Trace, rerun: Trace) -> PlainDiff:
                 return PlainDiff(at - base, Group.ENVIRONMENT, "rerun ended earlier")
             for name in sorted({*mine, *theirs}):
                 if _differs(mine.get(name), theirs.get(name)):
-                    return PlainDiff(at - base, Group.ENVIRONMENT, f"observation {name!r}")
+                    return PlainDiff(
+                        at - base,
+                        Group.ENVIRONMENT,
+                        f"observation {name!r}",
+                        ChannelLayer.OBSERVATION,
+                    )
         if index >= len(rerun.steps):
             return PlainDiff(at - base, Group.ENVIRONMENT, "rerun ended earlier")
         if _differs(step.executed_action, rerun.steps[index].executed_action):
-            return PlainDiff(at - base, Group.POLICY, "executed action")
+            return PlainDiff(
+                at - base, Group.POLICY, "executed action", ChannelLayer.EXECUTED_ACTION
+            )
     if len(rerun.steps) > len(original.steps):
         return PlainDiff(len(original.steps), Group.ENVIRONMENT, "rerun ran longer")
     return PlainDiff(None, None, "no difference")
@@ -446,7 +454,7 @@ def run_condition(
         "stack": stack.name,
         "condition": condition,
         "attempts": attempts,
-        "capsules": list(capsule_ids),
+        "capsules": [str(ref) for ref in capsule_ids],
     }
     journal = Journal(
         Path(store.root / "experiments" / f"drift-{stack.name}-{condition}.jsonl"),
@@ -492,4 +500,163 @@ def run_condition(
         e_only_recovered=sum(r.e_recovered and not r.d_recovered for r in results),
         d_only_recovered=sum(r.d_recovered and not r.e_recovered for r in results),
         capsules=results,
+    )
+
+
+# --- planted bugs ------------------------------------------------------------------------------
+
+
+class BugTrial(BaseModel):
+    capsule_id: str
+    e_layer: str | None
+    e_step: int | None
+    e_confirmed_layer: str | None
+    e_correct: bool
+    d_layer: str | None
+    d_step: int | None
+    d_what: str
+    d_correct: bool
+
+
+class BugResult(BaseModel):
+    bug: str
+    description: str
+    expected_layers: list[str]
+    applicable: bool
+    reason: str = ""
+    trials: list[BugTrial] = []
+    e_named: bool = False
+    d_named: bool = False
+
+
+def evaluate_bug(
+    load: Callable[[], Stack], capsules: Sequence[LoadedCapsule], name: str
+) -> BugResult:
+    """Plant bug ``name`` in a fresh stack and see who names its layer, per protocol.
+
+    FaultLine's answer is the first diverging layer in its diagnosis; the careful team's is the
+    first logged quantity that differs. A bug is named when at least 2 of 3 failures get it right
+    (more generally, a strict majority).
+    """
+    from faultline.experiments.bugs import BY_NAME, BugNotApplicableError, plant
+
+    bug = BY_NAME[name]
+    expected = sorted(layer.value for layer in bug.layers)
+    stack = load()
+    try:
+        try:
+            bugged = plant(stack, name)
+        except BugNotApplicableError as error:
+            return BugResult(
+                bug=name,
+                description=bug.description,
+                expected_layers=expected,
+                applicable=False,
+                reason=str(error),
+            )
+        trials: list[BugTrial] = []
+        for capsule in capsules:
+            seed = capsule.manifest.episode.seed
+            prepared = prepare(capsule)
+            report = diagnose(
+                bugged.env, bugged.policy, capsule, mode=DiagnoseMode.POLICY_RERUN
+            ).report
+            careful = _run(
+                bugged,
+                prepared.spec("bug-d"),
+                RolloutControl(native_noise_seed=seed),
+                capsule.manifest.source.eval_id,
+            )
+            diff = plain_diff(prepared.trace, careful)
+            first = report.first.layer if report.first else None
+            confirmed = report.confirmed.layer if report.confirmed else None
+            trials.append(
+                BugTrial(
+                    capsule_id=capsule.capsule_id,
+                    e_layer=first.value if first else None,
+                    e_step=report.first.step if report.first else None,
+                    e_confirmed_layer=confirmed.value if confirmed else None,
+                    e_correct=first in bug.layers,
+                    d_layer=diff.layer.value if diff.layer else None,
+                    d_step=diff.step,
+                    d_what=diff.what,
+                    d_correct=diff.layer in bug.layers,
+                )
+            )
+    finally:
+        stack.close()
+    majority = len(trials) // 2 + 1
+    return BugResult(
+        bug=name,
+        description=bug.description,
+        expected_layers=expected,
+        applicable=True,
+        trials=trials,
+        e_named=sum(t.e_correct for t in trials) >= majority,
+        d_named=sum(t.d_correct for t in trials) >= majority,
+    )
+
+
+class BugReport(BaseModel):
+    faultline_version: str
+    stack: str
+    capsules: list[str]
+    bugs: list[BugResult]
+    applicable: int
+    e_named: int
+    d_named: int
+
+
+def run_bugs(
+    load: Callable[[], Stack],
+    store: CapsuleStore,
+    capsule_ids: Sequence[str],
+    *,
+    stack_name: str,
+    names: Sequence[str] | None = None,
+    per_bug: int = 3,
+    resume: bool = False,
+    progress: Progress = _silent,
+) -> BugReport:
+    from pathlib import Path
+
+    from faultline.experiments.bugs import BUGS
+
+    chosen = list(names) if names else [bug.name for bug in BUGS]
+    selected = list(capsule_ids[:per_bug])
+    listed: list[JsonValue] = list(selected)
+    header: dict[str, JsonValue] = {
+        "faultline_version": __version__,
+        "stack": stack_name,
+        "capsules": listed,
+    }
+    journal = Journal(
+        Path(store.root / "experiments" / f"drift-{stack_name}-bugs.jsonl"), header, resume=resume
+    )
+    capsules = [store.get(ref) for ref in selected]
+    results: list[BugResult] = []
+    for name in chosen:
+        key = f"bug/{name}"
+        if key in journal:
+            results.append(BugResult.model_validate(journal[key]))
+            continue
+        started = time.monotonic()
+        result = evaluate_bug(load, capsules, name)
+        results.append(result)
+        journal.record(key, result.model_dump(mode="json"))
+        verdict = (
+            f"FaultLine {'yes' if result.e_named else 'no'}, diff {'yes' if result.d_named else 'no'}"
+            if result.applicable
+            else f"not applicable: {result.reason}"
+        )
+        progress(f"[bugs] {name}: {verdict} ({time.monotonic() - started:.0f}s)")
+    applicable = [r for r in results if r.applicable]
+    return BugReport(
+        faultline_version=__version__,
+        stack=stack_name,
+        capsules=selected,
+        bugs=results,
+        applicable=len(applicable),
+        e_named=sum(r.e_named for r in applicable),
+        d_named=sum(r.d_named for r in applicable),
     )

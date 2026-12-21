@@ -136,3 +136,15 @@ McNemar test; the planted-bug table; what did not work.
   seeding, using the episode seed, and the capsule records the noise actually drawn. For PushT's
   DDPM sampler that is the starting noise and the noise of each of its 100 steps. The same seed
   gives different noise on CPU and `mps`, which was checked before this entry.
+- **2026-12-21, before any planted bug ran (how answers are read).** FaultLine's answer for a
+  planted bug is the first diverging layer in its diagnosis (`first` in the report); the careful
+  team's is the first logged quantity that differs: an observation names the observation layer, an
+  executed action names the executed-action layer. For the soft-reset and controller-gain bugs,
+  either state layer (scene state, or robot and object state) counts. Bug 6 is stated as "the
+  policy's generator is not seeded as requested", the form in which teams meet it; a policy that
+  only ignores supplied noise would look correct to a team that never supplies noise. Bugs 1 to 4
+  and 6, 8, 9 are generic wrappers (`faultline/experiments/bugs.py`); 5, 7 and 10 come from each
+  adapter. Also found while building the bench: FaultLine compared the recorded noise only when
+  an adapter declared it as a channel. It now always compares it. This change is reported with
+  the results.
+

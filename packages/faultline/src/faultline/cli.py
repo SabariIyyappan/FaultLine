@@ -634,6 +634,47 @@ def experiment_drift(
         typer.echo(f"changed: {field}: {'; '.join(values)}")
 
 
+@experiment_app.command("drift-bugs")
+def experiment_drift_bugs(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    bug: Annotated[
+        list[str] | None, typer.Option("--bug", help="Only this bug; repeatable.")
+    ] = None,
+    per_bug: Annotated[int, typer.Option(min=1, help="Failures per bug.")] = 3,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Plant each known bug and check who names its layer: FaultLine or a plain diff."""
+    from faultline.experiments.drift import captured_ids, run_bugs
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.store.index import CapsuleStore
+
+    probe = _load_stack(stack)
+    probe.close()
+    try:
+        with CapsuleStore(store) as capsule_store:
+            report = run_bugs(
+                lambda: _load_stack(stack),
+                capsule_store,
+                captured_ids(capsule_store, probe),
+                stack_name=stack,
+                names=bug,
+                per_bug=per_bug,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    if out:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(
+        f"named by FaultLine {report.e_named}/{report.applicable}, "
+        f"by a plain diff {report.d_named}/{report.applicable}"
+    )
+
+
 @experiment_app.command("reproduction")
 def experiment_reproduction(
     stack: StackOption,
