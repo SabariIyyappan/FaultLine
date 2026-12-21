@@ -17,6 +17,7 @@ from faultline.adapters import (
     EnvAdapter,
     EpisodeContext,
     EpisodeSpec,
+    NativeRandomness,
     Observation,
     PolicyAdapter,
     RolloutObserver,
@@ -49,6 +50,9 @@ class RolloutControl:
     policy_noise_seed: int | None = None
     """Seed for fresh policy noise; defaults to the episode seed. Lets a rerun keep the
     environment seed while drawing different policy noise."""
+    native_noise_seed: int | None = None
+    """Seed the policy's own generator instead (:class:`NativeRandomness`), and let it draw noise
+    itself wherever ``stochastic_input`` supplies none."""
 
 
 @dataclass(frozen=True)
@@ -73,6 +77,11 @@ def rollout(
     recipe = control.recipe or env.recipe(spec.perturbation_point)
     env.build(recipe)
     policy.reset()
+    native = control.native_noise_seed is not None
+    if native:
+        if not isinstance(policy, NativeRandomness):
+            raise TypeError("the policy adapter cannot seed its own generator (seed_native)")
+        policy.seed_native(int(control.native_noise_seed or 0))
     observation = env.reset(spec.seed, spec.initial_state_id)
     if control.initial_snapshot is not None:
         observation = env.restore(control.initial_snapshot)
@@ -105,7 +114,10 @@ def rollout(
         actions: Array | None = None
         if control.use_policy:
             supplied = control.stochastic_input(chunk_index) if control.stochastic_input else None
-            noise = supplied if supplied is not None else policy.sample_stochastic_input(noise_rng)
+            if supplied is not None or native:
+                noise = supplied
+            else:
+                noise = policy.sample_stochastic_input(noise_rng)
             output = policy.infer(policy_obs, noise)
             key = JoinKey(
                 eval_id=eval_id,

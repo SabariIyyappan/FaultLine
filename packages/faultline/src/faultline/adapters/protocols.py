@@ -61,6 +61,18 @@ class PolicyAdapter(Protocol):
 
 
 @runtime_checkable
+class NativeRandomness(Protocol):
+    """Optional: draw noise the way the policy's own library does, without FaultLine's generator.
+
+    Used to measure what a team gets from saving only a seed. After ``seed_native(seed)``,
+    ``infer(observation, None)`` draws its noise from the library's own generator, on the device
+    the model runs on, and reports what it drew in :attr:`InferenceOutput.stochastic_input`.
+    """
+
+    def seed_native(self, seed: int) -> None: ...
+
+
+@runtime_checkable
 class EnvAdapter(Protocol):
     """A simulator or robot environment."""
 
