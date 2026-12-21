@@ -130,4 +130,9 @@ McNemar test; the planted-bug table; what did not work.
 
 ## Changes after registration
 
-None yet.
+- **2026-12-21, before any run or capture (clarification).** "Noise seed" in arms C and D means
+  seeding the policy library's own generator on the model's device, as a team does without
+  FaultLine (`seed_native` in the adapters). Failures are therefore captured with that native
+  seeding, using the episode seed, and the capsule records the noise actually drawn. For PushT's
+  DDPM sampler that is the starting noise and the noise of each of its 100 steps. The same seed
+  gives different noise on CPU and `mps`, which was checked before this entry.
