@@ -1,0 +1,133 @@
+# Drift bench: protocol
+
+**Status:** fixed before any run. Committed 2026-12-21. Any later change to this file is listed under
+"Changes after registration" with its reason, and the result reports both versions.
+
+## Question
+
+FaultLine reproduced every captured failure on three stacks, but only against rerunning a saved seed,
+and only on deterministic simulators where nothing changed. Does FaultLine do better than a **careful
+team** when something **has** changed between the failure and the rerun? That is when teams usually
+lose failures.
+
+The answer decides what FaultLine becomes (ADR 0010).
+
+## Stacks and failures
+
+- **PushT** with Diffusion Policy (`pusht`), on the Mac.
+- **LIBERO** with SmolVLA (`libero-smolvla`, `libero_10` task 4), on the Mac. The CUDA condition runs on
+  Colab.
+- 12 failures per stack. These are the first 12 failures of a clean campaign started with seed 0,
+  captured on the reference setup: Mac, `mps`, the pinned versions in each package. Every captured
+  failure is used, including dull ones.
+
+## Conditions
+
+| # | Change between capture and rerun | Where |
+| --- | --- | --- |
+| 1 | None (control) | Mac |
+| 2a | Policy on the CPU instead of `mps` | Mac |
+| 2b | Policy on CUDA | Colab, T4 |
+| 3 | One pinned dependency moves one minor version. PushT: torch. LIBERO: MuJoCo. The exact versions are recorded with the result | Mac |
+| 4 | Async inference: the next chunk arrives after a measured, varying delay, as with a model server | Mac |
+| 5 | GPU physics: ManiSkill3 on PhysX GPU. Time-boxed to one week of work; if it is not connected by then, reported as not done | Colab |
+
+## Arms: what a team kept
+
+| Arm | Kept | Can do |
+| --- | --- | --- |
+| A | Seed | Rerun with fresh noise |
+| B | A + initial-state id | Rerun with fresh noise |
+| C | B + policy noise seed | Rerun with the same noise seed |
+| D: careful team | C + every observation and executed action, versions | C's rerun; replay the actions from the seed; a per-step diff of its logs |
+| E: FaultLine | Capsule | Action replay; rerun with captured noise (and arrival schedule in condition 4); `faultline diagnose` |
+
+Every closed-loop rerun starts at step 0 for every arm. Starting from a later snapshot would make
+timeouts reproduce trivially.
+
+Arm D's per-step diff is a short script published with the results. It names the first step where a
+logged observation or executed action differs. If the observation differs first, it says
+"environment"; if the action differs while observations match, "policy".
+
+## Measures
+
+For each failure, condition and arm:
+
+1. **Closed-loop reproduction:** a rerun with the policy acting has the same outcome and failure
+   mode. This is the primary measure, because testing a fix needs the policy acting. A and B get
+   3 attempts and the rate is reported; C, D and E are deterministic and run once.
+2. **Open-loop reproduction:** replaying the recorded actions gives the same outcome. Reported for D
+   and E, not used in the pass rule. On CPU simulators it is expected to work for both.
+3. **Explanation:** when a closed-loop rerun does not reproduce, does the arm name where the runs split?
+   - Layers are grouped into **environment** (scene, robot and object state, rendered observation),
+     **policy** (model input, noise, predicted chunk), and **execution** (executed action, next
+     state).
+   - FaultLine's explanation counts only if it is **confirmed by substitution**: putting the original
+     value back brings the failure back. The confirmed layer's group is the reference answer.
+   - D is credited when its diff names the same group. Failures with no confirmed layer are left out of
+     explanation scoring for both arms.
+
+A failure is **recovered** by an arm if it is reproduced closed-loop or explained.
+
+Conditions 1 to 3 also run arms A to C. Conditions 4 and 5 run only D and E.
+
+## Planted bugs
+
+To test diagnosis where the answer is known, each bug is applied between capture and rerun to
+3 failures per stack, on the reference setup. The list and the layer each one changes are fixed here:
+
+| # | Bug | Layer |
+| --- | --- | --- |
+| 1 | Normalization statistics for the state input slightly wrong | Model input |
+| 2 | Camera image flipped during preprocessing | Model input |
+| 3 | Camera rendered at a different resolution, then resized back | Observation |
+| 4 | Observation one step stale (sensor lag) | Observation |
+| 5 | Soft reset instead of hard reset | Scene state at step 0 |
+| 6 | Policy ignores the supplied noise and draws its own | Policy noise |
+| 7 | Inference in bfloat16 instead of float32 | Predicted chunk |
+| 8 | Action unnormalized with the wrong statistics | Predicted chunk |
+| 9 | Chunk executed one step late | Executed action |
+| 10 | Controller gain changed by 10% | Next state |
+
+Bugs that cannot apply to a stack (for example, PushT has no hard reset) are marked as such and leave
+that stack's denominator smaller. A bug counts as named correctly when the arm names its exact layer
+in at least 2 of its 3 failures. D's diff can only name layers it logged.
+
+## Pass rules
+
+- **Criterion 1:** pooled over conditions 2a, 2b, 3 and 5 (those that ran), E recovers at least
+  **20 percentage points** more failures than D.
+- **Criterion 2:** FaultLine names the layer correctly for at least **8 of 10** planted bugs, and D's
+  diff for at most 5.
+
+| Result | Decision |
+| --- | --- |
+| Both hold | **Pass.** Continue the roadmap (plan section 17, stages 5 to 8) |
+| Only one holds | **Shrink.** Keep the part that worked as a small library and offer it upstream |
+| Neither holds | **Stop** the reproduction pitch |
+
+Condition 1 is the control. Condition 4 is reported separately and is **not** in criterion 1: D does
+not record when chunks arrived, so a gap there would show only that FaultLine records one more
+field. It does test that FaultLine's async support works.
+
+## What this can and cannot show
+
+- Criterion 2 favors FaultLine by design, because it logs more layers than D. It tests whether
+  FaultLine's diagnosis works on real stacks; until now it has never had a real divergence to
+  diagnose. Criterion 1 is the real test.
+- D is one reasonable careful team. A team that also logs model inputs, noise tensors and chunk
+  timing would close part of the gap. Saying so is part of the result.
+- Two stacks, one task each, 12 failures each. Intervals will be wide; they are reported with every
+  rate.
+- Mac and Colab runs come from different hardware by design. Within a condition, every arm uses the
+  same failures, hardware and versions.
+
+## Reporting
+
+`docs/results/drift-bench.md` with raw JSON beside it, published whatever the result, with:
+per-condition and per-arm rates with 95% Wilson intervals; paired E vs D comparisons with an exact
+McNemar test; the planted-bug table; what did not work.
+
+## Changes after registration
+
+None yet.
