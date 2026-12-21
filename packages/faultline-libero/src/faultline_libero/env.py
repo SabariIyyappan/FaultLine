@@ -209,8 +209,20 @@ class LiberoEnv:
                 camera_heights=self.image_size,
                 camera_widths=self.image_size,
                 control_freq=self.control_freq,
-                hard_reset=True,
+                hard_reset=not getattr(self, "_soft_reset", False),
             )
+
+    # ------------------------------------------------------------------ drift bench
+    def plant_bug(self, name: str) -> bool:
+        """Planted bugs for `faultline experiment drift-bugs`."""
+        if name == "soft_reset":
+            self._soft_reset = True
+            self.close()  # rebuilt on the next build(), without hard resets
+            return True
+        if name == "controller_gain":
+            self._gain = 1.1
+            return True
+        return False
 
     def _require_env(self) -> Any:
         if self._env is None or self._recipe is None:
@@ -240,6 +252,9 @@ class LiberoEnv:
             raw, _, _, _ = env.step(np.asarray(NOOP_ACTION))
         for robot in env.robots:
             robot.controller.use_delta = True
+            gain = getattr(self, "_gain", 1.0)
+            if gain != 1.0:  # planted bug: a hard reset rebuilt the controller, so apply again
+                robot.controller.kp = np.asarray(robot.controller.kp) * gain
         self._seed, self._initial_state_id = seed, initial_state_id
         return self._observation(raw)
 

@@ -197,6 +197,13 @@ class LeRobotPolicy:
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array:
         return standard_normal_noise(rng, int(self.config.chunk_size), self.noise_dim)
 
+    def plant_bug(self, name: str) -> bool:
+        """Planted bugs for `faultline experiment drift-bugs`."""
+        if name != "bfloat16":
+            return False
+        self.policy.to(self._torch.bfloat16)
+        return True
+
     def seed_native(self, seed: int) -> None:
         """Draw noise as LeRobot does without FaultLine: a torch generator on the model's device.
 
@@ -223,10 +230,12 @@ class LeRobotPolicy:
         batch = self.preprocessor(batch)
         state_key = self.observation_keys.get("state")
         model_input = batch.get(state_key) if state_key else None
+        dtype = next(self.policy.parameters()).dtype
         with torch.inference_mode():
             chunk = self.policy.predict_action_chunk(
-                batch, noise=torch.from_numpy(noise)[None].to(self.device)
+                batch, noise=torch.from_numpy(noise)[None].to(self.device, dtype=dtype)
             )
+            chunk = chunk.float()
         actions = self.postprocessor(chunk)
         if self.env_postprocessor is not None:
             actions = self.env_postprocessor({"action": actions})["action"]
