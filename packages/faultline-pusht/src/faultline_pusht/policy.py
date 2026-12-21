@@ -92,8 +92,7 @@ class PushtPolicy:
             return False
         import torch
 
-        policy, _, _ = self._model
-        policy.to(torch.bfloat16)
+        self._autocast = torch.bfloat16
         return True
 
     def seed_native(self, seed: int) -> None:
@@ -143,15 +142,19 @@ class PushtPolicy:
             }
         )
         image, state = batch["observation.image"], batch["observation.state"]
-        dtype = next(policy.parameters()).dtype
 
         model = policy.diffusion
-        with torch.no_grad():
+        precision = getattr(self, "_autocast", None)  # planted bug: lower precision
+        autocast = torch.autocast(
+            device_type=str(self._device).split(":")[0],
+            dtype=precision or torch.float32,
+            enabled=precision is not None,
+        )
+        with torch.no_grad(), autocast:
             condition = model._prepare_global_conditioning(
                 {
-                    "observation.state": state[None].to(dtype),  # (batch, steps, 2)
-                    # (batch, steps, cameras, C, H, W)
-                    "observation.images": image[None, :, None].to(dtype),
+                    "observation.state": state[None],  # (batch, steps, 2)
+                    "observation.images": image[None, :, None],  # (batch, steps, cameras, C, H, W)
                 }
             )
             supplied = None if stochastic_input is None else np.asarray(stochastic_input)
@@ -196,7 +199,6 @@ def _sample_with_draws(
     if scheduler.config.variance_type != "fixed_small":
         raise ValueError("recorded draws are only supported for DDPM with fixed_small variance")
     device = next(model.parameters()).device
-    dtype = next(model.parameters()).dtype
     shape = (1, model.config.horizon, 2)
     scheduler.set_timesteps(model.num_inference_steps)
     timesteps = list(scheduler.timesteps)
@@ -211,9 +213,8 @@ def _sample_with_draws(
         return torch.randn(shape, generator=generator, device=device, dtype=torch.float32)
 
     draws = [draw(0)]
-    sample = draws[0].to(dtype)
+    sample = draws[0]
     for index, t in enumerate(timesteps):
-        sample = sample.to(dtype)
         output = model.unet(
             sample, torch.full((1,), t, dtype=torch.long, device=device), global_cond=condition
         )
@@ -224,7 +225,7 @@ def _sample_with_draws(
             ours = draw(index + 1)
             draws.append(ours)
             std = scheduler._get_variance(t) ** 0.5
-            sample = stepped + std * (ours - known_draw.to(device)).to(dtype)
+            sample = stepped.float() + std * (ours - known_draw.to(device))
         else:
             sample = stepped
     recorded = torch.cat(draws).cpu().numpy().astype(np.float32)

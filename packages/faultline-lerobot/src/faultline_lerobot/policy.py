@@ -201,7 +201,7 @@ class LeRobotPolicy:
         """Planted bugs for `faultline experiment drift-bugs`."""
         if name != "bfloat16":
             return False
-        self.policy.to(self._torch.bfloat16)
+        self._autocast = self._torch.bfloat16
         return True
 
     def seed_native(self, seed: int) -> None:
@@ -230,12 +230,17 @@ class LeRobotPolicy:
         batch = self.preprocessor(batch)
         state_key = self.observation_keys.get("state")
         model_input = batch.get(state_key) if state_key else None
-        dtype = next(self.policy.parameters()).dtype
-        with torch.inference_mode():
+        precision = getattr(self, "_autocast", None)  # planted bug: lower precision
+        autocast = torch.autocast(
+            device_type=self.device.split(":")[0],
+            dtype=precision or torch.float32,
+            enabled=precision is not None,
+        )
+        with torch.inference_mode(), autocast:
             chunk = self.policy.predict_action_chunk(
-                batch, noise=torch.from_numpy(noise)[None].to(self.device, dtype=dtype)
+                batch, noise=torch.from_numpy(noise)[None].to(self.device)
             )
-            chunk = chunk.float()
+        chunk = chunk.float()
         actions = self.postprocessor(chunk)
         if self.env_postprocessor is not None:
             actions = self.env_postprocessor({"action": actions})["action"]
