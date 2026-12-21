@@ -79,11 +79,23 @@ class PushtPolicy:
         ]
 
     def reset(self) -> None:
-        """Nothing to clear: `infer` bypasses LeRobot's observation and action queues."""
+        """`infer` bypasses LeRobot's observation and action queues; only native noise is reset."""
+        self._native: Any = None
 
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array | None:
         """A seed, because DDPM draws new noise at every one of its 100 denoising steps."""
         return rng.integers(0, 2**31, size=1)
+
+    def seed_native(self, seed: int) -> None:
+        """Draw noise as a team would without FaultLine: a torch generator on the model's device.
+
+        `infer` then reports every draw (the starting noise and one per denoising step), so a
+        capsule can replay them on any device. The same seed gives other noise on another device.
+        """
+        import torch
+
+        self._model  # noqa: B018 - load first, so the device is settled
+        self._native = torch.Generator(device=self._device).manual_seed(seed)
 
     @cached_property
     def _model(self) -> tuple[Any, Any, Any]:
@@ -106,7 +118,8 @@ class PushtPolicy:
     def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
         import torch
 
-        if stochastic_input is None:
+        native = getattr(self, "_native", None)
+        if stochastic_input is None and native is None:
             raise ValueError("this policy needs a sampler seed")
         policy, preprocess, postprocess = self._model
 
@@ -121,11 +134,7 @@ class PushtPolicy:
         )
         image, state = batch["observation.image"], batch["observation.state"]
 
-        # LeRobot's `predict_action_chunk` accepts the first noise but not a generator for the noise
-        # DDPM adds later, so call the sampler below it. A private CPU generator drives all draws.
         model = policy.diffusion
-        generator = torch.Generator(device="cpu").manual_seed(int(stochastic_input[0]))
-        noise = torch.randn(1, policy.config.horizon, 2, generator=generator)
         with torch.no_grad():
             condition = model._prepare_global_conditioning(
                 {
@@ -133,9 +142,19 @@ class PushtPolicy:
                     "observation.images": image[None, :, None],  # (batch, steps, cameras, C, H, W)
                 }
             )
-            actions = model.conditional_sample(
-                1, global_cond=condition, generator=generator, noise=noise
-            )
+            supplied = None if stochastic_input is None else np.asarray(stochastic_input)
+            if supplied is not None and supplied.size == 1:
+                # LeRobot's `predict_action_chunk` accepts the first noise but not a generator for
+                # the noise DDPM adds later, so call the sampler below it. A private CPU generator
+                # drives all draws.
+                generator = torch.Generator(device="cpu").manual_seed(int(supplied.ravel()[0]))
+                noise = torch.randn(1, policy.config.horizon, 2, generator=generator)
+                actions = model.conditional_sample(
+                    1, global_cond=condition, generator=generator, noise=noise
+                )
+            else:
+                actions, draws = _sample_with_draws(model, condition, supplied, native)
+                stochastic_input = draws
         first = N_OBS_STEPS - 1  # the horizon starts at the oldest observation
         chunk = postprocess(actions[0, first : first + CHUNK_SIZE]).cpu().numpy().astype(np.float64)
         return InferenceOutput(
@@ -146,3 +165,52 @@ class PushtPolicy:
                 "predicted_chunk": chunk,
             },
         )
+
+
+def _sample_with_draws(
+    model: Any, condition: Any, supplied: np.ndarray | None, generator: Any
+) -> tuple[Any, np.ndarray]:
+    """DDPM sampling where every random draw is either given or recorded.
+
+    Draw 0 is the starting noise and draw k the noise added at the k-th denoising step. Missing
+    draws come from ``generator``, on the model's device. Diffusers draws the step noise itself, so
+    each step runs with a fixed CPU generator and that known draw is swapped for ours: the result
+    depends only on the inputs and the draws, as replay needs.
+    """
+    import torch
+
+    scheduler = model.noise_scheduler
+    if scheduler.config.variance_type != "fixed_small":
+        raise ValueError("recorded draws are only supported for DDPM with fixed_small variance")
+    device = next(model.parameters()).device
+    shape = (1, model.config.horizon, 2)
+    scheduler.set_timesteps(model.num_inference_steps)
+    timesteps = list(scheduler.timesteps)
+    if supplied is not None and supplied.shape != (len(timesteps), *shape[1:]):
+        raise ValueError(f"expected draws of shape {(len(timesteps), *shape[1:])}")
+
+    def draw(index: int) -> Any:
+        if supplied is not None:
+            return torch.from_numpy(np.ascontiguousarray(supplied[index], dtype=np.float32))[
+                None
+            ].to(device)
+        return torch.randn(shape, generator=generator, device=device, dtype=torch.float32)
+
+    draws = [draw(0)]
+    sample = draws[0]
+    for index, t in enumerate(timesteps):
+        output = model.unet(
+            sample, torch.full((1,), t, dtype=torch.long, device=device), global_cond=condition
+        )
+        known = torch.Generator(device="cpu").manual_seed(0)
+        stepped = scheduler.step(output, t, sample, generator=known).prev_sample
+        if t > 0:
+            known_draw = torch.randn(shape, generator=torch.Generator(device="cpu").manual_seed(0))
+            ours = draw(index + 1)
+            draws.append(ours)
+            std = scheduler._get_variance(t) ** 0.5
+            sample = stepped + std * (ours - known_draw.to(device))
+        else:
+            sample = stepped
+    recorded = torch.cat(draws).cpu().numpy().astype(np.float32)
+    return sample, recorded
