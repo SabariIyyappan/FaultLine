@@ -14,3 +14,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0007](0007-connect-through-recorder-and-adapters.md) | Connect company stacks through a recorder and adapters | Accepted |
 | [0008](0008-record-external-test-loops.md) | Record external test loops | Accepted |
 | [0009](0009-shared-engine-layers.md) | Shared engine layers under benchmark adapters | Proposed |
+| [0010](0010-one-tool-and-proof-under-drift.md) | One tool, and proof under drift first | Accepted |

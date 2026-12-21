@@ -15,8 +15,10 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 
 > **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
 > conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, and on Diffusion
-> Policy with PushT. Validation,
-> repair, and regression testing are planned. APIs and the capsule schema may change before `v1.0`.
+> Policy with PushT. So far its advantage is measured only against rerunning a saved seed, on
+> deterministic simulators; the [drift bench](docs/results/drift-bench-protocol.md) tests it against
+> a careful team after something changed. Validation, repair, and regression testing are planned.
+> APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
 
 ## Quickstart
@@ -88,6 +90,23 @@ honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a co
   the core.
 - **Local-first.** No hosted service, no telemetry. W&B and the Hugging Face Hub are optional mirrors.
 - **Safe to share.** Capsules never contain executable formats such as pickle.
+
+## How FaultLine relates to other tools
+
+FaultLine aims to be one tool for a robot-policy failure, from the evaluation run to the release
+gate. Several open-source projects solve parts of this well, and FaultLine takes in their ideas,
+with credit ([acknowledgements](docs/acknowledgements.md)). What none of them does, as checked on
+2026-12-20, is put a simulator back in a recorded state, rerun the policy with its recorded noise,
+check that a restore really works, or find where a rerun first diverged.
+
+| Project | Strength | Re-executes a failure? | Locates first divergence? | Checks restore works? |
+| --- | --- | --- | --- | --- |
+| [Inspect Robots](https://github.com/robocurve/inspect-robots) | Eval framework, schema-versioned records, real robots | No | No | No |
+| [vla-evaluation-harness](https://github.com/allenai/vla-evaluation-harness) | Reproducible VLA benchmark runs | No | No | No |
+| [Provael](https://github.com/provael/provael) | Red-teaming with paired statistics | No | No | No |
+| [robogate](https://github.com/davore/PhysicalAIInfra) | Incident-to-regression gate | Open loop, actions only | No | No |
+| [policy-diff](https://github.com/saksham18kukreja/policy-diff) | Paired policy comparison | No | No | No |
+| [Rollout Doctor](https://github.com/VaishGajaraj/rollout-doctor) | Diagnostics on eval recordings | No | No | No |
 
 ## Repository layout
 

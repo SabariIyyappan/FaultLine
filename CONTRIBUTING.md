@@ -30,6 +30,12 @@ uv run pytest
 - **Evidence with every feature.** Each change ships with tests or a reproducible fixture.
 - **Upstream first.** If a hook belongs in an open-source dependency such as LeRobot or LIBERO,
   propose it there and keep only a thin shim here.
+- **Take in, credit, don't depend.** FaultLine does not call other robot-evaluation tools. To use an
+  idea from one, reimplement it from its documented behavior and credit it in
+  `docs/acknowledgements.md` and in the module's docstring. Copy code only when it is substantial and
+  well tested, after reading the whole file and checking its license at that commit. Keep its
+  copyright header and list it in `THIRD_PARTY_NOTICES.md` with the source, commit, license, and your
+  changes (ADR 0010).
 
 ## Commits
 
