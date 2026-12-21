@@ -547,6 +547,18 @@ def bench_capture(
     typer.echo(f"mean capsule size   {result.mean_capsule_bytes / 1024:.0f} KiB")
 
 
+def _delays(text: str | None) -> tuple[int, int] | None:
+    if text is None:
+        return None
+    try:
+        low, high = (int(part) for part in text.split("-"))
+    except ValueError as error:
+        raise typer.BadParameter(f"expected LOW-HIGH, such as 1-3, not {text!r}") from error
+    if not 0 <= low <= high:
+        raise typer.BadParameter("delays must satisfy 0 <= LOW <= HIGH")
+    return low, high
+
+
 @experiment_app.command("drift-capture")
 def experiment_drift_capture(
     stack: StackOption,
@@ -554,6 +566,9 @@ def experiment_drift_capture(
     failures: Annotated[int, typer.Option(min=1, help="Failures to capture.")] = 12,
     max_episodes: Annotated[int, typer.Option(min=1, help="Stop after this many episodes.")] = 200,
     seed: int = 0,
+    async_delays: Annotated[
+        str | None, typer.Option(help="Async inference with arrival delays LOW-HIGH, in steps.")
+    ] = None,
     resume: Annotated[
         bool, typer.Option("--resume", help="Continue an interrupted capture.")
     ] = False,
@@ -572,6 +587,7 @@ def experiment_drift_capture(
                 failures=failures,
                 max_episodes=max_episodes,
                 seed=seed,
+                delays=_delays(async_delays),
                 resume=resume,
                 progress=lambda message: typer.echo(message, err=True),
             )
@@ -592,6 +608,9 @@ def experiment_drift(
     condition: Annotated[str, typer.Option(help="Label of the setup this run is on.")],
     store: StoreOption = DEFAULT_STORE,
     attempts: Annotated[int, typer.Option(min=1, help="Fresh-noise reruns in arms A and B.")] = 3,
+    async_delays: Annotated[
+        str | None, typer.Option(help="Use the async capture with delays LOW-HIGH, in steps.")
+    ] = None,
     resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
@@ -606,9 +625,10 @@ def experiment_drift(
             report = run_condition(
                 loaded,
                 capsule_store,
-                captured_ids(capsule_store, loaded),
+                captured_ids(capsule_store, loaded, _delays(async_delays)),
                 condition=condition,
                 attempts=attempts,
+                delays=_delays(async_delays),
                 resume=resume,
                 progress=lambda message: typer.echo(message, err=True),
             )

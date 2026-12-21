@@ -24,9 +24,18 @@ All notable changes to FaultLine are documented here. The format follows
 - `faultline experiment reproduction` reports progress and the time left after every episode and capsule, and
   `--resume` continues an interrupted run with the same settings.
 - The reproduction report records the result of every seed-only and fresh-noise attempt.
+- The drift bench (`faultline experiment drift-capture`, `drift`, `drift-bugs`) compares FaultLine
+  with a careful team after the setup changed, and with ten planted bugs
+  ([protocol](docs/results/drift-bench-protocol.md)).
+- Async inference in the rollout loop (`RolloutControl.arrival_delay`): chunks arrive while the robot
+  keeps acting. Capsules record each chunk's delay, and reruns repeat it.
+- `NativeRandomness`: a policy adapter can draw noise from its own library's generator, the way a team
+  does without FaultLine, and report what it drew. The PushT and LeRobot adapters support it.
 
 ### Changed
 
+- Capsule schema **0.2.0**: `InferenceRecord.arrival_delay_steps` (async inference), and the
+  `null` seed and step budget below. Capsules written with 0.1.0 still load.
 - `EpisodeInfo.seed` and `max_steps` may be `null`, meaning "not recorded". Capsules from v0.1.0 load
   with the same IDs.
 - `replay`, `rerun`, and `diff` say which evidence a capsule lacks instead of failing with a
@@ -39,6 +48,7 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.
 - `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
   compared restored runs only with each other. Run the check again for your own adapters.
 - Reruns of capsules captured with a ring buffer used fresh noise instead of the captured noise.

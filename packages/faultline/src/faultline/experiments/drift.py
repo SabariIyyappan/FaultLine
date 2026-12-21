@@ -75,8 +75,22 @@ LAYER_GROUP: Mapping[ChannelLayer, Group] = {
 # --- capture -----------------------------------------------------------------------------------
 
 
-def capture_path(store: CapsuleStore, stack: Stack) -> str:
-    return str(store.root / "experiments" / f"drift-{stack.name}-capture.jsonl")
+Delays = tuple[int, int]
+"""Inclusive range of async arrival delays, in steps."""
+
+
+def jitter(delays: Delays) -> Callable[[int], int]:
+    """Arrival delays from the operating system's entropy: like network and GPU timing, no seed
+    controls them, so only a recording can repeat them."""
+    import random
+
+    source = random.SystemRandom()
+    return lambda _chunk: source.randint(delays[0], delays[1])
+
+
+def capture_path(store: CapsuleStore, stack: Stack, delays: Delays | None = None) -> str:
+    variant = f"-async{delays[0]}-{delays[1]}" if delays else ""
+    return str(store.root / "experiments" / f"drift-{stack.name}{variant}-capture.jsonl")
 
 
 def capture_failures(
@@ -86,6 +100,7 @@ def capture_failures(
     failures: int,
     max_episodes: int,
     seed: int = 0,
+    delays: Delays | None = None,
     resume: bool = False,
     progress: Progress = _silent,
 ) -> list[str]:
@@ -102,8 +117,9 @@ def capture_failures(
         "failures": failures,
         "max_episodes": max_episodes,
         "noise": "native, seeded with the episode seed",
+        "async_delays": list(delays) if delays else None,
     }
-    journal = Journal(Path(capture_path(store, stack)), header, resume=resume)
+    journal = Journal(Path(capture_path(store, stack, delays)), header, resume=resume)
     session = CaptureSession(
         describe_adapters(stack.env, stack.policy),
         stack.oracles,
@@ -135,7 +151,10 @@ def capture_failures(
             spec,
             session,
             eval_id=f"drift-{seed}",
-            control=RolloutControl(native_noise_seed=spec.seed),
+            control=RolloutControl(
+                native_noise_seed=spec.seed,
+                arrival_delay=jitter(delays) if delays else None,
+            ),
         )
         result = session.results[-1]
         capsule = None if result.success else result.capsule
@@ -149,12 +168,12 @@ def capture_failures(
     return found
 
 
-def captured_ids(store: CapsuleStore, stack: Stack) -> list[str]:
+def captured_ids(store: CapsuleStore, stack: Stack, delays: Delays | None = None) -> list[str]:
     """Capsule ids written by :func:`capture_failures`, in capture order."""
     import json
     from pathlib import Path
 
-    path = Path(capture_path(store, stack))
+    path = Path(capture_path(store, stack, delays))
     if not path.exists():
         raise FileNotFoundError(f"no drift capture for {stack.name} in {store.root}; run it first")
     lines = path.read_text(encoding="utf-8").splitlines()[1:]
@@ -282,7 +301,9 @@ def _run(stack: Stack, spec: EpisodeSpec, control: RolloutControl, eval_id: str)
     return recorder.trace
 
 
-def evaluate_capsule(stack: Stack, capsule: LoadedCapsule, *, attempts: int) -> CapsuleResult:
+def evaluate_capsule(
+    stack: Stack, capsule: LoadedCapsule, *, attempts: int, delays: Delays | None = None
+) -> CapsuleResult:
     """Run arms A to E for one failure on the current setup."""
     manifest = capsule.manifest
     seed = manifest.episode.seed
@@ -307,7 +328,10 @@ def evaluate_capsule(stack: Stack, capsule: LoadedCapsule, *, attempts: int) -> 
     def fresh(initial_state: bool) -> int:
         hits = 0
         for attempt in range(attempts):
-            control = RolloutControl(policy_noise_seed=FRESH_NOISE_BASE + seed * 101 + attempt)
+            control = RolloutControl(
+                policy_noise_seed=FRESH_NOISE_BASE + seed * 101 + attempt,
+                arrival_delay=jitter(delays) if delays else None,
+            )
             label = f"{'b' if initial_state else 'a'}-{attempt}"
             trace = _run(stack, spec(label, initial_state=initial_state), control, eval_id)
             hits += _same(original, trace)
@@ -317,7 +341,11 @@ def evaluate_capsule(stack: Stack, capsule: LoadedCapsule, *, attempts: int) -> 
     b_hits = fresh(initial_state=True)
 
     # C and D: the library's own generator, seeded as when the failure happened.
-    careful = _run(stack, spec("d-rerun"), RolloutControl(native_noise_seed=seed), eval_id)
+    # The careful team did not record when chunks arrived, so timing is fresh again.
+    careful_control = RolloutControl(
+        native_noise_seed=seed, arrival_delay=jitter(delays) if delays else None
+    )
+    careful = _run(stack, spec("d-rerun"), careful_control, eval_id)
     diff = plain_diff(original, careful)
 
     # Open loop: D resets from the seed and sends the logged actions; E also restores the snapshot.
@@ -444,6 +472,7 @@ def run_condition(
     *,
     condition: str,
     attempts: int = 3,
+    delays: Delays | None = None,
     resume: bool = False,
     progress: Progress = _silent,
 ) -> ConditionReport:
@@ -454,6 +483,7 @@ def run_condition(
         "stack": stack.name,
         "condition": condition,
         "attempts": attempts,
+        "async_delays": list(delays) if delays else None,
         "capsules": [str(ref) for ref in capsule_ids],
     }
     journal = Journal(
@@ -469,7 +499,7 @@ def run_condition(
             results.append(CapsuleResult.model_validate(journal[key]))
             continue
         started = time.monotonic()
-        result = evaluate_capsule(stack, capsule, attempts=attempts)
+        result = evaluate_capsule(stack, capsule, attempts=attempts, delays=delays)
         results.append(result)
         journal.record(key, result.model_dump(mode="json"))
         progress(

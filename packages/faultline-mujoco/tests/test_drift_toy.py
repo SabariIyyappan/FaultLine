@@ -139,3 +139,17 @@ def test_planted_bugs_are_named_by_layer(tmp_path: Path, captured: list[str]) ->
     assert by_name["sensor_lag"].d_named
     assert not by_name["image_flip"].d_named
     assert by_name["image_flip"].trials[0].e_layer == "model_input"
+
+
+def test_async_capsules_pin_when_each_chunk_arrived(tmp_path: Path) -> None:
+    stack = _stack(ToyVisionPolicy(noise_scale=1.0))
+    with CapsuleStore(tmp_path) as store:
+        ids = capture_failures(stack, store, failures=2, max_episodes=20, delays=(1, 3))
+        assert captured_ids(store, stack, (1, 3)) == ids
+        delays = [r.arrival_delay_steps for r in store.get(ids[0]).inference()]
+        assert delays[0] == 0
+        assert all(d is not None and 1 <= d <= 3 for d in delays[1:])
+        report = run_condition(stack, store, ids, condition="async", attempts=1, delays=(1, 3))
+    stack.close()
+    assert report.e_closed_loop.hits == 2
+    assert report.e_open_loop.hits == 2

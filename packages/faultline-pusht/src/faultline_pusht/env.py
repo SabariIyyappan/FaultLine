@@ -120,6 +120,22 @@ class PushtEnv:
         self.close()
         self._env = gym.make(**recipe.params)
         self._params = dict(recipe.params)
+        self._apply_gain()
+
+    # ------------------------------------------------------------------ drift bench
+    def plant_bug(self, name: str) -> bool:
+        """Planted bugs for `faultline experiment drift-bugs`. PushT has no soft reset."""
+        if name != "controller_gain":
+            return False
+        self._gain = 1.1
+        self._apply_gain()
+        return True
+
+    def _apply_gain(self) -> None:
+        gain = getattr(self, "_gain", 1.0)
+        if self._env is not None and gain != 1.0:
+            sim = self._env.unwrapped
+            sim.k_p, sim.k_v = 100 * gain, 20 * gain  # gym-pusht's PD gains
 
     # ------------------------------------------------------------------ running an episode
     def reset(self, seed: int, initial_state_id: str | None = None) -> Observation:

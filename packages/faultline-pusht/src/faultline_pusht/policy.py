@@ -86,6 +86,16 @@ class PushtPolicy:
         """A seed, because DDPM draws new noise at every one of its 100 denoising steps."""
         return rng.integers(0, 2**31, size=1)
 
+    def plant_bug(self, name: str) -> bool:
+        """Planted bugs for `faultline experiment drift-bugs`."""
+        if name != "bfloat16":
+            return False
+        import torch
+
+        policy, _, _ = self._model
+        policy.to(torch.bfloat16)
+        return True
+
     def seed_native(self, seed: int) -> None:
         """Draw noise as a team would without FaultLine: a torch generator on the model's device.
 
@@ -133,13 +143,15 @@ class PushtPolicy:
             }
         )
         image, state = batch["observation.image"], batch["observation.state"]
+        dtype = next(policy.parameters()).dtype
 
         model = policy.diffusion
         with torch.no_grad():
             condition = model._prepare_global_conditioning(
                 {
-                    "observation.state": state[None],  # (batch, steps, 2)
-                    "observation.images": image[None, :, None],  # (batch, steps, cameras, C, H, W)
+                    "observation.state": state[None].to(dtype),  # (batch, steps, 2)
+                    # (batch, steps, cameras, C, H, W)
+                    "observation.images": image[None, :, None].to(dtype),
                 }
             )
             supplied = None if stochastic_input is None else np.asarray(stochastic_input)
@@ -156,7 +168,8 @@ class PushtPolicy:
                 actions, draws = _sample_with_draws(model, condition, supplied, native)
                 stochastic_input = draws
         first = N_OBS_STEPS - 1  # the horizon starts at the oldest observation
-        chunk = postprocess(actions[0, first : first + CHUNK_SIZE]).cpu().numpy().astype(np.float64)
+        executed = actions[0, first : first + CHUNK_SIZE].float()
+        chunk = postprocess(executed).cpu().numpy().astype(np.float64)
         return InferenceOutput(
             action_chunk=chunk,
             stochastic_input=stochastic_input,
@@ -183,6 +196,7 @@ def _sample_with_draws(
     if scheduler.config.variance_type != "fixed_small":
         raise ValueError("recorded draws are only supported for DDPM with fixed_small variance")
     device = next(model.parameters()).device
+    dtype = next(model.parameters()).dtype
     shape = (1, model.config.horizon, 2)
     scheduler.set_timesteps(model.num_inference_steps)
     timesteps = list(scheduler.timesteps)
@@ -197,8 +211,9 @@ def _sample_with_draws(
         return torch.randn(shape, generator=generator, device=device, dtype=torch.float32)
 
     draws = [draw(0)]
-    sample = draws[0]
+    sample = draws[0].to(dtype)
     for index, t in enumerate(timesteps):
+        sample = sample.to(dtype)
         output = model.unet(
             sample, torch.full((1,), t, dtype=torch.long, device=device), global_cond=condition
         )
@@ -209,7 +224,7 @@ def _sample_with_draws(
             ours = draw(index + 1)
             draws.append(ours)
             std = scheduler._get_variance(t) ** 0.5
-            sample = stepped + std * (ours - known_draw.to(device))
+            sample = stepped + std * (ours - known_draw.to(device)).to(dtype)
         else:
             sample = stepped
     recorded = torch.cat(draws).cpu().numpy().astype(np.float32)
