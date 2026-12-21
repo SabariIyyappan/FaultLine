@@ -547,6 +547,93 @@ def bench_capture(
     typer.echo(f"mean capsule size   {result.mean_capsule_bytes / 1024:.0f} KiB")
 
 
+@experiment_app.command("drift-capture")
+def experiment_drift_capture(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    failures: Annotated[int, typer.Option(min=1, help="Failures to capture.")] = 12,
+    max_episodes: Annotated[int, typer.Option(min=1, help="Stop after this many episodes.")] = 200,
+    seed: int = 0,
+    resume: Annotated[
+        bool, typer.Option("--resume", help="Continue an interrupted capture.")
+    ] = False,
+) -> None:
+    """Capture the drift bench's failures on the reference setup, with native noise."""
+    from faultline.experiments.drift import capture_failures
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.store.index import CapsuleStore
+
+    loaded = _load_stack(stack)
+    try:
+        with CapsuleStore(store) as capsule_store:
+            ids = capture_failures(
+                loaded,
+                capsule_store,
+                failures=failures,
+                max_episodes=max_episodes,
+                seed=seed,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        loaded.close()
+    typer.echo(f"captured {len(ids)} failures")
+    if len(ids) < failures:
+        typer.echo(f"only {len(ids)} of {failures} failures in {max_episodes} episodes", err=True)
+        raise typer.Exit(code=1)
+
+
+@experiment_app.command("drift")
+def experiment_drift(
+    stack: StackOption,
+    condition: Annotated[str, typer.Option(help="Label of the setup this run is on.")],
+    store: StoreOption = DEFAULT_STORE,
+    attempts: Annotated[int, typer.Option(min=1, help="Fresh-noise reruns in arms A and B.")] = 3,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Rerun the captured failures on this setup, for every arm of the drift bench."""
+    from faultline.experiments.drift import captured_ids, run_condition
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.store.index import CapsuleStore
+
+    loaded = _load_stack(stack)
+    try:
+        with CapsuleStore(store) as capsule_store:
+            report = run_condition(
+                loaded,
+                capsule_store,
+                captured_ids(capsule_store, loaded),
+                condition=condition,
+                attempts=attempts,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        loaded.close()
+    text = report.model_dump_json(indent=2)
+    if out:
+        out.write_text(text + "\n", encoding="utf-8")
+    for name in (
+        "a_seed",
+        "b_seed_and_initial_state",
+        "d_closed_loop",
+        "e_closed_loop",
+        "d_recovered",
+        "e_recovered",
+    ):
+        rate = getattr(report, name)
+        typer.echo(f"{name:26} {rate.hits}/{rate.trials}  ({rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})")
+    for field, values in report.setup_changes.items():
+        typer.echo(f"changed: {field}: {'; '.join(values)}")
+
+
 @experiment_app.command("reproduction")
 def experiment_reproduction(
     stack: StackOption,
