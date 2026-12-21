@@ -19,6 +19,7 @@ from faultline.schema import ChannelLayer, ChannelSpec, DivergenceCandidate
 from faultline.trace import Trace
 
 EXECUTED_ACTION = "executed_action"
+STOCHASTIC_INPUT = "stochastic_input"
 DEFAULT_ACTION_TOLERANCE = 1e-9
 
 
@@ -58,6 +59,7 @@ def locate(
     env_specs = sorted((c for c in channels if c.side == "env"), key=lambda c: c.order)
     policy_specs = sorted((c for c in channels if c.side == "policy"), key=lambda c: c.order)
     env_by_name = {c.name: c for c in env_specs}
+    declares_noise = any(c.layer is ChannelLayer.STOCHASTIC_INPUT for c in policy_specs)
 
     def tolerance(name: str, default: float) -> float:
         return tolerances.get(name, default)
@@ -105,6 +107,19 @@ def locate(
                         _observation_error(value, other),
                         tolerance(key, spec.default_tolerance if spec else 0.0),
                     )
+            if not declares_noise:
+                # Every capsule records the noise it used, so compare it even when undeclared.
+                r_chunk = replay.inference[k].key.chunk_index if k is not None else None
+                record(
+                    i,
+                    STOCHASTIC_INPUT,
+                    ChannelLayer.STOCHASTIC_INPUT,
+                    value_error(
+                        _as_float(original.stochastic.get(o_chunk)),
+                        _as_float(replay.stochastic.get(r_chunk)) if r_chunk is not None else None,
+                    ),
+                    tolerance(STOCHASTIC_INPUT, 0.0),
+                )
             for spec in policy_specs:
                 value = original.policy_channel(j, spec.name)
                 other = replay.policy_channel(k, spec.name) if k is not None else None

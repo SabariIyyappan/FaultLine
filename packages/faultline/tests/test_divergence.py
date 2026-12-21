@@ -99,3 +99,19 @@ def test_locate_orders_candidates_causally(tmp_path: Path) -> None:
     capsule = _capture_success(tmp_path)
     original = Trace.from_capsule(capsule)
     assert locate(original, original, capsule.manifest.channels) == []
+
+
+class NoiseIgnoringPolicy(FakePolicy):
+    """Draws its own noise whatever it is given, and reports what it drew."""
+
+    def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
+        return super().infer(observation, np.full((4, 1), 0.3))
+
+
+def test_recorded_noise_is_compared_even_when_no_channel_declares_it(tmp_path: Path) -> None:
+    capsule = _capture_success(tmp_path)
+    assert all(c.layer is not ChannelLayer.STOCHASTIC_INPUT for c in capsule.manifest.channels)
+    report = diagnose(FakeEnv(), NoiseIgnoringPolicy(), capsule).report
+    assert report.first is not None
+    assert report.first.layer is ChannelLayer.STOCHASTIC_INPUT
+    assert report.first.step == 0
