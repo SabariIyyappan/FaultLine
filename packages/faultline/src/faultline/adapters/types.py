@@ -39,6 +39,8 @@ class InferenceOutput:
     """The stochastic input actually used (supplied or sampled)."""
     channels: Mapping[str, Array] = field(default_factory=dict[str, Array])
     """Policy-side comparison channels, e.g. processed model input."""
+    arrival_delay_steps: int | None = None
+    """Set by the rollout loop under async inference; policies leave it unset."""
 
 
 @dataclass(frozen=True)

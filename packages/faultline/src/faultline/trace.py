@@ -119,6 +119,7 @@ class TraceRecorder:
             InferenceRecord(
                 key=key,
                 predicted_chunk=tuple(flatten(row) for row in as_rows(output.action_chunk)),
+                arrival_delay_steps=output.arrival_delay_steps,
                 channels={k: flatten(v) for k, v in output.channels.items() if is_inline(v)},
             )
         )

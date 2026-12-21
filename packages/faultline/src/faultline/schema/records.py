@@ -42,6 +42,14 @@ class InferenceRecord(Contract):
         default=None, description="Array name in the capsule state store holding the input."
     )
     predicted_chunk: tuple[tuple[float, ...], ...]
+    arrival_delay_steps: int | None = Field(
+        default=None,
+        ge=0,
+        description=(
+            "Async inference only: steps between requesting this chunk and its first action. "
+            "The key's step is when the chunk arrived. None means synchronous inference."
+        ),
+    )
     channels: dict[str, tuple[float, ...]] = Field(
         default_factory=dict, description="Flattened values of policy-side comparison channels."
     )

@@ -189,6 +189,7 @@ class CaptureSession:
                 else None
             ),
             predicted_chunk=tuple(flatten(row) for row in as_rows(output.action_chunk)),
+            arrival_delay_steps=output.arrival_delay_steps,
             channels=inline,
         )
         self._chunks.append(chunk)

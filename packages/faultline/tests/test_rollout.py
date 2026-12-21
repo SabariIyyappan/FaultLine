@@ -96,3 +96,31 @@ def test_oracles() -> None:
     late = near.verdict(True, "success")
     assert late is not None
     assert not late.is_failure
+
+
+def test_async_inference_keeps_acting_while_a_chunk_is_late() -> None:
+    from faultline.rollout import RolloutControl
+    from faultline.trace import TraceRecorder
+
+    def run(delay: int) -> TraceRecorder:
+        recorder = TraceRecorder()
+        rollout(
+            FakeEnv(),
+            FakePolicy(),
+            EpisodeSpec(episode_id="a", seed=1, max_steps=12),
+            recorder,
+            eval_id="e",
+            control=RolloutControl(arrival_delay=lambda _chunk: delay),
+        )
+        return recorder
+
+    trace = run(3).trace
+    records = trace.inference
+    assert [r.arrival_delay_steps for r in records][:2] == [0, 3]
+    # The queue holds the 4-action chunk. With one action left (step 3) the next chunk is
+    # requested; it arrives 3 steps later, so the robot holds its last action at steps 4 and 5,
+    # then skips the 3 actions that are already stale.
+    assert records[1].key.step == 6
+    assert [s.key.chunk_index for s in trace.steps][:7] == [0, 0, 0, 0, 0, 0, 1]
+    assert trace.steps[4].executed_action == trace.steps[3].executed_action
+    assert run(3).trace.steps[-1].executed_action == trace.steps[-1].executed_action

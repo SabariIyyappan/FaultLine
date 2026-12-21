@@ -81,6 +81,7 @@ def write_inference(path: Path, records: Sequence[InferenceRecord]) -> None:
     columns = _key_columns(records)
     columns["stochastic_input_ref"] = [r.stochastic_input_ref for r in records]
     columns["predicted_chunk"] = [[list(row) for row in r.predicted_chunk] for r in records]
+    columns["arrival_delay_steps"] = [r.arrival_delay_steps for r in records]
     for name in names:
         columns[_CH + name] = [
             list(r.channels[name]) if name in r.channels else None for r in records
@@ -90,6 +91,7 @@ def write_inference(path: Path, records: Sequence[InferenceRecord]) -> None:
             *_KEY_FIELDS,
             pa.field("stochastic_input_ref", pa.string()),
             pa.field("predicted_chunk", _MAT),
+            pa.field("arrival_delay_steps", pa.int64()),
             *_channel_fields(names),
         ]
     )
@@ -138,6 +140,8 @@ def read_inference(path: Path) -> list[InferenceRecord]:
             timestamp=row["timestamp"],
             stochastic_input_ref=row["stochastic_input_ref"],
             predicted_chunk=tuple(tuple(r) for r in row["predicted_chunk"]),
+            # Absent in capsules written before schema 0.2.0.
+            arrival_delay_steps=row.get("arrival_delay_steps"),
             channels=_channels(row),
         )
         for row in rows

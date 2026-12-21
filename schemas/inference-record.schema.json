@@ -45,6 +45,20 @@
   "additionalProperties": false,
   "description": "Policy-side record for one inference call (one action chunk).",
   "properties": {
+    "arrival_delay_steps": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Async inference only: steps between requesting this chunk and its first action. The key's step is when the chunk arrived. None means synchronous inference.",
+      "title": "Arrival Delay Steps"
+    },
     "channels": {
       "additionalProperties": {
         "items": {
@@ -101,5 +115,5 @@
   ],
   "title": "InferenceRecord",
   "type": "object",
-  "x-faultline-schema-version": "0.1.0"
+  "x-faultline-schema-version": "0.2.0"
 }

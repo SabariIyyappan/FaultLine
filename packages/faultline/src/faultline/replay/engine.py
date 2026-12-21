@@ -79,6 +79,14 @@ class PreparedCapsule:
     def draw(self, index: int) -> NDArray[np.float64] | None:
         return self.draws[index] if index < len(self.draws) else None
 
+    @property
+    def arrival_delays(self) -> dict[int, int] | None:
+        """Steps each chunk took to arrive, by order of request, if inference was async."""
+        records = self.trace.inference
+        if not any(r.arrival_delay_steps is not None for r in records):
+            return None
+        return {i: r.arrival_delay_steps or 0 for i, r in enumerate(records)}
+
 
 def prepare(capsule: LoadedCapsule) -> PreparedCapsule:
     trace = Trace.from_capsule(capsule)
@@ -113,12 +121,17 @@ def action_replay_control(prepared: PreparedCapsule) -> RolloutControl:
 
 
 def captured_rerun_control(prepared: PreparedCapsule) -> RolloutControl:
-    """Restore the capsule's scene and let the policy act with the captured stochastic input."""
+    """Restore the capsule's scene and let the policy act with the captured stochastic input.
+
+    Under async inference, each chunk also arrives after the captured delay.
+    """
+    delays = prepared.arrival_delays
     return RolloutControl(
         recipe=prepared.manifest.recipe,
         initial_snapshot=prepared.snapshot,
         stochastic_input=prepared.noise,
         perturbation_draws=prepared.draw,
+        arrival_delay=(lambda i: delays.get(i, 0)) if delays is not None else None,
     )
 
 

@@ -76,7 +76,7 @@
       "type": "object"
     },
     "schema_version": {
-      "default": "0.1.0",
+      "default": "0.2.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -110,5 +110,5 @@
   ],
   "title": "Calibration",
   "type": "object",
-  "x-faultline-schema-version": "0.1.0"
+  "x-faultline-schema-version": "0.2.0"
 }

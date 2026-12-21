@@ -111,5 +111,5 @@
   ],
   "title": "StepRecord",
   "type": "object",
-  "x-faultline-schema-version": "0.1.0"
+  "x-faultline-schema-version": "0.2.0"
 }
