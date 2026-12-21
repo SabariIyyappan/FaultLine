@@ -148,3 +148,12 @@ McNemar test; the planted-bug table; what did not work.
   an adapter declared it as a channel. It now always compares it. This change is reported with
   the results.
 
+- **2026-12-21, before any async capture (condition 4 delays).** Each chunk after the first arrives
+  1 to 3 control steps after it was requested (100 to 300 ms at PushT's 10 Hz), drawn from the
+  operating system's entropy, so no seed controls it, like network and GPU timing. On this Mac a PushT
+  inference takes 2 to 3 s, longer than a whole chunk, so measured Mac latency would only show a
+  robot that stalls. The range stands for a model server on a GPU instead. The robot keeps the whole
+  predicted chunk queued and asks for the next one when half of `n_action_steps` is left, as
+  LeRobot's async client does. Failures for this condition are captured separately, with async
+  inference on. A and B draw fresh delays, and so does D, which did not record them. E repeats the
+  recorded ones.
