@@ -188,3 +188,19 @@ McNemar test; the planted-bug table; what did not work.
     as the control for that set.
   - PushT's policy now asks for deterministic CUDA kernels, as the LeRobot adapter already did.
   - Condition 2a (Mac CPU) finishes on the Mac with D and E, as already logged.
+- **2026-12-22, before any ManiSkill capture or run (condition 5 defined).** The stack is ManiSkill3
+  3.0.1 `PushCube-v1` with state observations and a PPO policy trained for this bench on CPU physics
+  (`faultline_maniskill.train`, checkpoint in the package). The policy's sampling noise is its
+  stochastic input, one vector per step. The policy was kept at about 60% success so that it fails.
+  - **Reference:** Colab GPU, PhysX on the GPU (`physx_cuda`), 16 scenes simulated together; the
+    recorded episode is scene 0, and the other scenes get the same commands. 12 failures, captured
+    with native noise as on the other stacks. `faultline adapter check` runs first on that GPU and
+    its report is published.
+  - **Condition 5 (in criterion 1, as registered):** rerun on the same GPU with the same 16 scenes.
+  - **5b and 5c (reported separately, not in criterion 1, because they are added now):** 5b reruns
+    with the episode simulated alone (1 scene), as a team does when it debugs one failure from a
+    parallel evaluation. 5c reruns on CPU physics.
+  - Arms D and E only, as for the other conditions after the trim.
+  - On CPU physics, restoring ManiSkill's own state dictionary changed the cube's spin by about 0.2%
+    on the next step, so the adapter restores by repeating the commands from the seed and falls back
+    to the state dictionary when the physics does not repeat. Found while building, before any run.
