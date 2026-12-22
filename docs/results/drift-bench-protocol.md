@@ -166,3 +166,14 @@ McNemar test; the planted-bug table; what did not work.
   MuJoCo below 3.4, so LIBERO's condition 3 moves MuJoCo one minor version down, from 3.3.7 to
   3.2.7, rather than up. PushT's condition 3 moves torch from 2.15.0 to 2.14.1, also down. A team
   pinned by its benchmark meets exactly this: another machine or a colleague with an older pin.
+- **2026-12-21, before any result of the runs it affects (runs trimmed to fit one night).** The full
+  queue would have kept the Mac busy for one to two days. Cuts, none of which touch the pass rules:
+  - Arms A and B run only in PushT's condition 1, which had finished 11 of 12 failures. Every other
+    run uses D and E only (`--attempts 0`). The pass rules compare only D and E. LIBERO's seed-only
+    baseline is the earlier reproduction experiment (`docs/results/libero-smolvla.md`). LIBERO's
+    condition 1 was restarted without A and B; its 2 finished failures are kept apart, unreported.
+  - LIBERO's condition 2a (CPU) is dropped. SmolVLA on this CPU is too slow, and condition 2b
+    (CUDA) changes LIBERO's hardware.
+  - Planted bugs: PushT runs every bug that applies to it, 3 failures each, as registered. LIBERO
+    runs only soft reset, the one bug that cannot apply to PushT, on 3 failures. Criterion 2 is
+    counted over the 10 bugs, each on a stack where it applies.
