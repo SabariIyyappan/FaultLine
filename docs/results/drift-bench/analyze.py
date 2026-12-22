@@ -43,7 +43,7 @@ def recovered(c: dict, arm: str) -> bool:
 
 def rate(hits: int, n: int) -> str:
     low, high = wilson(hits, n)
-    return f"{hits}/{n} ({hits / n:.0%}; {low:.0%}–{high:.0%})" if n else "–"
+    return f"{hits}/{n} ({hits / n:.0%}; {low:.0%}-{high:.0%})" if n else "-"
 
 
 def condition_rows(report: dict) -> list[str]:
@@ -52,8 +52,8 @@ def condition_rows(report: dict) -> list[str]:
     tries = sum(c["attempts"] for c in caps)
     e = [recovered(c, "e") for c in caps]
     d = [recovered(c, "d") for c in caps]
-    only_e = sum(x and not y for x, y in zip(e, d))
-    only_d = sum(y and not x for x, y in zip(e, d))
+    only_e = sum(x and not y for x, y in zip(e, d, strict=True))
+    only_d = sum(y and not x for x, y in zip(e, d, strict=True))
     changes = ", ".join(f"{k}: {' | '.join(v)}" for k, v in report["setup_changes"].items())
     return [
         f"### {report['stack']} · {report['condition']}",
@@ -84,7 +84,7 @@ def bug_rows(report: dict) -> list[str]:
     ]
     for bug in report["bugs"]:
         if not bug["applicable"]:
-            rows.append(f"| {bug['bug']} | – | not applicable: {bug['reason']} | | | |")
+            rows.append(f"| {bug['bug']} | - | not applicable: {bug['reason']} | | | |")
             continue
         e = ", ".join(str(t["e_layer"]) for t in bug["trials"])
         d = ", ".join(str(t["d_layer"]) for t in bug["trials"])
