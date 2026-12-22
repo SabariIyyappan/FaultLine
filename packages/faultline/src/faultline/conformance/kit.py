@@ -708,7 +708,11 @@ def _isolated_fingerprint(stack_name: str, seed: int) -> Callable[[], dict[str, 
         )
         if completed.returncode != 0:
             raise RuntimeError(completed.stderr.strip().splitlines()[-1:] or "failed")
-        result: dict[str, str] = json.loads(completed.stdout.strip().splitlines()[-1])
+        # Simulators may print to stdout, even after FaultLine's line (Vulkan at shutdown, say).
+        lines = [line for line in completed.stdout.splitlines() if line.startswith("{")]
+        if not lines:
+            raise ValueError(f"no result printed; stdout ended with {completed.stdout[-200:]!r}")
+        result: dict[str, str] = json.loads(lines[-1])
         return result
 
     return run
