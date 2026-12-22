@@ -177,3 +177,14 @@ McNemar test; the planted-bug table; what did not work.
   - Planted bugs: PushT runs every bug that applies to it, 3 failures each, as registered. LIBERO
     runs only soft reset, the one bug that cannot apply to PushT, on 3 failures. Criterion 2 is
     counted over the 10 bugs, each on a stack where it applies.
+- **2026-12-22, before any of the runs it moves (remaining runs move to Colab).** The trimmed Mac
+  queue in the previous entry never started. Running on the Mac was too slow, so every run left
+  except condition 2a moves to a Colab GPU:
+  - **2b (hardware):** the Mac-captured failures rerun on CUDA, as registered.
+  - **New Colab reference set:** 12 failures per stack captured on Colab CUDA with the pinned
+    versions, in the same way as the Mac set. Conditions 3 (PushT torch 2.14.1, LIBERO MuJoCo 3.2.7),
+    4 (PushT async, its own capture) and the planted bugs run against this set, so each still changes
+    one thing from where its failures were captured. Its own condition 1 (same setup on CUDA) runs too,
+    as the control for that set.
+  - PushT's policy now asks for deterministic CUDA kernels, as the LeRobot adapter already did.
+  - Condition 2a (Mac CPU) finishes on the Mac with D and E, as already logged.
