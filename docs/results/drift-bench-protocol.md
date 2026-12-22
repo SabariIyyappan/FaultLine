@@ -162,3 +162,7 @@ McNemar test; the planted-bug table; what did not work.
   30 hours. Arms A and B rerun with fresh noise from a generator that does not depend on the device, so
   moving the policy to the CPU tests nothing new for them; their condition 1 rates stand. Condition
   2a runs D and E only (`--attempts 0`). The first 2a run was stopped before it finished any failure.
+- **2026-12-21, before any LIBERO condition 3 run (MuJoCo direction).** hf-libero 0.1.6 requires
+  MuJoCo below 3.4, so LIBERO's condition 3 moves MuJoCo one minor version down, from 3.3.7 to
+  3.2.7, rather than up. PushT's condition 3 moves torch from 2.15.0 to 2.14.1, also down. A team
+  pinned by its benchmark meets exactly this: another machine or a colleague with an older pin.
