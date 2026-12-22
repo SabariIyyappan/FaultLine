@@ -10,6 +10,8 @@ they are implemented, not when they are planned.
 | Project | License | Idea | Where in FaultLine |
 | --- | --- | --- | --- |
 | [Hugging Face LeRobot](https://github.com/huggingface/lerobot) | Apache-2.0 | Policies, processors, datasets and trainer, used as a library; its LIBERO guidance on matched initial states and hard resets | `faultline-lerobot`, `faultline-libero`, `faultline-pusht` |
+| [ManiSkill3](https://github.com/haosulab/ManiSkill) | Apache-2.0 | Simulator and tasks, used as a library; the PPO settings of its state-based PushCube baseline | `faultline-maniskill` |
+| [CleanRL](https://github.com/vwxyzjn/cleanrl) | MIT | The single-file PPO design, reimplemented | `faultline_maniskill.train` |
 
 Planned, from [plan section 9](../faultline-plan.md#9-learning-from-other-open-source-tools):
 Provael, Inspect Robots, Rollout Doctor, policy-diff, robogate (PhysicalAIInfra), and AllenAI's

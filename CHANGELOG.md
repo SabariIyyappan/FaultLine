@@ -29,6 +29,8 @@ All notable changes to FaultLine are documented here. The format follows
   ([protocol](docs/results/drift-bench-protocol.md)).
 - Async inference in the rollout loop (`RolloutControl.arrival_delay`): chunks arrive while the robot
   keeps acting. Capsules record each chunk's delay, and reruns repeat it.
+- `faultline-maniskill`: ManiSkill3 `PushCube-v1` with physics on the GPU or the CPU, a PPO policy
+  trained for the drift bench, and its trainer (`python -m faultline_maniskill.train`).
 - `NativeRandomness`: a policy adapter can draw noise from its own library's generator, the way a team
   does without FaultLine, and report what it drew. The PushT and LeRobot adapters support it.
 
@@ -49,6 +51,7 @@ All notable changes to FaultLine are documented here. The format follows
 ### Fixed
 
 - Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.
+- `faultline adapter check` no longer fails the identity check when a simulator prints to stdout.
 - `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
   compared restored runs only with each other. Run the check again for your own adapters.
 - Reruns of capsules captured with a ring buffer used fresh noise instead of the captured noise.

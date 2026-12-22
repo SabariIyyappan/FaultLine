@@ -1,0 +1,27 @@
+[project]
+name = "faultline-maniskill"
+dynamic = ["version"]
+description = "ManiSkill3 environment adapter and a PPO policy stack for FaultLine, with GPU physics."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "FaultLine contributors" }]
+dependencies = [
+  "faultline>=0.1.0",
+  "mani_skill==3.0.1",
+  "numpy>=1.26",
+  "torch>=2.4",
+]
+
+[project.entry-points."faultline.stacks"]
+maniskill-pushcube = "faultline_maniskill.stack:make_stack"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/faultline_maniskill/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/faultline_maniskill"]
