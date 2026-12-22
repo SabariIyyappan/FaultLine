@@ -111,6 +111,14 @@ class PushtPolicy:
         from lerobot.policies.diffusion.modeling_diffusion import DiffusionPolicy
         from lerobot.policies.factory import make_pre_post_processors
 
+        if self._device.startswith("cuda"):
+            # Deterministic GPU kernels, so a rerun on the same GPU repeats exactly.
+            os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+            import torch
+
+            torch.backends.cudnn.benchmark = False
+            torch.backends.cudnn.deterministic = True
+            torch.use_deterministic_algorithms(True, warn_only=True)
         policy = DiffusionPolicy.from_pretrained(CHECKPOINT, revision=REVISION)
         policy.to(self._device).eval()
         config = policy.config
