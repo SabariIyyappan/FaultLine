@@ -1,0 +1,442 @@
+{
+  "faultline_version": "0.1.0",
+  "stack": "pusht",
+  "capsules": [
+    "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+    "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+    "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32"
+  ],
+  "bugs": [
+    {
+      "bug": "state_normalization",
+      "description": "normalization statistics for the state input slightly wrong",
+      "expected_layers": [
+        "model_input"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    },
+    {
+      "bug": "image_flip",
+      "description": "camera image flipped in preprocessing",
+      "expected_layers": [
+        "model_input"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "model_input",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    },
+    {
+      "bug": "render_resolution",
+      "description": "camera rendered at half resolution, then resized back",
+      "expected_layers": [
+        "observation"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "observation",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'pixels'",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "observation",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'pixels'",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "observation",
+          "e_step": 0,
+          "e_confirmed_layer": "observation",
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'pixels'",
+          "d_correct": true
+        }
+      ],
+      "e_named": true,
+      "d_named": true
+    },
+    {
+      "bug": "sensor_lag",
+      "description": "observation one step stale",
+      "expected_layers": [
+        "observation"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "observation",
+          "e_step": 8,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "observation",
+          "e_step": 8,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "observation",
+          "e_step": 8,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": true
+        }
+      ],
+      "e_named": true,
+      "d_named": true
+    },
+    {
+      "bug": "soft_reset",
+      "description": "soft reset instead of hard reset",
+      "expected_layers": [
+        "robot_object_state",
+        "scene_state"
+      ],
+      "applicable": false,
+      "reason": "pusht cannot plant soft_reset",
+      "trials": [],
+      "e_named": false,
+      "d_named": false
+    },
+    {
+      "bug": "noise_seed_ignored",
+      "description": "the policy's generator is not seeded as requested",
+      "expected_layers": [
+        "stochastic_input"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "stochastic_input",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "stochastic_input",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "stochastic_input",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    },
+    {
+      "bug": "bfloat16",
+      "description": "inference in bfloat16",
+      "expected_layers": [
+        "predicted_action"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": "predicted_action",
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    },
+    {
+      "bug": "action_unnormalization",
+      "description": "actions unnormalized with slightly wrong statistics",
+      "expected_layers": [
+        "predicted_action"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "predicted_action",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 0,
+          "d_what": "executed action",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    },
+    {
+      "bug": "chunk_late",
+      "description": "each chunk executed one step late",
+      "expected_layers": [
+        "executed_action"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "executed_action",
+          "e_step": 1,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 1,
+          "d_what": "executed action",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "executed_action",
+          "e_step": 1,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 1,
+          "d_what": "executed action",
+          "d_correct": true
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "executed_action",
+          "e_step": 1,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "executed_action",
+          "d_step": 1,
+          "d_what": "executed action",
+          "d_correct": true
+        }
+      ],
+      "e_named": true,
+      "d_named": true
+    },
+    {
+      "bug": "controller_gain",
+      "description": "controller gain changed by 10%",
+      "expected_layers": [
+        "robot_object_state",
+        "scene_state"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "d0346230eb744a33e5e0fb0a7b4b7716de0ade2148b85363edef2632205592ab",
+          "e_layer": "robot_object_state",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "be1d0f194877e4d3d3528b7777afd5619faa130df332befc100e1d62ce290b66",
+          "e_layer": "robot_object_state",
+          "e_step": 0,
+          "e_confirmed_layer": null,
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "8e7cb9605503bf3db50e929beb4bb8320068d8dbca9b270113066a1a3e69bf32",
+          "e_layer": "robot_object_state",
+          "e_step": 0,
+          "e_confirmed_layer": "observation",
+          "e_correct": true,
+          "d_layer": "observation",
+          "d_step": 8,
+          "d_what": "observation 'agent_pos'",
+          "d_correct": false
+        }
+      ],
+      "e_named": true,
+      "d_named": false
+    }
+  ],
+  "applicable": 9,
+  "e_named": 9,
+  "d_named": 3
+}

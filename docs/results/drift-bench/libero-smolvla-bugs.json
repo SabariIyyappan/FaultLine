@@ -1,0 +1,61 @@
+{
+  "faultline_version": "0.1.0",
+  "stack": "libero-smolvla",
+  "capsules": [
+    "381e806da951245c64358db5d9fa9880675bd68db9cc7860bcc296c326f566e3",
+    "44a195fcfc7c3c671264a3d445ad4ddb47c49bbf6ce20c396c7a2210cd77b26e",
+    "1cadafa3e9b9d7bdb469722702545a0fc39336b43da7f75f2f555fd163899484"
+  ],
+  "bugs": [
+    {
+      "bug": "soft_reset",
+      "description": "soft reset instead of hard reset",
+      "expected_layers": [
+        "robot_object_state",
+        "scene_state"
+      ],
+      "applicable": true,
+      "reason": "",
+      "trials": [
+        {
+          "capsule_id": "381e806da951245c64358db5d9fa9880675bd68db9cc7860bcc296c326f566e3",
+          "e_layer": null,
+          "e_step": null,
+          "e_confirmed_layer": null,
+          "e_correct": false,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'image'",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "44a195fcfc7c3c671264a3d445ad4ddb47c49bbf6ce20c396c7a2210cd77b26e",
+          "e_layer": null,
+          "e_step": null,
+          "e_confirmed_layer": null,
+          "e_correct": false,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'image'",
+          "d_correct": false
+        },
+        {
+          "capsule_id": "1cadafa3e9b9d7bdb469722702545a0fc39336b43da7f75f2f555fd163899484",
+          "e_layer": null,
+          "e_step": null,
+          "e_confirmed_layer": null,
+          "e_correct": false,
+          "d_layer": "observation",
+          "d_step": 0,
+          "d_what": "observation 'image'",
+          "d_correct": false
+        }
+      ],
+      "e_named": false,
+      "d_named": false
+    }
+  ],
+  "applicable": 1,
+  "e_named": 0,
+  "d_named": 0
+}

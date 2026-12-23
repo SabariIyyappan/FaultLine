@@ -1,0 +1,364 @@
+{
+  "faultline_version": "0.1.0",
+  "stack": "libero-smolvla",
+  "condition": "cuda",
+  "setup_changes": {
+    "policy.config.deterministic": [
+      "False -> True"
+    ],
+    "policy.runtime.cuda": [
+      "None -> 13.2"
+    ],
+    "policy.runtime.device": [
+      "mps -> cuda"
+    ],
+    "policy.runtime.gpu": [
+      "None -> Tesla T4"
+    ],
+    "policy.runtime.python": [
+      "3.13.18 -> 3.12.3"
+    ]
+  },
+  "attempts": 0,
+  "a_seed": {
+    "hits": 0,
+    "trials": 0,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      1.0
+    ]
+  },
+  "b_seed_and_initial_state": {
+    "hits": 0,
+    "trials": 0,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      1.0
+    ]
+  },
+  "d_closed_loop": {
+    "hits": 10,
+    "trials": 12,
+    "rate": 0.8333333333333334,
+    "ci95": [
+      0.552,
+      0.953
+    ]
+  },
+  "d_open_loop": {
+    "hits": 12,
+    "trials": 12,
+    "rate": 1.0,
+    "ci95": [
+      0.7575,
+      1.0
+    ]
+  },
+  "e_closed_loop": {
+    "hits": 10,
+    "trials": 12,
+    "rate": 0.8333333333333334,
+    "ci95": [
+      0.552,
+      0.953
+    ]
+  },
+  "e_open_loop": {
+    "hits": 12,
+    "trials": 12,
+    "rate": 1.0,
+    "ci95": [
+      0.7575,
+      1.0
+    ]
+  },
+  "d_recovered": {
+    "hits": 10,
+    "trials": 12,
+    "rate": 0.8333333333333334,
+    "ci95": [
+      0.552,
+      0.953
+    ]
+  },
+  "e_recovered": {
+    "hits": 12,
+    "trials": 12,
+    "rate": 1.0,
+    "ci95": [
+      0.7575,
+      1.0
+    ]
+  },
+  "explanation_scored": 2,
+  "e_only_recovered": 2,
+  "d_only_recovered": 0,
+  "capsules": [
+    {
+      "capsule_id": "90d2509c12a6cf10f82101273dd889d03871c7c15411ff4ba5be232fb5ed823a",
+      "failure_mode": "timeout",
+      "seed": 1,
+      "initial_state_id": "1",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "ed5fd15c789f0b22d20e058d706641b1d96a150cc3bc0b0423f2d8adf76b1b9f",
+      "failure_mode": "timeout",
+      "seed": 2,
+      "initial_state_id": "2",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "2478ae32001a4943f9405c62909396cfde6f8d6677920d6e96b670beed4be686",
+      "failure_mode": "timeout",
+      "seed": 5,
+      "initial_state_id": "5",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": false,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": false,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": "predicted_action",
+      "e_confirmed_step": 0,
+      "e_confirmed_group": "policy",
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00415 > tolerance 1e-05. Cause: predicted_chunk (predicted_action) at step 0, error 0.00415 > tolerance 1e-05, confirmed by substitution."
+    },
+    {
+      "capsule_id": "8a41f8abe89cae2a0c9faf3fb683003146c66c7cda034fce53085aa5b4df70be",
+      "failure_mode": "timeout",
+      "seed": 7,
+      "initial_state_id": "7",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00409 > tolerance 1e-05. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "8fdd388011065d2395da32d741c46cf194a884f58d96807daa4978e17926e315",
+      "failure_mode": "timeout",
+      "seed": 8,
+      "initial_state_id": "8",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00556 > tolerance 1e-05. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "2d067871260ec7dceb251fcc09237220c8d1e0a2a92fd6d9f8127b13285397f8",
+      "failure_mode": "timeout",
+      "seed": 11,
+      "initial_state_id": "11",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00318 > tolerance 1e-05. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "d733e09b5768d366c2bfa07a4fa2245d65768a9794ff605582e7e87c03b49213",
+      "failure_mode": "timeout",
+      "seed": 15,
+      "initial_state_id": "15",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "2c3bdba321bfb32e8d41b686c359ccee3b58f4372946b861b8a3fee9e7ea0e18",
+      "failure_mode": "timeout",
+      "seed": 17,
+      "initial_state_id": "17",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "6191a27d4f60dfe03f10bb21d3d67aad558d957d35b0c5c182deb24734fe2bbc",
+      "failure_mode": "timeout",
+      "seed": 18,
+      "initial_state_id": "18",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "19fb125fc5d7ff68470be7a8ccc09836ea505615672d098d76cd18a0c882acfb",
+      "failure_mode": "timeout",
+      "seed": 21,
+      "initial_state_id": "21",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": false,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": false,
+      "e_open_loop": true,
+      "e_first_layer": "observation",
+      "e_first_step": 0,
+      "e_confirmed_layer": "predicted_action",
+      "e_confirmed_step": 0,
+      "e_confirmed_group": "policy",
+      "e_summary": "First divergence: state (observation) at step 0, error 2.38e-07 > tolerance 0. Cause: predicted_chunk (predicted_action) at step 0, error 0.00429 > tolerance 1e-05, confirmed by substitution."
+    },
+    {
+      "capsule_id": "f1c1ffb9f5a3388d808bc00914066865cc1a597b29361c2ecb3e5a155f978521",
+      "failure_mode": "timeout",
+      "seed": 24,
+      "initial_state_id": "24",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00536 > tolerance 1e-05. The outcome was still reproduced, so this divergence did not matter."
+    },
+    {
+      "capsule_id": "ceabad6d751cd280b53841398c9c63f57c5b47840812b37ac14999c7cb148639",
+      "failure_mode": "timeout",
+      "seed": 26,
+      "initial_state_id": "26",
+      "a_hits": 0,
+      "b_hits": 0,
+      "attempts": 0,
+      "d_closed_loop": true,
+      "d_open_loop": true,
+      "d_diff_step": 0,
+      "d_diff_group": "environment",
+      "d_diff_what": "observation 'image'",
+      "e_closed_loop": true,
+      "e_open_loop": true,
+      "e_first_layer": "predicted_action",
+      "e_first_step": 0,
+      "e_confirmed_layer": null,
+      "e_confirmed_step": null,
+      "e_confirmed_group": null,
+      "e_summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 0.00403 > tolerance 1e-05. The outcome was still reproduced, so this divergence did not matter."
+    }
+  ]
+}
