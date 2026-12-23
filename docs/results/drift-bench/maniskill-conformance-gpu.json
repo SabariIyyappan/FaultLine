@@ -1,0 +1,177 @@
+{
+  "schema_version": "0.2.0",
+  "faultline_version": "0.1.0",
+  "created_at": "2026-12-23T19:20:38+00:00",
+  "stack": "maniskill-pushcube",
+  "env_identity": {
+    "benchmark": "maniskill3",
+    "suite": null,
+    "task": "PushCube-v1",
+    "task_version": null,
+    "versions": {
+      "faultline-maniskill": "0.1.0",
+      "mani_skill": "3.0.1",
+      "sapien": "3.0.3",
+      "torch": "2.15.0",
+      "numpy": "2.5.5",
+      "physx_backend": "physx_cuda",
+      "parallel_scenes": "16"
+    },
+    "image_digest": null,
+    "reset_mode": null,
+    "initial_state_id": null,
+    "env_seed": 7
+  },
+  "policy_identity": {
+    "name": "ppo-pushcube",
+    "checkpoint": "pushcube_ppo.pt",
+    "content_hash": null,
+    "revision": "fcbc76b6a613ef1b",
+    "config": {
+      "hidden": 256,
+      "noise": "standard normal, one vector per step"
+    },
+    "processor_revision": null,
+    "action_chunk": {
+      "chunk_size": 1,
+      "n_action_steps": 1
+    },
+    "versions": {
+      "faultline-maniskill": "0.1.0",
+      "torch": "2.15.0",
+      "numpy": "2.5.5"
+    },
+    "runtime": {
+      "device": "cuda"
+    }
+  },
+  "declared": {
+    "policy": {
+      "stochastic_input_control": true,
+      "deterministic_inference": true,
+      "exposes_model_input": true
+    },
+    "env": {
+      "snapshot_restore": true,
+      "restageable_initial_condition": true,
+      "deterministic_physics": false,
+      "build_time_perturbations": false,
+      "step_perturbations": false
+    },
+    "measured": false
+  },
+  "measured": {
+    "policy": {
+      "stochastic_input_control": true,
+      "deterministic_inference": true,
+      "exposes_model_input": true
+    },
+    "env": {
+      "snapshot_restore": false,
+      "restageable_initial_condition": true,
+      "deterministic_physics": false,
+      "build_time_perturbations": false,
+      "step_perturbations": false
+    },
+    "measured": true
+  },
+  "checks": [
+    {
+      "name": "identity_stable",
+      "status": "pass",
+      "detail": "stable across repeated calls and a fresh process",
+      "measures": []
+    },
+    {
+      "name": "recipe_deterministic",
+      "status": "pass",
+      "detail": "nominal recipe is deterministic; no perturbation space declared",
+      "measures": []
+    },
+    {
+      "name": "reset_repeatable",
+      "status": "pass",
+      "detail": "same seed and initial state give the same initial observation",
+      "measures": [
+        "env.restageable_initial_condition"
+      ]
+    },
+    {
+      "name": "physics_deterministic",
+      "status": "warn",
+      "detail": "same state, actions, and draws diverge: channel 'cube_orientation' differs at step 0 (error 2.54e-06) (not declared)",
+      "measures": [
+        "env.deterministic_physics",
+        "env.step_perturbations"
+      ]
+    },
+    {
+      "name": "snapshot_restore",
+      "status": "fail",
+      "detail": "restore on the same instance differs from the uninterrupted run: channel 'cube_velocity' differs at step 0 (error 5.6e-06)",
+      "measures": [
+        "env.snapshot_restore"
+      ]
+    },
+    {
+      "name": "probe_moves_scene",
+      "status": "pass",
+      "detail": "every state channel changed during the probe episode",
+      "measures": []
+    },
+    {
+      "name": "inference_deterministic",
+      "status": "pass",
+      "detail": "same observation and stochastic input give the same output",
+      "measures": [
+        "policy.deterministic_inference"
+      ]
+    },
+    {
+      "name": "stochastic_input_control",
+      "status": "pass",
+      "detail": "supplied stochastic input is used verbatim and matters",
+      "measures": [
+        "policy.stochastic_input_control"
+      ]
+    },
+    {
+      "name": "channels_declared",
+      "status": "pass",
+      "detail": "7 channels emitted as declared",
+      "measures": []
+    },
+    {
+      "name": "model_input_exposed",
+      "status": "pass",
+      "detail": "a model-input channel is emitted",
+      "measures": [
+        "policy.exposes_model_input"
+      ]
+    },
+    {
+      "name": "action_chunk_shape",
+      "status": "pass",
+      "detail": "chunks have shape (1, 8)",
+      "measures": []
+    },
+    {
+      "name": "lifecycle_and_resume",
+      "status": "pass",
+      "detail": "callbacks arrive in order (state leaks after interruption need determinism to check)",
+      "measures": []
+    },
+    {
+      "name": "records_valid",
+      "status": "pass",
+      "detail": "records join, validate, and round-trip",
+      "measures": []
+    },
+    {
+      "name": "capabilities_verified",
+      "status": "fail",
+      "detail": "declared but not measured: env.snapshot_restore",
+      "measures": []
+    }
+  ]
+}

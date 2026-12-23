@@ -46,6 +46,12 @@ def rate(hits: int, n: int) -> str:
     return f"{hits}/{n} ({hits / n:.0%}; {low:.0%}-{high:.0%})" if n else "-"
 
 
+def open_loop(caps: list[dict], arm: str) -> str:
+    """Open-loop replay is skipped when the adapter cannot restore exactly."""
+    ran = [c[f"{arm}_open_loop"] for c in caps if c[f"{arm}_open_loop"] is not None]
+    return rate(sum(ran), len(ran)) if ran else "not run"
+
+
 def condition_rows(report: dict) -> list[str]:
     caps = report["capsules"]
     n = len(caps)
@@ -65,9 +71,9 @@ def condition_rows(report: dict) -> list[str]:
         f"| A seed | {rate(sum(c['a_hits'] for c in caps), tries)} tries | | |",
         f"| B + initial state | {rate(sum(c['b_hits'] for c in caps), tries)} tries | | |",
         f"| C/D careful team | {rate(sum(c['d_closed_loop'] for c in caps), n)} "
-        f"| {rate(sum(bool(c['d_open_loop']) for c in caps), n)} | {rate(sum(d), n)} |",
+        f"| {open_loop(caps, 'd')} | {rate(sum(d), n)} |",
         f"| E FaultLine | {rate(sum(c['e_closed_loop'] for c in caps), n)} "
-        f"| {rate(sum(bool(c['e_open_loop']) for c in caps), n)} | {rate(sum(e), n)} |",
+        f"| {open_loop(caps, 'e')} | {rate(sum(e), n)} |",
         "",
         f"Paired E vs D: E only {only_e}, D only {only_d}, "
         f"exact McNemar p = {mcnemar_exact(only_e, only_d):.3g}.",
@@ -107,6 +113,8 @@ def main() -> int:
     bug_totals: list[tuple[int, int, int]] = []
     for path in sorted(HERE.glob("*.json")):
         report = json.loads(path.read_text())
+        if "bugs" not in report and "condition" not in report:
+            continue  # an adapter-check report, not a bench result
         if "bugs" in report:
             lines += bug_rows(report)
             bug_totals.append((report["e_named"], report["d_named"], report["applicable"]))
@@ -123,10 +131,18 @@ def main() -> int:
         gap = (pooled_e - pooled_d) / pooled_n
         lines.append(
             f"- Criterion 1 (pooled {', '.join(CRITERION_1)}): E {rate(pooled_e, pooled_n)}, "
-            f"D {rate(pooled_d, pooled_n)}; gap {gap:+.0%} (needs at least +20 points)."
+            f"D {rate(pooled_d, pooled_n)}; gap {gap * 100:+.1f} points (needs at least +20 points)."
         )
     for e, d, n in bug_totals:
-        lines.append(f"- Criterion 2: FaultLine named {e} of {n}, the plain diff {d} of {n}.")
+        lines.append(
+            f"- Planted bugs, one stack: FaultLine named {e} of {n}, the plain diff {d} of {n}."
+        )
+    if bug_totals:
+        e, d, n = (sum(t[i] for t in bug_totals) for i in range(3))
+        lines.append(
+            f"- Criterion 2 (all stacks): FaultLine named {e} of {n}, the plain diff {d} of {n} "
+            "(needs FaultLine at least 8 of 10 and the diff at most 5)."
+        )
     print("\n".join(lines))
     return 0
 
