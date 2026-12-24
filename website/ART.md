@@ -1,0 +1,34 @@
+# Art credits and how to remake it
+
+All artwork is original to FaultLine. It is made in three steps: an image model draws a concept, a
+second model turns it into true pixels, and scripts and hand edits finish it.
+
+| Step | Tool | Version | Licence |
+| --- | --- | --- | --- |
+| Concepts | [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), run with [mflux](https://github.com/mflux-community/mflux) 0.25.0 | `mflux-community/flux2-klein-4b-mflux-q4` at `794cd159` | Apache-2.0 (model) |
+| Pixel sprites | [xpixel-flux2](https://github.com/rhinoc/xpixel-flux2) by rhinoc | code `2f388de1`, weights `aa051a63`, FLUX.2 VAE `e7b7dc27` | Code Apache-2.0, weights CC BY-SA 4.0 |
+| Palette and crack-smile | `art/finish_sprites.py` | this repository | Apache-2.0 |
+| 16 px icons | drawn by hand in `art/icons.json` | this repository | Apache-2.0 |
+
+The xpixel licence note says that images made with its weights are free to use. The weights
+themselves are not included here.
+
+Fonts: [Pixelify Sans](https://fontsource.org/fonts/pixelify-sans) and
+[Nunito](https://fontsource.org/fonts/nunito), both under the SIL Open Font License 1.1.
+
+## Remake the mascot concepts
+
+This needs an Apple silicon Mac. The prompts and seeds are in `art/concepts.json`. The tools live
+in their own environment, and output goes to the git-ignored `.faultline/art/`.
+
+```bash
+PY=.faultline/venvs/art/bin/python
+$PY website/art/generate_concepts.py .faultline/art/concepts
+$PY website/art/make_sprites.py .faultline/art a-belly=12 b-pill=23 c-globe=34
+$PY website/art/finish_sprites.py .faultline/art
+$PY website/art/contact_sheet.py .faultline/art a-belly=12 b-pill=23 c-globe=34
+```
+
+**Safety note:** at the pinned commit, `src/xpixel/pixel_decoder.py` line 155 calls `torch.load`
+with `weights_only=False`, which can run code from a downloaded file. The scripts here never call
+it, and we install the package with that line changed to `weights_only=True`. Do the same.
