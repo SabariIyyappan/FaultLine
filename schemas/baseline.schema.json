@@ -1,0 +1,293 @@
+{
+  "$defs": {
+    "ActionChunkConfig": {
+      "additionalProperties": false,
+      "description": "How the policy groups actions into chunks.",
+      "properties": {
+        "chunk_size": {
+          "description": "Number of actions predicted per inference.",
+          "minimum": 1,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "n_action_steps": {
+          "description": "Number of predicted actions executed per chunk.",
+          "minimum": 1,
+          "title": "N Action Steps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chunk_size",
+        "n_action_steps"
+      ],
+      "title": "ActionChunkConfig",
+      "type": "object"
+    },
+    "EnvIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which environment and task a rollout ran in.",
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "env_seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Seed"
+        },
+        "image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image digest, if any.",
+          "title": "Image Digest"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "reset_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example 'hard' or 'soft'.",
+          "title": "Reset Mode"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suite"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "task_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Version"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Simulator and benchmark versions, e.g. mujoco, libero.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "benchmark",
+        "task"
+      ],
+      "title": "EnvIdentity",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "PolicyIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which policy produced a rollout.",
+      "properties": {
+        "action_chunk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionChunkConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checkpoint": {
+          "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Config",
+          "type": "object"
+        },
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable content hash of the weights, when available.",
+          "title": "Content Hash"
+        },
+        "name": {
+          "description": "Policy family or adapter name, e.g. 'smolvla'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "processor_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision or hash of preprocessing/normalization.",
+          "title": "Processor Revision"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable checkpoint revision.",
+          "title": "Revision"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Device, CUDA, and runtime details.",
+          "title": "Runtime",
+          "type": "object"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Framework and library versions, e.g. lerobot, torch.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "checkpoint"
+      ],
+      "title": "PolicyIdentity",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/baseline.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "How often a policy fails clean episodes of a task, and in which ways.",
+  "properties": {
+    "base_seed": {
+      "title": "Base Seed",
+      "type": "integer"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "env_identity": {
+      "$ref": "#/$defs/EnvIdentity"
+    },
+    "episodes": {
+      "minimum": 1,
+      "title": "Episodes",
+      "type": "integer"
+    },
+    "failure_modes": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Failed episodes by failure mode.",
+      "title": "Failure Modes",
+      "type": "object"
+    },
+    "max_steps": {
+      "minimum": 1,
+      "title": "Max Steps",
+      "type": "integer"
+    },
+    "policy_identity": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "schema_version": {
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stack": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Stack"
+    }
+  },
+  "required": [
+    "created_at",
+    "stack",
+    "env_identity",
+    "policy_identity",
+    "episodes",
+    "failure_modes",
+    "base_seed",
+    "max_steps"
+  ],
+  "title": "Baseline",
+  "type": "object",
+  "x-faultline-schema-version": "0.2.0"
+}

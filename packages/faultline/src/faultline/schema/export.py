@@ -14,6 +14,7 @@ from faultline.schema.manifest import CapsuleManifest
 from faultline.schema.perturbation import PerturbationSpace
 from faultline.schema.records import InferenceRecord, StepRecord
 from faultline.schema.reproduction import ReproductionResult
+from faultline.schema.validation import Baseline, ValidationReport
 
 SCHEMA_BASE_URL = "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas"
 
@@ -26,6 +27,8 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "perturbation-space": PerturbationSpace,
     "calibration": Calibration,
     "conformance-report": ConformanceReport,
+    "baseline": Baseline,
+    "validation-report": ValidationReport,
 }
 
 
