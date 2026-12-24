@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
+- **Outcome (2026-12-23):** the drift bench passed both criteria; see
+  [the results](../results/drift-bench.md).
 
 ## Context
 

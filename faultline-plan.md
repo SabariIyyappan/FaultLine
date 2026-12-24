@@ -59,7 +59,7 @@ Two conclusions shape this plan:
 
 ### What three stacks showed, and what they did not
 
-Capsules brought back every evaluated failure exactly on the toy stack, on SmolVLA with LIBERO, and on Diffusion Policy with PushT. Seed-only reruns did not (0 of 60 tries, 76%, and 64%). But on all three, the only thing the seed missed was the model's noise. The simulators were deterministic, ran on the CPU, and ran in step with the model. A careful team that keeps the seed, initial state, noise seed, and every action gets the same result, and the scene snapshot added nothing.
+Capsules brought back every evaluated failure exactly on the toy stack, on SmolVLA with LIBERO, and on Diffusion Policy with PushT. Seed-only reruns did not (0 of 60 tries, 76%, and 64%). But on all three, the only thing the seed missed was the model's noise. The simulators were deterministic, ran on the CPU, and ran in step with the model. A careful team that keeps the seed, initial state, noise seed, and every action gets the same result, and the scene snapshot added nothing. The drift bench then reran failures after a change of hardware, library version, model timing, or physics backend. There a hand-built setup of seeds and logs lost 18 of 72, and FaultLine reproduced or explained all but one (`docs/results/drift-bench.md`).
 
 So beating seed-only is not enough. Teams lose failures when **something changed**: a library upgrade, another machine, GPU physics, model-server timing, a reset that does not repeat, or a preprocessing bug. Careful teams also miss state without knowing it: robosuite's sensor readings in LIBERO, pymunk's restore in PushT, and in other projects, seeds that were requested but never applied and normalization statistics that were silently missing. Recording is not the hard part; knowing that the recording is complete is. Stage 4 of the roadmap (section 17) tests FaultLine under such changes against a careful-team baseline, with pass and stop rules fixed in advance.
 
@@ -750,19 +750,17 @@ Connect a different policy and a different simulator using only the public guide
 
 Still open: a real outside team connecting its own stack. An AI agent is only an approximation of that.
 
-### 4. Prove it under drift (next)
+### 4. Prove it under drift (done: pass)
 
-The do-or-die test (ADR 0010). Capture failures on PushT and on SmolVLA with LIBERO, then rerun them after a change: other hardware, a library upgrade, async model timing, and GPU physics (ManiSkill3, time-boxed). Compare five arms: seed only; plus initial state; plus policy noise seed; plus every action (a careful team); and the FaultLine capsule. Plant about ten bugs with known causes and measure whether FaultLine names the layer, against a plain per-step diff.
+The do-or-die test (ADR 0010), with its protocol committed before any run in `docs/results/drift-bench-protocol.md`. Failures captured on PushT, SmolVLA with LIBERO, and ManiSkill3 on GPU physics were rerun after a change: other hardware, a library version, async model timing, and GPU physics. FaultLine was compared with a hand-built setup (seeds, noise seed, logged observations and actions, a per-step diff), and ten bugs with known causes were planted.
 
-The protocol is committed before any run, in `docs/results/drift-bench-protocol.md`:
+Result, in `docs/results/drift-bench.md`: **pass.** Under drift FaultLine reproduced or explained 71 of 72 failures, the hand-built setup 54 (+23.6 points, 20 needed). FaultLine named the cause of 9 of 10 planted bugs, the plain diff 3. The margin rests on counting explanations: on reproductions alone the gap is 16.7 points. Most of the gain comes from device changes, where a noise seed stops meaning the same numbers. FaultLine missed the one reset bug, because its restore overwrites what a faulty reset did.
 
-- **Pass:** under changes, the capsule re-executes or correctly explains at least 20 percentage points more failures than the careful-team arm, **and** FaultLine names the planted layer in at least 8 of 10 bugs where the plain diff names at most 5.
-- **Shrink:** only one holds. Keep that part as a small library and offer it upstream.
-- **Stop:** neither holds. Stop the reproduction pitch and publish the result.
-
-Stages 5 to 8 wait for a pass. The result is published whatever it is.
+Follow-ups from the result, in stage 5: a reset check, separate reporting of reproduced and explained failures, and failures other than timeouts on more than one task per stack.
 
 ### 5. Trust the failure
+
+Add a reset check: compare the environment's own reset with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore (drift bench). Report reproduced and explained failures separately wherever a rerun is summarized.
 
 Validate candidate failures with selective reruns and the statistical rules of section 4.5. Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
 
@@ -882,7 +880,7 @@ FaultLine is useful if it can prove the following end to end:
 15. A promoted regression capsule runs in CI and blocks a checkpoint that reintroduces a fixed failure.
 16. A team can record a failure from its own test loop without giving FaultLine control of that loop.
 
-The most important headline metric is the share of failures that FaultLine re-executes faithfully, or whose difference it correctly explains, **after something changed** (hardware, library versions, model timing, physics), compared with a careful team that kept the seed, initial state, noise seed, and every action. It comes with the share of planted bugs whose layer FaultLine names correctly. The earlier comparison with seed-only reruns is kept, but it measures only the easy case.
+The most important headline metric is the share of failures that FaultLine re-executes faithfully, or whose difference it correctly explains, **after something changed** (hardware, library versions, model timing, physics), compared with a hand-built setup that kept the seed, initial state, noise seed, and every action: what a team would otherwise build itself. Reproduced and explained failures are reported separately. It comes with the share of planted bugs whose layer FaultLine names correctly. The earlier comparison with seed-only reruns is kept, but it measures only the easy case.
 
 ### Headline metric protocol
 

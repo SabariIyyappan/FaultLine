@@ -15,9 +15,10 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 
 > **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
 > conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, and on Diffusion
-> Policy with PushT. So far its advantage is measured only against rerunning a saved seed, on
-> deterministic simulators; the [drift bench](docs/results/drift-bench-protocol.md) tests it against
-> a careful team after something changed. Validation, repair, and regression testing are planned.
+> Policy with PushT, and on ManiSkill3 with GPU physics. In the [drift bench](docs/results/drift-bench.md),
+> after a change of hardware, library version, model timing, or physics backend, it reproduced or
+> explained 71 of 72 failures, against 54 for a hand-built setup of seeds and logs. Validation,
+> repair, and regression testing are planned.
 > APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
 

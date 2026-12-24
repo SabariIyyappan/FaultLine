@@ -8,6 +8,10 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
+- Drift bench results ([write-up](docs/results/drift-bench.md)): FaultLine passes both pre-registered
+  criteria. It reproduced or explained 71 of 72 failures after a setup change, against 54 for a
+  hand-built setup, and named the cause of 9 of 10 planted bugs, against 3 for a plain diff. It
+  missed a reset bug, which its restore masks.
 - `faultline.Recorder` records failures from a test loop FaultLine does not run, including parallel
   episodes, loops without a seed, and steps before the first inference. `Recorder.for_stack` uses an
   installed stack so that new capsules can be replayed as far as their evidence allows (ADR 0008).
