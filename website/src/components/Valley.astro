@@ -79,6 +79,8 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
   .valley {
     /* Screen pixels per art pixel. Every sprite and layer uses it, so the grid always matches. */
     --px: 2px;
+    /* Art pixels of ground hidden below the frame, so phones can use a shorter one. */
+    --sink: 0;
 
     position: relative;
     height: clamp(290px, 38vw, 325px);
@@ -95,7 +97,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
 
   .layer {
     position: absolute;
-    inset: auto 0 calc(var(--bottom) * var(--px));
+    inset: auto 0 calc((var(--bottom) - var(--sink)) * var(--px));
     height: calc(var(--height) * var(--px));
     background-position: 50% 0;
     background-size: calc(640 * var(--px)) auto;
@@ -123,7 +125,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
   .stage {
     position: absolute;
     left: 50%;
-    bottom: calc(32 * var(--px));
+    bottom: calc((32 - var(--sink)) * var(--px));
   }
 
   .stage > * {
@@ -177,5 +179,19 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     /* Not hidden outright, so keyboard users keep their place. */
     opacity: 0;
     pointer-events: none;
+  }
+
+  @media (max-width: 699px) {
+    .valley {
+      --sink: 14;
+
+      height: 240px;
+    }
+
+    /* No room beside the wordmark, and the capsule is labelled. */
+    .sun,
+    figcaption {
+      display: none;
+    }
   }
 </style>
