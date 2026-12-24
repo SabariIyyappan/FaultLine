@@ -762,7 +762,7 @@ Follow-ups from the result, in stage 5: a reset check, separate reporting of rep
 
 Done: the reset check (ADR 0011). It compares a reset on a new scene with a reset after some steps and with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore. Comparing with the saved state alone would have missed the drift bench's bug. Reproduced, explained, and unexplained failures are reported separately.
 
-Validate candidate failures with selective reruns and the statistical rules of section 4.5 (`faultline validate`, built; first real results pending). Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
+Validate candidate failures with selective reruns and the statistical rules of section 4.5 (`faultline validate`, built; on PushT, two of three captured failures were rejected, one is flaky, and none was confirmed). Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
 
 ### 6. Fix it
 
