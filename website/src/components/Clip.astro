@@ -1,0 +1,68 @@
+---
+import clipDark from "../assets/clip-dark.mp4?url";
+import clipLight from "../assets/clip-light.mp4?url";
+import posterDark from "../assets/clip-dark.jpg";
+import posterLight from "../assets/clip-light.jpg";
+import facts from "../data/clip.json";
+
+const clips = [
+  { theme: "light", src: clipLight, poster: posterLight },
+  { theme: "dark", src: clipDark, poster: posterDark },
+];
+const label =
+  "Silent video of three robot-arm runs side by side: the original failure times out, the rerun from the seed succeeds, and the rerun from the capsule times out exactly as the original did.";
+---
+
+<section class="clip" id="demo">
+  <div class="wrap">
+    <h2>See a failure vanish, then come back</h2>
+    <p class="lead">
+      A robot policy, SmolVLA, is told to put two mugs on two plates. It fails. Rerun it from the
+      saved seed and the failure can vanish. Rerun it from the capsule and it returns, step for step.
+    </p>
+    {
+      clips.map(({ theme, src, poster }) => (
+        <video
+          class={`${theme}-only`}
+          src={src}
+          poster={poster.src}
+          width="1280"
+          height="720"
+          controls
+          muted
+          playsinline
+          preload="none"
+          aria-label={label}
+        />
+      ))
+    }
+    <p class="note">
+      Real runs in the LIBERO simulator, at 3x speed. This failure vanished in {facts.vanished} of {facts.attempts} seed
+      reruns. It is the second one tried: the first did not vanish in {facts.attempts}. The original is re-filmed from its
+      recorded actions.
+    </p>
+  </div>
+</section>
+
+<style>
+  .clip {
+    padding-block: 4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  video {
+    width: 100%;
+    height: auto;
+    margin-top: 1.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper);
+  }
+
+  .note {
+    max-width: 80ch;
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+</style>

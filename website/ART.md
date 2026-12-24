@@ -11,6 +11,8 @@ second model turns it into true pixels, and scripts and hand edits finish it.
 | Trees, bush, rock, cabin, sign | FLUX.2 klein and xpixel, as above; prompts in `art/props.json` | saved in `art/props/` | as above |
 | Sky, hills, ground, crack, cube, capsule | drawn in code, `art/scenery.py` | this repository | Apache-2.0 |
 | Concept palette and crack-smile | `art/finish_sprites.py` | this repository | Apache-2.0 |
+| Robot clip, posters and README GIF | filmed in the LIBERO simulator by `scripts/film_libero.py`, cut by `scripts/edit_clip.py` | this repository | Apache-2.0; scene assets from LIBERO |
+| Social image | composed by `art/social.py` from the art above | this repository | Apache-2.0 |
 | 16 px icons | drawn by hand in `art/icons.json` | this repository | Apache-2.0 |
 
 The xpixel licence note says that images made with its weights are free to use. The weights

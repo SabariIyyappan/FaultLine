@@ -24,3 +24,7 @@ The page shows real output, stored in `src/data/`:
 - `replay.json`: the replay demo, written by `scripts/export_replay.py` from PushT capsules. That
   script needs the PushT stack installed and takes several minutes, because the policy really runs.
   Its header explains how the example is chosen.
+- `clip.json` and `src/assets/clip-*`: the robot-arm clip. `scripts/film_libero.py` runs and films the
+  policy, which needs the LIBERO stack, and `scripts/edit_clip.py` cuts the footage. The edit also
+  writes the GIF in the main README.
+- `results.json`: the drift bench totals, copied from `docs/results/drift-bench.md`.
