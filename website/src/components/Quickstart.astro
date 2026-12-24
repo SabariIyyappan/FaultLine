@@ -1,0 +1,74 @@
+---
+import { site } from "../data/site";
+
+const commands = site.quickstart.join("\n");
+---
+
+<div class="quickstart">
+  <pre tabindex="0" aria-label="Quickstart commands"><code>{site.quickstart.map((line) => <span>{line}{"\n"}</span>)}</code></pre>
+  <button type="button" data-copy={commands} hidden>Copy</button>
+  <span class="sr-only" role="status"></span>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const status = button.nextElementSibling;
+    // Copying needs JavaScript, so the button only appears when it can work.
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      let message = "Copied!";
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      } catch {
+        message = "Select it";
+        const code = button.parentElement?.querySelector("code");
+        if (code) getSelection()?.selectAllChildren(code);
+      }
+      button.textContent = message;
+      if (status) status.textContent = message === "Copied!" ? "Commands copied" : "Commands selected";
+      setTimeout(() => {
+        button.textContent = "Copy";
+        if (status) status.textContent = "";
+      }, 1800);
+    });
+  }
+</script>
+
+<style>
+  .quickstart {
+    display: flex;
+    max-width: 100%;
+    border: 4px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    text-align: left;
+  }
+
+  pre {
+    min-width: 0;
+    margin: 0;
+    padding: 0.6rem 0.9rem;
+    overflow-x: auto;
+    font: 0.875rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  pre span::before {
+    content: "$ ";
+    color: #f9b184;
+  }
+
+  button {
+    flex: none;
+    min-width: 5.5rem;
+    border: 0;
+    border-left: 4px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font: 800 1rem var(--font-body);
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #f6cf72;
+  }
+</style>

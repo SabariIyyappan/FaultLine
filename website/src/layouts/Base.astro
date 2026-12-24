@@ -8,7 +8,8 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
-const canonical = new URL(import.meta.env.BASE_URL, Astro.site);
+const root = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const canonical = new URL(root, Astro.site);
 ---
 
 <!doctype html>
@@ -18,6 +19,10 @@ const canonical = new URL(import.meta.env.BASE_URL, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href={`${root}favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${root}favicon-32.png`} sizes="32x32" />
+    <link rel="apple-touch-icon" href={`${root}apple-touch-icon.png`} />
+    <meta name="theme-color" content="#9fd8e0" />
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />

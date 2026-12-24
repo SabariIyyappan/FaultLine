@@ -1,0 +1,188 @@
+---
+import capsule from "../assets/capsule.png";
+import clouds from "../assets/clouds.png";
+import cube from "../assets/cube.png";
+import faulty from "../assets/faulty.png";
+import ground from "../assets/ground.png";
+import hills from "../assets/hills.png";
+import meadow from "../assets/meadow.png";
+import mountains from "../assets/mountains.png";
+import sun from "../assets/sun.png";
+import layout from "../data/faulty.json";
+
+const layers = [
+  { name: "mountains", image: mountains, bottom: 62, depth: 0.45 },
+  { name: "hills", image: hills, bottom: 52, depth: 0.3 },
+  { name: "meadow", image: meadow, bottom: 36, depth: 0.14 },
+  { name: "ground", image: ground, bottom: 0, depth: 0 },
+];
+const url = (image: ImageMetadata) => `url("${image.src}")`;
+---
+
+<div class="valley" data-valley>
+  <div class="sun" style={{ backgroundImage: url(sun) }}></div>
+  <div class="clouds" style={{ backgroundImage: url(clouds) }}></div>
+  {
+    layers.map(({ name, image, bottom, depth }) => (
+      <div
+        class={`layer ${name}`}
+        style={{
+          backgroundImage: url(image),
+          "--height": image.height,
+          "--bottom": bottom,
+          "--depth": depth,
+        }}
+      />
+    ))
+  }
+  <div class="stage">
+    <button
+      type="button"
+      class="faulty"
+      aria-label="Poke Faulty the robot"
+      data-faulty
+      style={{ backgroundImage: url(faulty), "--w": layout.width, "--h": layout.height, "--n": layout.frames }}
+    ></button>
+    <div class="cube" data-cube hidden style={{ backgroundImage: url(cube) }}></div>
+    <button
+      type="button"
+      class="capsule"
+      aria-label="Replay the captured drop"
+      data-capsule
+      style={{ backgroundImage: url(capsule) }}
+    >
+      <span aria-hidden="true">Replay</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  import "../scripts/valley";
+</script>
+
+<style>
+  .valley,
+  .layer,
+  .clouds {
+    position: absolute;
+    inset: 0;
+  }
+
+  .valley {
+    overflow: hidden;
+    background: linear-gradient(
+      #9fd8e0 0 14%, #aedfe5 14% 28%, #bfe6ea 28% 42%, #d3eee6 42% 54%, #e8f3dc 54% 66%, #fbeecb 66%
+    );
+  }
+
+  .valley * {
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+  }
+
+  .layer {
+    top: auto;
+    bottom: calc(var(--bottom) * var(--px));
+    height: calc(var(--height) * var(--px));
+    background-position: 50% 0;
+    background-size: calc(640 * var(--px)) auto;
+    background-repeat: repeat-x;
+    transform: translateY(calc(var(--scroll, 0) * var(--depth) * 1px));
+  }
+
+  .sun {
+    position: absolute;
+    right: 20%;
+    bottom: calc(118 * var(--px));
+    width: calc(44 * var(--px));
+    height: calc(44 * var(--px));
+    background-size: 100%;
+  }
+
+  .clouds {
+    inset: 4% auto auto 0;
+    width: calc(100% + 640 * var(--px));
+    height: calc(80 * var(--px));
+    background-size: calc(640 * var(--px)) auto;
+    background-repeat: repeat-x;
+  }
+
+  /* A zero-size point in the middle of the grass line. Everything on it is placed in art pixels. */
+  .stage {
+    position: absolute;
+    left: 50%;
+    bottom: calc(54 * var(--px));
+  }
+
+  .stage > * {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .faulty {
+    left: calc(-70 * var(--px));
+    bottom: calc(-4 * var(--px));
+    width: calc(var(--w) * var(--px));
+    height: calc(var(--h) * var(--px));
+    background-size: calc(var(--n) * 100%) 100%;
+    background-position: calc(var(--frame, 0) * var(--w) * var(--px) * -1) 0;
+    cursor: pointer;
+  }
+
+  .cube {
+    left: calc(-46 * var(--px));
+    bottom: calc(58 * var(--px));
+    width: calc(16 * var(--px));
+    height: calc(16 * var(--px));
+    background-size: 100%;
+  }
+
+  .capsule {
+    left: calc(10 * var(--px));
+    bottom: calc(14 * var(--px));
+    width: calc(28 * var(--px));
+    height: calc(40 * var(--px));
+    background-size: 100%;
+    cursor: pointer;
+  }
+
+  .capsule span {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-top: 6px;
+    padding: 0 0.5rem;
+    translate: -50%;
+    background: var(--ink);
+    color: var(--paper);
+    font: 700 0.9375rem/1.5 var(--font-pixel);
+  }
+
+  .capsule[data-busy] {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .clouds {
+      animation: drift 260s linear infinite;
+    }
+
+    .capsule {
+      animation: float 3.2s steps(6) infinite alternate;
+    }
+
+    @keyframes drift {
+      to {
+        transform: translateX(calc(-640 * var(--px)));
+      }
+    }
+
+    @keyframes float {
+      to {
+        transform: translateY(calc(-5 * var(--px)));
+      }
+    }
+  }
+</style>

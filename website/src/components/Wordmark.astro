@@ -1,0 +1,70 @@
+---
+import { site } from "../data/site";
+---
+
+<h1 class="wordmark">
+  <span class="sr-only">{site.name}</span>
+  <span class="half upper" aria-hidden="true">{site.name}</span>
+  <span class="half lower" aria-hidden="true">{site.name}</span>
+</h1>
+
+<style>
+  /* Two copies of the word, cut along the same zigzag and pushed apart like a real fault. */
+  .wordmark {
+    --d: calc(var(--px) * 1);
+    position: relative;
+    display: grid;
+    margin: 0 0 -0.16em;
+    font-size: clamp(3.75rem, 17.5vw, 15rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--paper);
+  }
+
+  .half {
+    grid-area: 1 / 1;
+    padding: 0.06em 0.08em 0.16em;
+    text-shadow:
+      calc(var(--d) * -1) 0 var(--ink),
+      var(--d) 0 var(--ink),
+      0 calc(var(--d) * -1) var(--ink),
+      calc(var(--d) * -1) calc(var(--d) * -1) var(--ink),
+      var(--d) calc(var(--d) * -1) var(--ink),
+      calc(var(--d) * -1) var(--d) var(--ink),
+      var(--d) var(--d) var(--ink),
+      0 calc(var(--d) * 2) var(--coral),
+      calc(var(--d) * -1) calc(var(--d) * 2) var(--ink),
+      var(--d) calc(var(--d) * 2) var(--ink),
+      calc(var(--d) * -1) calc(var(--d) * 3) var(--ink),
+      var(--d) calc(var(--d) * 3) var(--ink),
+      0 calc(var(--d) * 4) var(--ink);
+  }
+
+  .upper {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 40%, 91% 52%, 83% 44%, 72% 60%, 63% 49%,
+      52% 62%, 44% 50%, 33% 63%, 24% 53%, 12% 66%, 0 56%
+    );
+  }
+
+  .lower {
+    clip-path: polygon(
+      0 100%, 100% 100%, 100% 40%, 91% 52%, 83% 44%, 72% 60%, 63% 49%,
+      52% 62%, 44% 50%, 33% 63%, 24% 53%, 12% 66%, 0 56%
+    );
+    transform: translate(calc(var(--px) * 3), calc(var(--px) * 2));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lower {
+      animation: slip 900ms 500ms steps(4) backwards;
+    }
+
+    @keyframes slip {
+      from {
+        transform: none;
+      }
+    }
+  }
+</style>
