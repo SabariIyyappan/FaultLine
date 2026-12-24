@@ -1,0 +1,17 @@
+# FaultLine website
+
+A static one-page site built with [Astro](https://astro.build). It is separate from the Python
+workspace and needs Node 22.23.4 or newer.
+
+```bash
+npm ci
+npm run dev        # local server with live reload
+npm run check      # type-check
+npm run build      # static output in dist/
+```
+
+The site is served from `/` by default. To build for GitHub Pages, set the base path:
+
+```bash
+SITE_BASE=/FaultLine npm run build
+```

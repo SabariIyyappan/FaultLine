@@ -1,0 +1,9 @@
+---
+import Hero from "../components/Hero.astro";
+import Base from "../layouts/Base.astro";
+import { site } from "../data/site";
+---
+
+<Base title={`${site.name}: ${site.tagline}`} description={site.description}>
+  <Hero />
+</Base>

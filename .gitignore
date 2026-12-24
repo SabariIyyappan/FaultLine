@@ -21,6 +21,10 @@ runs/
 *.sqlite-wal
 *.sqlite-shm
 
+# Website
+node_modules/
+.astro/
+
 # OS / editors
 .DS_Store
 .idea/
