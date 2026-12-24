@@ -22,7 +22,7 @@ const steps = [
   },
   {
     title: "Find the first divergence",
-    text: "When a rerun drifts, FaultLine finds the first value that differs, then puts the original back to confirm the cause. The command is faultline diff.",
+    text: "When a rerun drifts, FaultLine finds the first value that differs, then puts the original back to confirm the cause.",
     run: { output: [terminal.diagnosis.summary] },
     note: true,
   },
@@ -41,6 +41,7 @@ const steps = [
               <p>{text}</p>
               {note && (
                 <p class="note">
+                  Run it with <code>faultline diff</code>.
                   A saved diagnosis from the <a href={site.results}>drift bench</a>: a Diffusion Policy failure on PushT,
                   rerun after moving the model from a Mac GPU to an NVIDIA GPU.
                 </p>
@@ -59,11 +60,6 @@ const steps = [
     padding-block: 4rem 5rem;
     border-top: 1px solid var(--line);
     background: var(--raised);
-  }
-
-  h2 {
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-    letter-spacing: -0.02em;
   }
 
   ol {
