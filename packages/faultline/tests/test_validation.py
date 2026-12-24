@@ -200,6 +200,9 @@ def test_validated_alone_can_fail_the_correction_for_many(
     assert [r.verdict.value for r in reports] == ["validated", "flaky"]
     assert "not when corrected" in reports[1].summary
     assert store.state(capsules[1].capsule_id) is LifecycleState.FLAKY
+    # Alone, the same attempts would pass without the correction.
+    with pytest.raises(NotValidatableError, match="already flaky"):
+        validate_capsules(stack, store, capsules[1:], baseline=baseline, baseline_ref=ref)
 
 
 def test_interrupted_run_resumes_to_the_same_verdict(

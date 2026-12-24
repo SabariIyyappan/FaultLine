@@ -32,7 +32,6 @@ from faultline.validation.rule import decide, sequential_p_value, threshold
 
 Progress = Callable[[str], None]
 ACTOR = "faultline validate"
-OPEN_STATES = (LifecycleState.CANDIDATE, LifecycleState.FLAKY)
 
 
 class NotValidatableError(RuntimeError):
@@ -48,7 +47,8 @@ def _problem(store: CapsuleStore, capsule: LoadedCapsule) -> str | None:
     state = store.state(capsule.capsule_id)
     if manifest.outcome.success:
         return "it recorded a success, not a failure"
-    if state not in OPEN_STATES:
+    # Flaky is final too: alone, the same attempts would escape the correction for many.
+    if state is not LifecycleState.CANDIDATE:
         return f"it is already {state.value}"
     if manifest.episode.start_step != 0:
         return (

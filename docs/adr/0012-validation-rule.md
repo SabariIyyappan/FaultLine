@@ -42,6 +42,10 @@ alone but not together is flaky.
 **Repeating does not help.** Noise seeds come from the capsule ID, so running the same validation
 again gives the same attempts. A verdict cannot be improved by trying again.
 
+**Every verdict is final** (added after the first real run). A flaky capsule could be validated again
+alone, which kept its attempts but dropped the correction for many. `faultline validate` now accepts
+only candidates. The [first run's](../results/pusht-validation.md) verdicts were not affected.
+
 **Deterministic stacks.** If the policy draws no noise and both inference and physics repeat, further
 reruns carry no information. One rerun decides, and the report says so instead of giving a rate.
 
