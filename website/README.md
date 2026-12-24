@@ -15,3 +15,12 @@ The site is served from `/` by default. To build for GitHub Pages, set the base 
 ```bash
 SITE_BASE=/FaultLine npm run build
 ```
+
+## Recorded data
+
+The page shows real output, stored in `src/data/`:
+
+- `terminal.json`: the terminal text, copied from `faultline` runs on the toy stack.
+- `replay.json`: the replay demo, written by `scripts/export_replay.py` from PushT capsules. That
+  script needs the PushT stack installed and takes several minutes, because the policy really runs.
+  Its header explains how the example is chosen.
