@@ -14,6 +14,11 @@ from faultline.schema.divergence import (
     ConfirmationMethod,
     DivergenceCandidate,
     DivergenceReport,
+    ReproductionVerdict,
+    ResetCheck,
+    ResetComparison,
+    ResetDifference,
+    ResetStatus,
 )
 from faultline.schema.identity import ActionChunkConfig, EnvIdentity, PolicyIdentity
 from faultline.schema.lifecycle import (
@@ -84,6 +89,11 @@ __all__ = [
     "PolicyIdentity",
     "ReproductionLevel",
     "ReproductionResult",
+    "ReproductionVerdict",
+    "ResetCheck",
+    "ResetComparison",
+    "ResetDifference",
+    "ResetStatus",
     "SourceRef",
     "StepRecord",
     "VerificationMode",
