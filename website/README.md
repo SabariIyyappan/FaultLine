@@ -28,3 +28,9 @@ The page shows real output, stored in `src/data/`:
   policy, which needs the LIBERO stack, and `scripts/edit_clip.py` cuts the footage. The edit also
   writes the GIF in the main README.
 - `results.json`: the drift bench totals, copied from `docs/results/drift-bench.md`.
+
+## Publishing
+
+`.github/workflows/website.yml` checks and builds the site on every pull request. After a merge to
+`main`, it also publishes to GitHub Pages. The repository's Pages source must be set to
+**GitHub Actions**.
