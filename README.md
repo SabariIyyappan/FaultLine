@@ -31,6 +31,8 @@ uv run faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20
 uv run faultline list
 uv run faultline replay <capsule>                         # action replay: exact?
 uv run faultline rerun <capsule> --fresh-noise -n 30 --reference-rate 0.05
+uv run faultline baseline --stack mujoco-toy              # how often do clean episodes fail?
+uv run faultline validate <capsule>                       # is this failure more than chance?
 uv run faultline calibrate --stack mujoco-toy             # per-channel noise floors on this machine
 uv run faultline diff <capsule>                           # where and why reproduction diverged
 ```

@@ -219,6 +219,9 @@ def show(
             typer.echo(
                 f"history   {transition.at} {transition.to_state.value} by {transition.actor}"
             )
+            summary = transition.evidence.get("summary")
+            if summary:
+                typer.echo(f"          {summary}")
         for attempt in capsule_store.attempts(ref):
             typer.echo(
                 f"attempt   {attempt.kind.value}: {attempt.level.value} "
@@ -377,6 +380,119 @@ def calibrate(
         typer.echo(
             f"  {name:<18} noise floor {channel.noise_floor:.3g}  tolerance {channel.tolerance:.3g}"
         )
+
+
+@app.command()
+def baseline(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    episodes: Annotated[int, typer.Option(min=1, help="Number of clean episodes.")] = 50,
+    seed: Annotated[
+        int, typer.Option(help="Seed of the first episode; keep it apart from capture seeds.")
+    ] = 1_000_000,
+    max_steps: Annotated[int | None, typer.Option(help="Override the step budget.")] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+) -> None:
+    """Measure how often the policy fails clean episodes, for `faultline validate`."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.store.index import CapsuleStore
+    from faultline.validation import measure_baseline
+
+    loaded = _load_stack(stack)
+    try:
+        with CapsuleStore(store) as capsule_store:
+            result = measure_baseline(
+                loaded,
+                capsule_store,
+                episodes=episodes,
+                base_seed=seed,
+                max_steps=max_steps,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+            ref = capsule_store.save_baseline(result)
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        loaded.close()
+    typer.echo(f"baseline {ref[:12]}: {result.failures}/{result.episodes} clean episodes failed")
+    for mode, count in sorted(result.failure_modes.items()):
+        typer.echo(f"  {mode:<18} {count}/{result.episodes}")
+
+
+@app.command()
+def validate(
+    refs: Annotated[list[str], typer.Argument(help="Capsule IDs, unique prefixes, or aliases.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsules' stack.")] = None,
+    baseline: Annotated[
+        str, typer.Option(help="Baseline ID, or 'latest' for the stack.")
+    ] = "latest",
+    alpha: Annotated[float, typer.Option(help="Chance of a false verdict per capsule.")] = 0.05,
+    margin: Annotated[float, typer.Option(help="How far above the clean rate it must be.")] = 0.10,
+    look: Annotated[
+        list[int] | None,
+        typer.Option(help="Attempts at which to decide; repeatable. Default 5, 10, 20, 40."),
+    ] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON reports here.")] = None,
+) -> None:
+    """Rerun failures with fresh noise and decide which ones are more than chance."""
+    from pydantic import ValidationError
+
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.schema import ValidationRule
+    from faultline.store.index import CapsuleStore
+    from faultline.validation import NotValidatableError, require_validatable, validate_capsules
+
+    try:
+        rule = ValidationRule(
+            alpha=alpha, margin=margin, **({"looks": tuple(look)} if look else {})
+        )
+    except ValidationError as error:
+        typer.echo("; ".join(e["msg"] for e in error.errors()), err=True)
+        raise typer.Exit(code=2) from error
+    loaded: Stack | None = None
+    try:
+        with CapsuleStore(store) as capsule_store, _explain_refusal():
+            capsules = [capsule_store.get(ref) for ref in refs]
+            names = {_stack_for(c.manifest.source.stack, stack) for c in capsules}
+            if len(names) != 1:
+                raise NotValidatableError(f"capsules come from several stacks: {sorted(names)}")
+            name = names.pop()
+            if baseline == "latest":
+                found = capsule_store.latest_baseline(name)
+                if found is None:
+                    raise NotValidatableError(
+                        f"no baseline for {name!r}; run `faultline baseline --stack {name}` first"
+                    )
+                baseline_ref, reference = found
+            else:
+                baseline_ref, reference = baseline, capsule_store.get_baseline(baseline)
+            require_validatable(capsule_store, capsules)  # before loading a stack
+            loaded = _load_stack(name)
+            reports = validate_capsules(
+                loaded,
+                capsule_store,
+                capsules,
+                baseline=reference,
+                baseline_ref=baseline_ref,
+                rule=rule,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (NotValidatableError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    if out is not None:
+        body = ",\n".join(r.model_dump_json(indent=2) for r in reports)
+        out.write_text(f"[\n{body}\n]\n", encoding="utf-8")
+    for report in reports:
+        typer.echo(f"{report.capsule_id[:12]}  {report.verdict.value}: {report.summary}")
 
 
 @app.command()
