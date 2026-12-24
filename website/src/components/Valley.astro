@@ -35,6 +35,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
       />
     ))
   }
+  <slot />
   <div class="stage">
     <button
       type="button"
@@ -80,7 +81,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     --px: 2px;
 
     position: relative;
-    height: 270px;
+    height: clamp(290px, 38vw, 325px);
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -103,8 +104,8 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
 
   .sun {
     position: absolute;
-    right: 24%;
-    bottom: calc(86 * var(--px));
+    right: 15%;
+    bottom: calc(104 * var(--px));
     width: calc(44 * var(--px));
     height: calc(44 * var(--px));
     background-size: 100%;
