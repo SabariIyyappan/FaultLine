@@ -1,0 +1,273 @@
+---
+import data from "../data/replay.json";
+import { site } from "../data/site";
+
+type Path = typeof data.original;
+
+const steps = (path: Path) => path.agentX.length;
+const outcome = (path: Path) => {
+  const covered = Math.floor(path.coverage[path.coverage.length - 1] * 100);
+  return path.success
+    ? `Succeeded, ${covered}% covered`
+    : `Timed out, ${covered}% covered`;
+};
+const exact = data.rerunLevel === "exact_execution_replay";
+const views = [
+  {
+    id: "original",
+    title: "Original failure",
+    text: `Captured with seed ${data.seed}. It ran out of time.`,
+    path: data.original,
+  },
+  {
+    id: "rerun",
+    title: "Rerun from the capsule",
+    text: exact
+      ? "The model runs again with its recorded noise. Every step matches the original."
+      : "The model runs again with its recorded noise.",
+    path: data.rerun,
+  },
+  {
+    id: "seedOnly",
+    title: "Rerun from the seed",
+    text: "Same seed, same starting scene, but the model draws new noise.",
+    path: data.seedOnly,
+  },
+];
+const { attempts, attemptsPassed: passed } = data;
+const solvedAt = data.seedOnly.success ? steps(data.seedOnly) : null;
+const summary =
+  passed > 0
+    ? `With only the seed, the failure vanished in ${passed} of ${attempts} reruns.`
+    : `The failure also happened in all ${attempts} reruns from the seed, but along a different path.`;
+---
+
+<section class="demo" id="boards" data-replay>
+  <div class="wrap">
+    <h2>Step through one yourself</h2>
+    <p class="lead">
+      A second policy, Diffusion Policy, pushes a T-shaped block onto the green target. {summary} The capsule
+      brought it back{exact ? " exactly" : ""}.
+    </p>
+    <div class="views">
+      {
+        views.map(({ id, title, text, path }) => (
+          <article data-view={id}>
+            <h3>{title}</h3>
+            <canvas
+              width="208"
+              height="208"
+              role="img"
+              aria-label={`${title}: ${outcome(path)} after ${steps(path)} steps`}
+            />
+            <div class="meter" aria-hidden="true">
+              <span data-bar style={{ width: `${path.coverage[path.coverage.length - 1] * 100}%` }} />
+            </div>
+            <p class="status" data-status data-tone={path.success ? "good" : "bad"}>
+              {outcome(path)}
+            </p>
+            <p>{text}</p>
+          </article>
+        ))
+      }
+    </div>
+    <div class="controls" data-controls hidden>
+      <button type="button" class="play" data-play>Play</button>
+      <input type="range" min="0" value="0" data-step aria-label="Step of the replay" />
+      <span class="label" data-label></span>
+      {
+        solvedAt !== null && (
+          <button type="button" data-jump={solvedAt - 1}>
+            Go to step {solvedAt}, where the seed rerun succeeds
+          </button>
+        )
+      }
+    </div>
+    <details>
+      <summary>How this example was chosen</summary>
+      <p>
+        It is the first failure captured for the <a href={site.results}>drift bench</a>, not a picked
+        one. It was rerun once from its capsule and {attempts} times from its seed. The rule, set
+        before any rerun, was to show the first seed rerun that succeeded: here, attempt{" "}
+        {data.attemptShown}. The boards are drawn from the recorded positions, not filmed, and cropped to the area the runs use. A run
+        succeeds when more than 95% of the target is covered, marked on each bar.
+      </p>
+    </details>
+  </div>
+</section>
+
+<script>
+  import "../scripts/replay";
+</script>
+
+<style>
+  .demo {
+    padding-block: 4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .views {
+    display: grid;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  article {
+    max-width: 384px;
+  }
+
+  h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    image-rendering: pixelated;
+  }
+
+  .meter {
+    position: relative;
+    height: 8px;
+    margin-top: 0.75rem;
+    background: var(--line);
+  }
+
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--reproduced);
+  }
+
+  .meter::after {
+    content: "";
+    position: absolute;
+    inset: -3px auto -3px 95%;
+    width: 2px;
+    background: var(--ink);
+  }
+
+  article p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  article .status {
+    color: var(--ink);
+    font: 600 0.875rem/1.6 var(--font-mono);
+  }
+
+  article .status[data-tone="good"] {
+    color: var(--green);
+  }
+
+  article .status[data-tone="bad"] {
+    color: var(--coral);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 1.75rem;
+  }
+
+  .controls[hidden] {
+    display: none;
+  }
+
+  button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font: 600 0.9375rem var(--font-body);
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+
+  .play {
+    min-width: 6.5rem;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .play:hover {
+    background: var(--coral);
+    color: var(--paper);
+  }
+
+  input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    height: 2rem;
+    accent-color: var(--coral);
+  }
+
+  .label {
+    min-width: 8.5rem;
+    font: 0.875rem var(--font-mono);
+  }
+
+  details {
+    max-width: 72ch;
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  summary {
+    width: fit-content;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  details p {
+    margin-top: 0.5rem;
+  }
+
+  @media (max-width: 719px) {
+    /* Small enough that a phone shows more than one board while they play. */
+    article {
+      display: grid;
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+      column-gap: 1rem;
+      align-content: start;
+      max-width: none;
+    }
+
+    article h3 {
+      grid-column: 1 / -1;
+    }
+
+    canvas {
+      grid-row: 2 / span 4;
+    }
+
+    .meter {
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .views {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+  }
+</style>

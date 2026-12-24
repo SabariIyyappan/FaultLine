@@ -1,0 +1,66 @@
+{
+  "palette": {
+    "K": "#2b2438",
+    "W": "#fdf3df",
+    "C": "#e8694a",
+    "G": "#a9dccf",
+    "H": "#f2fffa",
+    "M": "#5d9a5a"
+  },
+  "icons": {
+    "a-belly": [
+      "........CC......",
+      ".......KCC......",
+      "....KKKKKKKK....",
+      "...KWWWWWWWWK...",
+      "...KWKWWWWKWK...",
+      "...KWKWWWWKWK...",
+      "...KKKKKKKKKK...",
+      "..KGGGGGGGGGGK..",
+      ".KGHHGGGGGGGGGK.",
+      ".KGKGGGGGGGGKGK.",
+      ".KGGKGGKKGGKGGK.",
+      ".KGGGKKGGKKGGGK.",
+      ".KGGGGGGGGGGGGK.",
+      "..KGGGGGGGGGGK..",
+      "...KKKKKKKKKK...",
+      "...KK......KK..."
+    ],
+    "b-pill": [
+      "....KKKKKKKK....",
+      "...KCCCCCCCCK...",
+      "..KCHHCCCCCCCK..",
+      "..KCHCCCCCCCCK..",
+      "..KCCKCCCCKCCK..",
+      "..KCCKCCCCKCCK..",
+      "..KCCCCCCCCCCK..",
+      "..KKCCCCCCCCKK..",
+      "..KCKCCKKCCKCK..",
+      "..KGGKKGGKKGGK..",
+      "..KGGGGGGGGGGK..",
+      "..KGHGGGGGGGGK..",
+      "..KGHGGGGGGGGK..",
+      "..KGGGGGGGGGGK..",
+      "...KGGGGGGGGK...",
+      "....KKKKKKKK...."
+    ],
+    "c-globe": [
+      ".....MM..MM.....",
+      "......MMMM......",
+      "....KKKMMKKK....",
+      "..KKGGGGGGGGKK..",
+      ".KGHHGGGGGGGGGK.",
+      ".KGHGGGGGGGGGGK.",
+      "KGGGKKGGGGKKGGGK",
+      "KGGGKKGGGGKKGGGK",
+      "KGGGGGGGGGGGGGGK",
+      "KGGKGGGGGGGGKGGK",
+      ".KGGKGGKKGGKGGK.",
+      ".KGGGKKGGKKGGGK.",
+      ".KKMMMMMMMMMMKK.",
+      "..KMMMMMMMMMMK..",
+      "...KKKKKKKKKK...",
+      "...KK......KK..."
+    ]
+  }
+}

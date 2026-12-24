@@ -1,0 +1,61 @@
+---
+import "@fontsource/pixelify-sans/latin-700.css";
+import { site } from "../data/site";
+---
+
+{/* Decoration: the page title is the headline, and the nav already names the project. */}
+<div class="wordmark" aria-hidden="true">
+  <span class="half upper">{site.name}</span>
+  <span class="half lower">{site.name}</span>
+</div>
+
+<style>
+  /* Two copies of the word, cut along the same zigzag and pushed apart like a real fault. */
+  .wordmark {
+    --outline: #231f2b;
+    --d: calc(var(--px) * 1);
+    position: absolute;
+    inset: 10px 0 auto;
+    display: grid;
+    justify-content: center;
+    font: 700 clamp(3.25rem, 14vw, 5.75rem) "Pixelify Sans", var(--font-mono);
+    line-height: 0.95;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fdf3df;
+  }
+
+  .half {
+    grid-area: 1 / 1;
+    padding: 0.06em 0.08em 0.16em;
+    text-shadow:
+      calc(var(--d) * -1) 0 var(--outline),
+      var(--d) 0 var(--outline),
+      0 calc(var(--d) * -1) var(--outline),
+      calc(var(--d) * -1) calc(var(--d) * -1) var(--outline),
+      var(--d) calc(var(--d) * -1) var(--outline),
+      calc(var(--d) * -1) var(--d) var(--outline),
+      var(--d) var(--d) var(--outline),
+      0 calc(var(--d) * 2) #e8694a,
+      calc(var(--d) * -1) calc(var(--d) * 2) var(--outline),
+      var(--d) calc(var(--d) * 2) var(--outline),
+      calc(var(--d) * -1) calc(var(--d) * 3) var(--outline),
+      var(--d) calc(var(--d) * 3) var(--outline),
+      0 calc(var(--d) * 4) var(--outline);
+  }
+
+  .upper {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 40%, 91% 52%, 83% 44%, 72% 60%, 63% 49%,
+      52% 62%, 44% 50%, 33% 63%, 24% 53%, 12% 66%, 0 56%
+    );
+  }
+
+  .lower {
+    clip-path: polygon(
+      0 100%, 100% 100%, 100% 40%, 91% 52%, 83% 44%, 72% 60%, 63% 49%,
+      52% 62%, 44% 50%, 33% 63%, 24% 53%, 12% 66%, 0 56%
+    );
+    transform: translate(calc(var(--px) * 3), calc(var(--px) * 2));
+  }
+</style>

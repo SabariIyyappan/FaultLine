@@ -1,0 +1,32 @@
+{
+  "style": "Cosy 16-bit pixel art game sprite, chunky visible pixels, clean dark plum outline, flat shading, limited warm palette of cream, coral orange, moss green and pale aqua. Full body, front view, centered, whole character visible, plain flat pure white background, no text, no shadow.",
+  "directions": {
+    "a-belly": {
+      "seeds": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "prompt": "One small friendly robot with a small cream metal head and a very large perfectly round glass belly. The belly is an empty, plain pale aqua glass orb with a soft shine. The face has only two round shiny black eyes and no mouth. Tiny stubby cream arms, short cream legs, a coral orange ball on a short antenna."
+    },
+    "b-pill": {
+      "seeds": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "prompt": "One small friendly robot whose entire body is a single upright capsule, a short chubby rounded pill shape. The top half is a smooth coral orange metal cap with two rivets, a short antenna and two round shiny black eyes. The bottom half is empty, plain pale aqua glass with a soft shine. No mouth, no separate head. Two tiny stubby cream arms, two tiny cream feet."
+    },
+    "c-globe": {
+      "seeds": [
+        31,
+        32,
+        33,
+        34
+      ],
+      "prompt": "One small friendly robot shaped like a fishbowl on legs. Its body is one wide round empty pale aqua glass globe with a soft shine and two large round shiny black eyes. No mouth. The globe sits in a chunky moss green metal base with two short legs and tiny arms, and a small green leaf sprout grows from the top."
+    }
+  }
+}

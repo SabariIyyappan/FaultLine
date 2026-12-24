@@ -1,6 +1,8 @@
-# FaultLine
+<h1><img src="website/src/assets/logo.svg" alt="" width="40" height="40" align="top"> FaultLine</h1>
 
 **Replayable failure capsules for learned robot policies.**
+
+![Three robot-arm runs side by side. The original failure times out, a rerun from the seed succeeds, and a rerun from the capsule times out exactly as the original did.](docs/assets/faultline-clip.gif)
 
 A robot policy fails during evaluation. Someone saves the seed. Later the same seed passes, and the
 failure is gone. FaultLine fixes that loop: it captures a failure as a versioned **failure capsule**

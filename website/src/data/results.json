@@ -1,0 +1,9 @@
+{
+  "source": "docs/results/drift-bench.md",
+  "total": 72,
+  "arms": [
+    { "name": "FaultLine", "reproduced": 62, "explained": 9, "unexplained": 1 },
+    { "name": "Hand-built seeds and logs", "reproduced": 50, "explained": 4, "unexplained": 18 }
+  ],
+  "bugs": { "planted": 10, "faultline": 9, "logDiff": 3 }
+}

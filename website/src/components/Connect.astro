@@ -1,0 +1,103 @@
+---
+import { site } from "../data/site";
+
+const levels = [
+  {
+    title: "Record",
+    text: "Add a few calls to the test loop you already have. Every failed episode becomes a capsule you can inspect.",
+  },
+  {
+    title: "Connect",
+    text: "Write a policy adapter and an environment adapter to unlock replay, reruns and diagnosis. FaultLine then measures what your stack can really reproduce.",
+  },
+];
+const snippet = `recorder = Recorder(
+    "faultline-store",
+    policy=PolicyIdentity(...),
+    env=EnvIdentity(...),
+)
+
+with recorder.episode(observation=obs, seed=7) as episode:
+    # in your loop
+    episode.inference(obs, chunk)  # after each prediction
+    episode.step(action, obs)      # after each step
+    # when it finishes
+    episode.end(success=success)`;
+---
+
+<section class="connect" id="connect">
+  <div class="wrap">
+    <h2>Bring your own stack</h2>
+    <p class="lead">Keep your policy, simulator and test loop. Everything stays on your machine.</p>
+    <div class="columns">
+      <ol>
+        {
+          levels.map(({ title, text }) => (
+            <li>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+        <li class="more"><a href={site.docs}>Read the guide</a></li>
+      </ol>
+      <pre tabindex="0" role="group" aria-label="Recorder example"><code>{snippet}</code></pre>
+    </div>
+  </div>
+</section>
+
+<style>
+  .connect {
+    padding-block: 4rem;
+    border-top: 1px solid var(--line);
+    background: var(--raised);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem 3rem;
+    margin-top: 2rem;
+  }
+
+  ol {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  li p {
+    max-width: 48ch;
+    margin-top: 0.35rem;
+    color: var(--muted);
+  }
+
+  .more {
+    font-weight: 600;
+  }
+
+  pre {
+    align-self: start;
+    margin: 0;
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--terminal);
+    color: #e6e0ea;
+    font: 0.8125rem/1.65 var(--font-mono);
+  }
+
+  @media (min-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+</style>

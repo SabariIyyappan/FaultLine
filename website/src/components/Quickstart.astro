@@ -1,0 +1,80 @@
+---
+import { site } from "../data/site";
+
+const commands = site.quickstart.join("\n");
+---
+
+<div class="quickstart">
+  <pre tabindex="0" aria-label="Quickstart commands"><code>{site.quickstart.map((line) => <span>{line}{"\n"}</span>)}</code></pre>
+  <button type="button" data-copy={commands} hidden>Copy</button>
+  <span class="sr-only" role="status"></span>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const status = button.nextElementSibling;
+    // Copying needs JavaScript, so the button only appears when it can work.
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      let message = "Copied!";
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? "");
+      } catch {
+        message = "Select it";
+        const code = button.parentElement?.querySelector("code");
+        if (code) getSelection()?.selectAllChildren(code);
+      }
+      button.textContent = message;
+      if (status) status.textContent = message === "Copied!" ? "Commands copied" : "Commands selected";
+      setTimeout(() => {
+        button.textContent = "Copy";
+        if (status) status.textContent = "";
+      }, 1800);
+    });
+  }
+</script>
+
+<style>
+  .quickstart {
+    display: flex;
+    max-width: 100%;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    overflow: hidden;
+  }
+
+  pre {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.75rem 0.875rem;
+    overflow-x: auto;
+    font: 0.8125rem/1.7 var(--font-mono);
+  }
+
+  pre:focus-visible,
+  button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  pre span::before {
+    content: "$ ";
+    color: var(--muted);
+  }
+
+  button {
+    flex: none;
+    min-width: 4.5rem;
+    border: 0;
+    border-left: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: 600 0.875rem var(--font-body);
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--paper);
+  }
+</style>

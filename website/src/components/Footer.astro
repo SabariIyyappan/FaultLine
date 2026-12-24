@@ -1,0 +1,64 @@
+---
+import logo from "../assets/logo.svg?url";
+import { site } from "../data/site";
+
+const file = (path: string) => `${site.repo}/blob/main/${path}`;
+const links = [
+  { label: "GitHub", href: site.repo },
+  { label: "Guide", href: site.docs },
+  { label: "Roadmap", href: file("faultline-plan.md") },
+  { label: "Contributing", href: file("CONTRIBUTING.md") },
+  { label: "License", href: file("LICENSE") },
+];
+---
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <img src={logo} alt="" width="40" height="40" loading="lazy" />
+      <p>
+        <strong>{site.name}</strong> {site.status}. Validation, repair and regression testing are planned.
+      </p>
+    </div>
+    <nav aria-label="Project">
+      {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+    </nav>
+  </div>
+</footer>
+
+<style>
+  footer {
+    padding-block: 2rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+
+  .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+  }
+
+  .about {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--muted);
+  }
+
+  strong {
+    color: var(--ink);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+
+  a {
+    padding-block: 0.25rem;
+  }
+</style>
