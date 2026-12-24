@@ -42,11 +42,11 @@ const summary =
     : `The failure also happened in all ${attempts} reruns from the seed, but along a different path.`;
 ---
 
-<section class="demo" id="demo" data-replay>
+<section class="demo" id="boards" data-replay>
   <div class="wrap">
-    <h2>Watch one failure come back</h2>
+    <h2>Step through one yourself</h2>
     <p class="lead">
-      A real Diffusion Policy pushes a T-shaped block onto the green target. {summary} The capsule
+      A second policy, Diffusion Policy, pushes a T-shaped block onto the green target. {summary} The capsule
       brought it back{exact ? " exactly" : ""}.
     </p>
     <div class="views">
@@ -106,17 +106,6 @@ const summary =
     border-top: 1px solid var(--line);
   }
 
-  h2 {
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-    letter-spacing: -0.02em;
-  }
-
-  .lead {
-    max-width: 68ch;
-    margin-top: 0.75rem;
-    color: var(--muted);
-  }
-
   .views {
     display: grid;
     gap: 2rem;
@@ -140,7 +129,7 @@ const summary =
     aspect-ratio: 1;
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: #fdf3df;
+    background: var(--raised);
     image-rendering: pixelated;
   }
 
@@ -154,7 +143,7 @@ const summary =
   .meter span {
     display: block;
     height: 100%;
-    background: #5d9a5a;
+    background: var(--reproduced);
   }
 
   .meter::after {
@@ -177,7 +166,7 @@ const summary =
   }
 
   article .status[data-tone="good"] {
-    color: #35703a;
+    color: var(--green);
   }
 
   article .status[data-tone="bad"] {
@@ -219,7 +208,7 @@ const summary =
 
   .play:hover {
     background: var(--coral);
-    color: #fff;
+    color: var(--paper);
   }
 
   input {

@@ -162,6 +162,23 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     cursor: pointer;
   }
 
+  /* Night: the same art, dimmed. Faulty, the capsule and the wordmark stay bright. */
+  :global([data-theme="dark"]) .valley {
+    background: linear-gradient(#1d2140 0 22%, #282d52 22% 42%, #363a62 42% 60%, #4a4870 60%);
+  }
+
+  :global([data-theme="dark"]) .layer {
+    filter: brightness(0.45) saturate(0.75) hue-rotate(20deg);
+  }
+
+  :global([data-theme="dark"]) .clouds {
+    opacity: 0.12;
+  }
+
+  :global([data-theme="dark"]) .sun {
+    filter: grayscale(1) brightness(1.15);
+  }
+
   .capsule span {
     position: absolute;
     left: 50%;
@@ -170,8 +187,8 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     padding: 0.05rem 0.5rem;
     translate: -50%;
     border-radius: 4px;
-    background: var(--ink);
-    color: var(--paper);
+    background: #231f2b;
+    color: #fbf8f2;
     font: 600 0.75rem/1.5 var(--font-mono);
   }
 

@@ -5,16 +5,41 @@
 @import "@fontsource/ibm-plex-mono/latin-600.css";
 
 :root {
-  --paper: #fbf8f2;
-  --raised: #ffffff;
-  --ink: #231f2b;
-  --muted: #625c6b;
-  --line: #ddd6ca;
-  --coral: #b3452c;
+  /* Follows the system until the visitor picks a theme, which sets data-theme. */
+  color-scheme: light dark;
+
+  --paper: light-dark(#fbf8f2, #1b1820);
+  --raised: light-dark(#ffffff, #221e29);
+  --ink: light-dark(#231f2b, #f3eee6);
+  --muted: light-dark(#625c6b, #b3abbd);
+  --line: light-dark(#ddd6ca, #3b3545);
+  --coral: light-dark(#b3452c, #f0906f);
+  --green: light-dark(#35703a, #9fdcb4);
+  --terminal: light-dark(#231f2b, #121016);
+  --reproduced: #2f7f56;
+  --explained: #c98a1b;
   --radius: 8px;
 
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Things that need a separate version for each theme. */
+.dark-only,
+[data-theme="dark"] .light-only {
+  display: none;
+}
+
+[data-theme="dark"] .dark-only {
+  display: block;
 }
 
 *,
@@ -54,6 +79,21 @@ p {
 
 a {
   color: inherit;
+}
+
+section h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  max-width: 68ch;
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+.lead strong {
+  color: var(--ink);
 }
 
 /* Browsers give code its own font, which would override the one set on its block. */

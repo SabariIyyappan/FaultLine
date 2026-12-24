@@ -12,6 +12,10 @@ const STEPS_PER_SECOND = 30;
 // The T block in its own coordinates, from gym-pusht: a bar and a stem.
 const BAR = [[-60, 30], [60, 30], [60, 0], [-60, 0]];
 const STEM = [[-15, 30], [-15, 120], [15, 120], [15, 30]];
+const COLORS = {
+  light: { board: "#fdf3df", goal: "#b9dca6", block: "#625c6b", trail: "#e8694a" },
+  dark: { board: "#2a2533", goal: "#4d7a4a", block: "#b3abbd", trail: "#f0906f" },
+};
 const GOAL = { x: 256, y: 256, angle: Math.PI / 4 };
 
 const root = document.querySelector<HTMLElement>("[data-replay]")!;
@@ -67,14 +71,15 @@ function tee(context: CanvasRenderingContext2D, color: string, x: number, y: num
 }
 
 function draw(step: number) {
+  const colors = COLORS[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
   for (const { path, context, status, bar } of views) {
     const end = path.agentX.length - 1;
     const at = Math.min(step, end);
-    context.fillStyle = "#fdf3df";
+    context.fillStyle = colors.board;
     context.fillRect(0, 0, SIZE, SIZE);
-    tee(context, "#b9dca6", GOAL.x, GOAL.y, GOAL.angle);
-    tee(context, "#625c6b", path.blockX[at], path.blockY[at], path.angle[at]);
-    context.fillStyle = "#e8694a";
+    tee(context, colors.goal, GOAL.x, GOAL.y, GOAL.angle);
+    tee(context, colors.block, path.blockX[at], path.blockY[at], path.angle[at]);
+    context.fillStyle = colors.trail;
     for (let i = Math.max(0, at - 40); i < at; i += 2) {
       context.fillRect(column(path.agentX[i]), row(path.agentY[i]), 2, 2);
     }
@@ -129,6 +134,8 @@ jump?.addEventListener("click", () => {
   stop();
   draw(step);
 });
+
+addEventListener("themechange", () => draw(step));
 
 slider.max = String(last);
 root.querySelector<HTMLElement>("[data-controls]")!.hidden = false;

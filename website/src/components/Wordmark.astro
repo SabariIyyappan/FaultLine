@@ -12,6 +12,7 @@ import { site } from "../data/site";
 <style>
   /* Two copies of the word, cut along the same zigzag and pushed apart like a real fault. */
   .wordmark {
+    --outline: #231f2b;
     --d: calc(var(--px) * 1);
     position: absolute;
     inset: 10px 0 auto;
@@ -28,19 +29,19 @@ import { site } from "../data/site";
     grid-area: 1 / 1;
     padding: 0.06em 0.08em 0.16em;
     text-shadow:
-      calc(var(--d) * -1) 0 var(--ink),
-      var(--d) 0 var(--ink),
-      0 calc(var(--d) * -1) var(--ink),
-      calc(var(--d) * -1) calc(var(--d) * -1) var(--ink),
-      var(--d) calc(var(--d) * -1) var(--ink),
-      calc(var(--d) * -1) var(--d) var(--ink),
-      var(--d) var(--d) var(--ink),
+      calc(var(--d) * -1) 0 var(--outline),
+      var(--d) 0 var(--outline),
+      0 calc(var(--d) * -1) var(--outline),
+      calc(var(--d) * -1) calc(var(--d) * -1) var(--outline),
+      var(--d) calc(var(--d) * -1) var(--outline),
+      calc(var(--d) * -1) var(--d) var(--outline),
+      var(--d) var(--d) var(--outline),
       0 calc(var(--d) * 2) #e8694a,
-      calc(var(--d) * -1) calc(var(--d) * 2) var(--ink),
-      var(--d) calc(var(--d) * 2) var(--ink),
-      calc(var(--d) * -1) calc(var(--d) * 3) var(--ink),
-      var(--d) calc(var(--d) * 3) var(--ink),
-      0 calc(var(--d) * 4) var(--ink);
+      calc(var(--d) * -1) calc(var(--d) * 2) var(--outline),
+      var(--d) calc(var(--d) * 2) var(--outline),
+      calc(var(--d) * -1) calc(var(--d) * 3) var(--outline),
+      var(--d) calc(var(--d) * 3) var(--outline),
+      0 calc(var(--d) * 4) var(--outline);
   }
 
   .upper {

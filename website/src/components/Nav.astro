@@ -6,7 +6,7 @@ const links = [
   { label: "Demo", href: "#demo" },
   { label: "How it works", href: "#how-it-works" },
   { label: "Docs", href: site.docs },
-  { label: "Results", href: site.results },
+  { label: "Results", href: "#results" },
   { label: "GitHub", href: site.repo },
 ];
 ---
@@ -20,8 +20,20 @@ const links = [
     <nav aria-label="Main">
       {links.map(({ label, href }) => <a href={href}>{label}</a>)}
     </nav>
+    <button type="button" data-theme-toggle aria-label="Dark theme" hidden>
+      <svg class="light-only" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+        <path fill="currentColor" d="M6 1h3v1H8v1H7v4h1v1h1v1h4V8h1V7h1v3h-1v2h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2v-2H1V6h1V4h1V3h1V2h2z"/>
+      </svg>
+      <svg class="dark-only" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+        <path fill="currentColor" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/>
+      </svg>
+    </button>
   </div>
 </header>
+
+<script>
+  import "../scripts/theme";
+</script>
 
 <style>
   header {
@@ -32,8 +44,7 @@ const links = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 2rem;
+    gap: 0.25rem 1.5rem;
     padding-block: 0.75rem;
   }
 
@@ -49,6 +60,7 @@ const links = [
 
   nav {
     display: flex;
+    margin-left: auto;
     gap: clamp(1rem, 3vw, 1.75rem);
   }
 
@@ -62,5 +74,38 @@ const links = [
     color: var(--coral);
     text-decoration: underline;
     text-underline-offset: 0.3em;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  button[hidden] {
+    display: none;
+  }
+
+  button:hover {
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+
+  @media (max-width: 699px) {
+    nav {
+      order: 1;
+      width: 100%;
+    }
+
+    button {
+      margin-left: auto;
+    }
   }
 </style>

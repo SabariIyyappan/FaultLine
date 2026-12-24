@@ -23,12 +23,32 @@ const canonical = new URL(root, Astro.site);
     <link rel="icon" href={`${root}favicon-32.png`} sizes="32x32" />
     <link rel="apple-touch-icon" href={`${root}apple-touch-icon.png`} />
     <meta name="theme-color" content="#fbf8f2" />
+    <script is:inline>
+      // Runs before the page is drawn, so a dark page never flashes light.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch {}
+        const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        const theme = saved === "dark" || saved === "light" ? saved : system;
+        document.documentElement.dataset.theme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", theme === "dark" ? "#1b1820" : "#fbf8f2");
+      })();
+    </script>
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(`${root}social.png`, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Faulty the robot beside a capsule, with the FaultLine name" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -36,5 +56,6 @@ const canonical = new URL(root, Astro.site);
     <main id="main">
       <slot />
     </main>
+    <slot name="footer" />
   </body>
 </html>
