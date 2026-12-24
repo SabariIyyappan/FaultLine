@@ -11,26 +11,26 @@ import sun from "../assets/sun.png";
 import layout from "../data/faulty.json";
 
 const layers = [
-  { name: "mountains", image: mountains, bottom: 62, depth: 0.45 },
-  { name: "hills", image: hills, bottom: 52, depth: 0.3 },
-  { name: "meadow", image: meadow, bottom: 36, depth: 0.14 },
-  { name: "ground", image: ground, bottom: 0, depth: 0 },
+  { name: "mountains", image: mountains, bottom: 40 },
+  { name: "hills", image: hills, bottom: 30 },
+  { name: "meadow", image: meadow, bottom: 14 },
+  { name: "ground", image: ground, bottom: -22 },
 ];
 const url = (image: ImageMetadata) => `url("${image.src}")`;
 ---
 
+<figure>
 <div class="valley" data-valley>
   <div class="sun" style={{ backgroundImage: url(sun) }}></div>
   <div class="clouds" style={{ backgroundImage: url(clouds) }}></div>
   {
-    layers.map(({ name, image, bottom, depth }) => (
+    layers.map(({ name, image, bottom }) => (
       <div
         class={`layer ${name}`}
         style={{
           backgroundImage: url(image),
           "--height": image.height,
           "--bottom": bottom,
-          "--depth": depth,
         }}
       />
     ))
@@ -55,24 +55,36 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     </button>
   </div>
 </div>
+<figcaption>
+  Faulty drops a cube, and the failure is sealed in a capsule. Click the capsule to replay it.
+</figcaption>
+</figure>
 
 <script>
   import "../scripts/valley";
 </script>
 
 <style>
-  .valley,
-  .layer,
-  .clouds {
-    position: absolute;
-    inset: 0;
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
   }
 
   .valley {
+    /* Screen pixels per art pixel. Every sprite and layer uses it, so the grid always matches. */
+    --px: 2px;
+
+    position: relative;
+    height: 270px;
     overflow: hidden;
-    background: linear-gradient(
-      #9fd8e0 0 14%, #aedfe5 14% 28%, #bfe6ea 28% 42%, #d3eee6 42% 54%, #e8f3dc 54% 66%, #fbeecb 66%
-    );
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(#bfe6ea 0 22%, #d3eee6 22% 42%, #e8f3dc 42% 60%, #fbeecb 60%);
   }
 
   .valley * {
@@ -81,27 +93,26 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
   }
 
   .layer {
-    top: auto;
-    bottom: calc(var(--bottom) * var(--px));
+    position: absolute;
+    inset: auto 0 calc(var(--bottom) * var(--px));
     height: calc(var(--height) * var(--px));
     background-position: 50% 0;
     background-size: calc(640 * var(--px)) auto;
     background-repeat: repeat-x;
-    transform: translateY(calc(var(--scroll, 0) * var(--depth) * 1px));
   }
 
   .sun {
     position: absolute;
-    right: 20%;
-    bottom: calc(118 * var(--px));
+    right: 24%;
+    bottom: calc(86 * var(--px));
     width: calc(44 * var(--px));
     height: calc(44 * var(--px));
     background-size: 100%;
   }
 
   .clouds {
-    inset: 4% auto auto 0;
-    width: calc(100% + 640 * var(--px));
+    position: absolute;
+    inset: -10px 0 auto;
     height: calc(80 * var(--px));
     background-size: calc(640 * var(--px)) auto;
     background-repeat: repeat-x;
@@ -111,7 +122,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
   .stage {
     position: absolute;
     left: 50%;
-    bottom: calc(54 * var(--px));
+    bottom: calc(32 * var(--px));
   }
 
   .stage > * {
@@ -141,7 +152,7 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
 
   .capsule {
     left: calc(10 * var(--px));
-    bottom: calc(14 * var(--px));
+    bottom: calc(18 * var(--px));
     width: calc(28 * var(--px));
     height: calc(40 * var(--px));
     background-size: 100%;
@@ -153,36 +164,17 @@ const url = (image: ImageMetadata) => `url("${image.src}")`;
     left: 50%;
     top: 100%;
     margin-top: 6px;
-    padding: 0 0.5rem;
+    padding: 0.05rem 0.5rem;
     translate: -50%;
+    border-radius: 4px;
     background: var(--ink);
     color: var(--paper);
-    font: 700 0.9375rem/1.5 var(--font-pixel);
+    font: 600 0.75rem/1.5 var(--font-mono);
   }
 
   .capsule[data-busy] {
-    visibility: hidden;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .clouds {
-      animation: drift 260s linear infinite;
-    }
-
-    .capsule {
-      animation: float 3.2s steps(6) infinite alternate;
-    }
-
-    @keyframes drift {
-      to {
-        transform: translateX(calc(-640 * var(--px)));
-      }
-    }
-
-    @keyframes float {
-      to {
-        transform: translateY(calc(-5 * var(--px)));
-      }
-    }
+    /* Not hidden outright, so keyboard users keep their place. */
+    opacity: 0;
+    pointer-events: none;
   }
 </style>

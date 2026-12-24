@@ -22,7 +22,7 @@ const canonical = new URL(root, Astro.site);
     <link rel="icon" href={`${root}favicon.svg`} type="image/svg+xml" />
     <link rel="icon" href={`${root}favicon-32.png`} sizes="32x32" />
     <link rel="apple-touch-icon" href={`${root}apple-touch-icon.png`} />
-    <meta name="theme-color" content="#9fd8e0" />
+    <meta name="theme-color" content="#fbf8f2" />
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
@@ -32,6 +32,7 @@ const canonical = new URL(root, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <slot name="header" />
     <main id="main">
       <slot />
     </main>

@@ -1,31 +1,20 @@
-@import "@fontsource/pixelify-sans/latin-400.css";
-@import "@fontsource/pixelify-sans/latin-700.css";
-@import "@fontsource-variable/nunito";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
 
 :root {
-  /* Screen pixels per art pixel. Every sprite and layer uses it, so the grid always matches. */
-  --px: 2px;
+  --paper: #fbf8f2;
+  --raised: #ffffff;
+  --ink: #231f2b;
+  --muted: #625c6b;
+  --line: #ddd6ca;
+  --coral: #b3452c;
+  --radius: 8px;
 
-  --ink: #2b2438;
-  --paper: #fdf3df;
-  --sky: #bfe6ea;
-  --grass: #5d9a5a;
-  --coral: #e8694a;
-
-  --font-pixel: "Pixelify Sans", ui-monospace, monospace;
-  --font-body: "Nunito Variable", system-ui, sans-serif;
-}
-
-@media (min-width: 700px) {
-  :root {
-    --px: 3px;
-  }
-}
-
-@media (min-width: 1800px) and (min-height: 1100px) {
-  :root {
-    --px: 4px;
-  }
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 }
 
 *,
@@ -34,28 +23,52 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 1.125rem/1.6 var(--font-body);
+  font: 1.0625rem/1.6 var(--font-body);
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-pixel);
-  line-height: 1.1;
+  margin: 0;
+  line-height: 1.15;
   text-wrap: balance;
+}
+
+p {
+  margin: 0;
 }
 
 a {
   color: inherit;
 }
 
+/* Browsers give code its own font, which would override the one set on its block. */
+pre code {
+  font: inherit;
+}
+
 :focus-visible {
-  outline: 4px solid var(--coral);
-  outline-offset: 4px;
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 1200px);
+  margin-inline: auto;
 }
 
 .skip-link {

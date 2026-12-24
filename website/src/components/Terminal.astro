@@ -1,0 +1,86 @@
+---
+interface Run {
+  /** Left out when the output was saved by something other than a command. */
+  command?: string;
+  output: string[];
+  /** Which output lines to show. Gaps are marked, so nothing is left out silently. */
+  lines?: number[];
+}
+
+interface Props {
+  label: string;
+  runs: Run[];
+  wrap?: boolean;
+}
+
+const { label, runs, wrap = false } = Astro.props;
+
+function visible({ output, lines = output.map((_, i) => i) }: Run): string[] {
+  const shown: string[] = [];
+  let next = 0;
+  for (const line of lines) {
+    if (line > next) shown.push("…");
+    shown.push(output[line]);
+    next = line + 1;
+  }
+  if (next < output.length) shown.push("…");
+  return shown;
+}
+
+const GOOD = /(exact_execution_replay|matched|\bok$|confirmed by substitution)/;
+const BAD = /(FAIL\b|failure: \w+|3\/10|First divergence)/;
+
+/** Split a line so results can be coloured without changing any of its text. */
+function parts(line: string) {
+  return line
+    .split(new RegExp(`${GOOD.source}|${BAD.source}`))
+    .filter((text) => text)
+    .map((text) => ({ text, tone: GOOD.test(text) ? "good" : BAD.test(text) ? "bad" : undefined }));
+}
+---
+
+<pre class:list={["terminal", { wrap }]} tabindex="0" role="group" aria-label={label}><code>{runs.map((run) => (<span class="run">{run.command && <span class="command">{run.command}{"\n"}</span>}{visible(run).map((line) => <>{parts(line).map(({ text, tone }) => <span class={tone}>{text}</span>)}{"\n"}</>)}</span>))}</code></pre>
+
+<style>
+  .terminal {
+    margin: 0;
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #cfc8d6;
+    font: 0.8125rem/1.65 var(--font-mono);
+  }
+
+  .wrap {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .run {
+    display: block;
+  }
+
+  .run + .run {
+    margin-top: 0.8rem;
+  }
+
+  .command {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .command::before {
+    content: "$ ";
+    color: #f0906f;
+  }
+
+  .good {
+    color: #9fdcb4;
+  }
+
+  .bad {
+    color: #ffa68a;
+  }
+</style>

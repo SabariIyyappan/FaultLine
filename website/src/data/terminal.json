@@ -1,0 +1,86 @@
+{
+  "recorded": {
+    "date": "2026-12-23",
+    "commit": "d443aa0",
+    "stack": "mujoco-toy",
+    "note": "Full output of each command, run in a new store after faultline adapter check. The capsule is the first failure captured."
+  },
+  "runs": {
+    "capture": {
+      "command": "faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20",
+      "output": [
+        "using measured capabilities from conformance report 68e3d77413d9",
+        "episode 1/20: success after 84 steps",
+        "episode 2/20: success after 58 steps",
+        "episode 3/20: success after 94 steps",
+        "episode 4/20: success after 80 steps",
+        "episode 5/20: block_off_table after 130 steps",
+        "episode 6/20: block_off_table after 108 steps",
+        "episode 7/20: success after 64 steps",
+        "episode 8/20: success after 66 steps",
+        "episode 9/20: success after 107 steps",
+        "episode 10/20: success after 96 steps",
+        "episode 11/20: block_off_table after 127 steps",
+        "episode 12/20: success after 76 steps",
+        "episode 13/20: block_off_table after 130 steps",
+        "episode 14/20: success after 79 steps",
+        "episode 15/20: success after 89 steps",
+        "episode 16/20: block_off_table after 105 steps",
+        "episode 17/20: success after 93 steps",
+        "episode 18/20: block_off_table after 79 steps",
+        "episode 19/20: success after 95 steps",
+        "episode 20/20: success after 74 steps",
+        "eval-195da0846ee4: 14/20 episodes succeeded",
+        "  7badbb443d07  ep-00004  FAIL  block_off_table",
+        "  34b548d2590c  ep-00005  FAIL  block_off_table",
+        "  c815a3823e43  ep-00010  FAIL  block_off_table",
+        "  4db6082eb436  ep-00012  FAIL  block_off_table",
+        "  b390d34c62a7  ep-00015  FAIL  block_off_table",
+        "  fbe6f39a57e5  ep-00017  FAIL  block_off_table"
+      ]
+    },
+    "show": {
+      "command": "faultline show 7badbb443d07",
+      "output": [
+        "capsule   7badbb443d0796f29dee773d03bc22ad43626263966713549a2000a36ea585a3",
+        "state     candidate",
+        "policy    toy-vision-pusher (faultline-mujoco@0.1.0)",
+        "env       faultline-toy/push-block init=init-4",
+        "episode   seed=4 steps=130",
+        "perturb   {\"camera_dx\": 0.03}",
+        "outcome   failure: block_off_table",
+        "history   2026-12-24T03:45:10.844885+00:00 candidate by faultline-capture"
+      ]
+    },
+    "seed": {
+      "command": "faultline rerun 7badbb443d07 --seed-only -n 10",
+      "output": [
+        "seed_only: not_reproduced",
+        "  reproduced failure mode in 3/10 (95% CI 0.11-0.60)"
+      ]
+    },
+    "replay": {
+      "command": "faultline replay 7badbb443d07",
+      "output": [
+        "action replay: exact_execution_replay",
+        "  outcome matched, steps 130/130",
+        "  sim_state      max error 0 (tol 1e-09) ok",
+        "  pusher_pos     max error 0 (tol 1e-09) ok",
+        "  block_pos      max error 0 (tol 1e-09) ok",
+        "  image          max error 0 (tol 0) ok"
+      ]
+    },
+    "rerun": {
+      "command": "faultline rerun 7badbb443d07",
+      "output": [
+        "policy_rerun: exact_execution_replay",
+        "  reproduced failure mode in 1/1 (95% CI 0.21-1.00)"
+      ]
+    }
+  },
+  "diagnosis": {
+    "source": "docs/results/drift-bench/pusht-cuda.json",
+    "capsule": 5,
+    "summary": "First divergence: predicted_chunk (predicted_action) at step 0, error 7.63e-05 > tolerance 1e-09. Cause: predicted_chunk (predicted_action) at step 0, error 7.63e-05 > tolerance 1e-09, confirmed by substitution."
+  }
+}

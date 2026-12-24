@@ -24,12 +24,6 @@ async function loop(state: State, frames: number[], ms: number, mine: number, ti
   }
 }
 
-async function idle(mine: number) {
-  show("idle", 0);
-  if (calm.matches) return;
-  while (mine === ticket) await loop("idle", [0, 1, 0, 1, 0, 1, 0, 2], 420, mine);
-}
-
 /** Distances are in art pixels, so moves are scaled the same way as the sprites. */
 function move(element: HTMLElement, steps: [number, number][], duration: number, easing = "linear") {
   const frames = steps.map(([x, y]) => ({
@@ -44,7 +38,7 @@ async function drop() {
   if (calm.matches) {
     show("cheer", 0);
     await wait(900);
-    if (mine === ticket) void idle(mine);
+    if (mine === ticket) show("idle", 0);
     return;
   }
   capsule.dataset.busy = "";
@@ -60,7 +54,7 @@ async function drop() {
   delete capsule.dataset.busy;
   void move(capsule, [[0, 80], [0, -4], [0, 0]], 900, "steps(14)");
   await loop("cheer", [0, 1], 260, mine, 5);
-  if (mine === ticket) void idle(mine);
+  if (mine === ticket) show("idle", 0);
 }
 
 let busy = false;
@@ -76,24 +70,7 @@ faulty.addEventListener("click", async () => {
   if (busy) return;
   const mine = ++ticket;
   await loop("poked", [0, 1, 0, 1], 200, mine);
-  if (mine === ticket) void idle(mine);
+  if (mine === ticket) show("idle", 0);
 });
 
 capsule.addEventListener("click", replay);
-
-let queued = false;
-addEventListener(
-  "scroll",
-  () => {
-    if (queued || calm.matches) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      valley.style.setProperty("--scroll", String(Math.min(scrollY, innerHeight)));
-    });
-  },
-  { passive: true },
-);
-
-if (calm.matches) show("idle", 0);
-else void replay();

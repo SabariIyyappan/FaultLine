@@ -1,9 +1,13 @@
 ---
 import Hero from "../components/Hero.astro";
+import HowItWorks from "../components/HowItWorks.astro";
+import Nav from "../components/Nav.astro";
 import Base from "../layouts/Base.astro";
 import { site } from "../data/site";
 ---
 
 <Base title={`${site.name}: ${site.tagline}`} description={site.description}>
+  <Nav slot="header" />
   <Hero />
+  <HowItWorks />
 </Base>

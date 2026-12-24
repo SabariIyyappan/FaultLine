@@ -1,0 +1,65 @@
+---
+import logo from "../assets/logo.svg?url";
+import { site } from "../data/site";
+
+const links = [
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Docs", href: site.docs },
+  { label: "Results", href: site.results },
+  { label: "GitHub", href: site.repo },
+];
+---
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href={import.meta.env.BASE_URL}>
+      <img src={logo} alt="" width="32" height="32" />
+      {site.name}
+    </a>
+    <nav aria-label="Main">
+      {links.map(({ label, href }) => <a href={href}>{label}</a>)}
+    </nav>
+  </div>
+</header>
+
+<style>
+  header {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    padding-block: 0.75rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    gap: clamp(1rem, 3vw, 1.75rem);
+  }
+
+  nav a {
+    padding-block: 0.25rem;
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--coral);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+</style>

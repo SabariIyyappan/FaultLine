@@ -13,8 +13,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.1",
-    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "astro": "^7.5.3"
   },
   "devDependencies": {

@@ -16,8 +16,9 @@ second model turns it into true pixels, and scripts and hand edits finish it.
 The xpixel licence note says that images made with its weights are free to use. The weights
 themselves are not included here.
 
-Fonts: [Pixelify Sans](https://fontsource.org/fonts/pixelify-sans) and
-[Nunito](https://fontsource.org/fonts/nunito), both under the SIL Open Font License 1.1.
+Fonts: [IBM Plex Sans](https://fontsource.org/fonts/ibm-plex-sans) and
+[IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono), both under the SIL Open Font License
+1.1.
 
 ## Remake the site's artwork
 
