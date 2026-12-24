@@ -56,6 +56,60 @@ class ConfirmationMethod(str, Enum):
     OBSERVED = "observed"
 
 
+class ReproductionVerdict(str, Enum):
+    """What a rerun says about a captured failure (ADR 0011)."""
+
+    REPRODUCED = "reproduced"
+    EXPLAINED = "explained"
+    """Another outcome, with a cause confirmed by substitution."""
+    UNEXPLAINED = "unexplained"
+
+
+class ResetStatus(str, Enum):
+    CONSISTENT = "consistent"
+    DIFFERENT = "different"
+    NOT_CHECKED = "not_checked"
+
+
+class ResetDifference(Contract):
+    name: str = Field(description="Snapshot entry, or 'observation.<key>'.")
+    error: float | None = Field(
+        ge=0.0, description="Max absolute difference; null if the values cannot be subtracted."
+    )
+    tolerance: float = Field(ge=0.0)
+
+
+class ResetComparison(Contract):
+    status: ResetStatus
+    reason: str | None = Field(default=None, description="Why it was not checked.")
+    differences: tuple[ResetDifference, ...] = ()
+
+
+class ResetCheck(Contract):
+    """Whether the environment's own reset can be trusted, which restoring a snapshot hides."""
+
+    after_use: ResetComparison = Field(
+        description="A reset on a new scene against a reset after some steps."
+    )
+    saved_start: ResetComparison = Field(
+        description="A reset on a new scene against the capsule's saved starting state."
+    )
+    setup_changes: tuple[str, ...] = Field(
+        default=(), description="Environment identity fields that changed since capture."
+    )
+    summary: str
+
+    @property
+    def problem(self) -> bool:
+        """Whether the reset itself looks faulty.
+
+        Another start after the setup changed is expected drift, not evidence of a fault.
+        """
+        return self.after_use.status is ResetStatus.DIFFERENT or (
+            self.saved_start.status is ResetStatus.DIFFERENT and not self.setup_changes
+        )
+
+
 class DivergenceReport(Contract):
     schema_version: str = SCHEMA_VERSION
     capsule_id: str
@@ -68,6 +122,8 @@ class DivergenceReport(Contract):
     confirmed: DivergenceCandidate | None = None
     confirmation_method: ConfirmationMethod = ConfirmationMethod.OBSERVED
     candidates: tuple[DivergenceCandidate, ...] = ()
+    verdict: ReproductionVerdict | None = None
+    reset: ResetCheck | None = Field(default=None, description="Null if the check was not run.")
     summary: str
 
 

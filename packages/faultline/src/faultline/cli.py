@@ -330,6 +330,8 @@ def rerun(
         f"  reproduced failure mode in {result.failure_mode_reproductions}/{result.attempts} "
         f"(95% CI {outcome.interval.low:.2f}-{outcome.interval.high:.2f})"
     )
+    if captured_noise and result.failure_mode_reproductions < result.attempts:
+        typer.echo(f"  not reproduced; `faultline diff {ref}` looks for the cause")
 
 
 @app.command()
@@ -386,6 +388,10 @@ def diff(
     calibration: Annotated[
         str, typer.Option(help="Calibration ID, 'latest' for the stack, or 'none'.")
     ] = "latest",
+    reset_check: Annotated[
+        bool,
+        typer.Option(help="Also check the environment's own reset, which a replay does not use."),
+    ] = True,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Replay a capsule and report where and why reproduction diverged."""
@@ -418,11 +424,14 @@ def diff(
             mode=DiagnoseMode(mode),
             calibration=cal,
             calibration_ref=cal_ref,
+            check_reset=reset_check,
         )
     loaded.close()
     report = diagnosis.report
     if out is not None:
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    if report.verdict is not None:
+        typer.echo(f"Verdict: {report.verdict.value}")
     typer.echo(report.summary)
     typer.echo(f"  calibration: {cal_ref[:12] if cal_ref else 'none (declared tolerances)'}")
     for candidate in report.candidates[:8]:
@@ -432,6 +441,8 @@ def diff(
             f" {marker} step {candidate.step:<4} {candidate.channel:<18} {layer:<20} "
             f"error {candidate.error:.3g} (tol {candidate.tolerance:g})"
         )
+    if report.reset is not None:
+        typer.echo(report.reset.summary)
 
 
 @adapter_app.command("new")
@@ -652,6 +663,14 @@ def experiment_drift(
     ):
         rate = getattr(report, name)
         typer.echo(f"{name:26} {rate.hits}/{rate.trials}  ({rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})")
+    for arm, reproduced, explained, unexplained in (
+        ("FaultLine", report.e_closed_loop, report.e_explained, report.e_unexplained),
+        ("hand-built", report.d_closed_loop, report.d_explained, report.d_unexplained),
+    ):
+        typer.echo(
+            f"{arm:26} {reproduced.hits} reproduced, {explained} explained, "
+            f"{unexplained} unexplained of {reproduced.trials}"
+        )
     for field, values in report.setup_changes.items():
         typer.echo(f"changed: {field}: {'; '.join(values)}")
 

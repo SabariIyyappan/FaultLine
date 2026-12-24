@@ -240,6 +240,7 @@ never moved.
 | `identity_stable` | `identity()` contains something that changes, such as a time or a temporary path |
 | `recipe_deterministic` | `recipe()` contains a changing value, or a perturbation is missing from `params` |
 | `reset_repeatable` | A random generator does not get the seed, or state is left over from the last episode |
+| `reset_after_use` | `reset` keeps something from the last episode, such as velocities or gripper state. Restoring a snapshot hides this, so it is checked on its own. `build` must work after `close` |
 | `physics_deterministic` | The simulator has randomness `reset` does not control, or leftover state |
 | `snapshot_restore` | A restored run does not continue like the original; see step 2 |
 | `probe_moves_scene` | Warning only: the test episode is too short to touch an object; use `--steps` |
@@ -268,7 +269,7 @@ faultline capture --stack my-robot --store faultline-store --episodes 20
 faultline replay <capsule> --store faultline-store      # same actions: does the simulator repeat?
 faultline rerun <capsule> --store faultline-store       # same noise: does the policy repeat?
 faultline rerun <capsule> --store faultline-store --fresh-noise -n 20 --reference-rate 0.35
-faultline diff <capsule> --store faultline-store        # where did they start to differ?
+faultline diff <capsule> --store faultline-store        # where did they start to differ? also checks your reset
 ```
 
 `--reference-rate` is your normal failure rate. A failure counts as reproduced with fresh noise only

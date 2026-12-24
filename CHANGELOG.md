@@ -8,6 +8,11 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
+- Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
+  environment's own reset on a new scene, after some steps, and with the capsule's saved start.
+  Restoring a snapshot hid such faults; the drift bench's soft-reset bug on LIBERO is now reported.
+- Divergence reports carry a `verdict` (reproduced, explained, or unexplained). `faultline diff` prints
+  it, and the drift bench counts the three separately.
 - Drift bench results ([write-up](docs/results/drift-bench.md)): FaultLine passes both pre-registered
   criteria. It reproduced or explained 71 of 72 failures after a setup change, against 54 for a
   hand-built setup, and named the cause of 9 of 10 planted bugs, against 3 for a plain diff. It
@@ -40,6 +45,7 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Changed
 
+- Environment adapters must allow `build()` after `close()`.
 - Capsule schema **0.2.0**: `InferenceRecord.arrival_delay_steps` (async inference), and the
   `null` seed and step budget below. Capsules written with 0.1.0 still load.
 - `EpisodeInfo.seed` and `max_steps` may be `null`, meaning "not recorded". Capsules from v0.1.0 load

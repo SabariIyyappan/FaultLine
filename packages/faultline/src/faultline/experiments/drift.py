@@ -428,6 +428,11 @@ class ConditionReport(BaseModel):
     e_open_loop: Rate
     d_recovered: Rate
     e_recovered: Rate
+    d_explained: int
+    """Not reproduced, but explained. Reproduced failures are the closed-loop hits."""
+    d_unexplained: int
+    e_explained: int
+    e_unexplained: int
     explanation_scored: int
     e_only_recovered: int
     d_only_recovered: int
@@ -526,6 +531,10 @@ def run_condition(
         e_open_loop=Rate.of(sum(open_e), len(open_e)),
         d_recovered=Rate.of(sum(r.d_recovered for r in results), n),
         e_recovered=Rate.of(sum(r.e_recovered for r in results), n),
+        d_explained=sum(r.d_recovered and not r.d_closed_loop for r in results),
+        d_unexplained=sum(not r.d_recovered for r in results),
+        e_explained=sum(r.e_recovered and not r.e_closed_loop for r in results),
+        e_unexplained=sum(not r.e_recovered for r in results),
         explanation_scored=sum(r.explanation_scored for r in results),
         e_only_recovered=sum(r.e_recovered and not r.d_recovered for r in results),
         d_only_recovered=sum(r.d_recovered and not r.e_recovered for r in results),

@@ -758,9 +758,9 @@ Result, in `docs/results/drift-bench.md`: **pass.** Under drift FaultLine reprod
 
 Follow-ups from the result, in stage 5: a reset check, separate reporting of reproduced and explained failures, and failures other than timeouts on more than one task per stack.
 
-### 5. Trust the failure
+### 5. Trust the failure (in progress)
 
-Add a reset check: compare the environment's own reset with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore (drift bench). Report reproduced and explained failures separately wherever a rerun is summarized.
+Done: the reset check (ADR 0011). It compares a reset on a new scene with a reset after some steps and with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore. Comparing with the saved state alone would have missed the drift bench's bug. Reproduced, explained, and unexplained failures are reported separately.
 
 Validate candidate failures with selective reruns and the statistical rules of section 4.5. Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
 

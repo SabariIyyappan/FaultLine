@@ -34,6 +34,7 @@ from faultline.adapters import (
 )
 from faultline.divergence.locate import value_error
 from faultline.ids import content_id
+from faultline.replay.reset_check import compare_after_use, describe
 from faultline.schema import (
     Calibration,
     Capabilities,
@@ -46,6 +47,7 @@ from faultline.schema import (
     JoinKey,
     PolicyCapabilities,
     ReproductionLevel,
+    ResetStatus,
 )
 
 DEFAULT_SEED = 7
@@ -283,6 +285,28 @@ def check_reset(ctx: _Context) -> CheckResult:
             measures,
         )
     return _ok(name, "same seed and initial state give the same initial observation", measures)
+
+
+def check_reset_after_use(ctx: _Context, reference: _Run) -> CheckResult:
+    """A reset must give the same start whether or not an episode ran before it (ADR 0011)."""
+    name = "reset_after_use"
+    measures = ("env.restageable_initial_condition",)
+    result, _ = compare_after_use(
+        ctx.env,
+        ctx.recipe,
+        seed=ctx.seed,
+        initial_state_id=ctx.initial_state_id,
+        actions=reference.actions,
+        draws=reference.draws,
+    )
+    if result.status is ResetStatus.DIFFERENT:
+        return _fail(
+            name,
+            f"a reset after {len(reference.actions)} steps differs from one on a new scene: "
+            f"{describe(result.differences)}",
+            measures,
+        )
+    return _ok(name, "a reset gives the same start on a new scene and after an episode", measures)
 
 
 def check_determinism(ctx: _Context) -> tuple[CheckResult, _Run]:
@@ -808,6 +832,7 @@ def check_adapters(
     checks: list[CheckResult] = [check_identity(ctx, isolated), check_recipe(ctx), check_reset(ctx)]
     determinism, reference = check_determinism(ctx)
     checks.append(determinism)
+    checks.append(check_reset_after_use(ctx, reference))
     if env.capabilities().step_perturbations and all(d is None for d in reference.draws):
         checks.append(
             _fail(

@@ -91,7 +91,10 @@ class EnvAdapter(Protocol):
         ...
 
     def build(self, recipe: ConstructionRecipe) -> None:
-        """(Re)build the simulator model from ``recipe``."""
+        """(Re)build the simulator model from ``recipe``.
+
+        Must also work after :meth:`close`, which is how FaultLine asks for a new scene.
+        """
         ...
 
     def reset(self, seed: int, initial_state_id: str | None = None) -> Observation: ...
