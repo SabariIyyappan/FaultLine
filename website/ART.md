@@ -23,7 +23,7 @@ in their own environment, and output goes to the git-ignored `.faultline/art/`.
 
 ```bash
 PY=.faultline/venvs/art/bin/python
-$PY website/art/generate_concepts.py .faultline/art/concepts
+$PY website/art/generate.py concepts.json .faultline/art/concepts
 $PY website/art/make_sprites.py .faultline/art a-belly=12 b-pill=23 c-globe=34
 $PY website/art/finish_sprites.py .faultline/art
 $PY website/art/contact_sheet.py .faultline/art a-belly=12 b-pill=23 c-globe=34

@@ -1,7 +1,8 @@
-"""Turn chosen concepts into 64 px transparent sprites with xpixel-flux2.
+"""Turn chosen images into 64 px transparent sprites with xpixel-flux2.
 
-    python website/art/make_sprites.py WORK_DIR a-belly=12 b-pill=23 c-globe=34
+    python website/art/make_sprites.py WORK_DIR a-belly=12 b-pill=23 bush=61:28
 
+A number after the colon sets another size for the long side.
 Uses only weights that are already downloaded, at the revision pinned below.
 """
 
@@ -44,9 +45,12 @@ def main() -> None:
         local_files_only=True,
     )
     for pick in sys.argv[2:]:
-        name, seed = pick.split("=")
+        name, choice = pick.split("=")
+        seed, _, size = choice.partition(":")
         concept = Image.open(work / "concepts" / f"{name}_seed_{seed}.png")
-        result = pipeline.pixelate(cut_out(concept), target_long=64, outline_mode=3, seed=42)
+        result = pipeline.pixelate(
+            cut_out(concept), target_long=int(size or 64), outline_mode=3, seed=42
+        )
         result.image.save(work / "sprites" / f"{name}-body.png")
         print(name, result.image.size, f"{result.elapsed_sec}s", f"purity {result.purity_rgb:.3f}")
 

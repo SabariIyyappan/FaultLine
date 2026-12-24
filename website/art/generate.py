@@ -1,7 +1,7 @@
-"""Render the mascot concepts in concepts.json with FLUX.2 klein through mflux.
+"""Render the prompts in a spec file with FLUX.2 klein through mflux.
 
 Run with the art environment described in ../ART.md:
-    python website/art/generate_concepts.py OUTPUT_DIR [direction ...]
+    python website/art/generate.py concepts.json OUTPUT_DIR [direction ...]
 """
 
 import json
@@ -13,10 +13,10 @@ HERE = Path(__file__).parent
 
 
 def main() -> None:
-    out = Path(sys.argv[1])
+    out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    spec = json.loads((HERE / "concepts.json").read_text())
-    names = sys.argv[2:] or list(spec["directions"])
+    spec = json.loads((HERE / sys.argv[1]).read_text())
+    names = sys.argv[3:] or list(spec["directions"])
     for name in names:
         direction = spec["directions"][name]
         command = [
