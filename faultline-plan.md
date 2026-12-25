@@ -758,11 +758,13 @@ Result, in `docs/results/drift-bench.md`: **pass.** Under drift FaultLine reprod
 
 Follow-ups from the result, in stage 5: a reset check, separate reporting of reproduced and explained failures, and failures other than timeouts on more than one task per stack.
 
-### 5. Trust the failure (in progress)
+### 5. Trust the failure (done)
 
 Done: the reset check (ADR 0011). It compares a reset on a new scene with a reset after some steps and with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore. Comparing with the saved state alone would have missed the drift bench's bug. Reproduced, explained, and unexplained failures are reported separately.
 
-Validate candidate failures with selective reruns and the statistical rules of section 4.5 (`faultline validate`, built; on PushT, two of three captured failures were rejected, one is flaky, and none was confirmed). Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
+Candidate failures are validated with fresh-noise reruns and exact tests (`faultline validate`, ADR 0012). On PushT without perturbations, two of three captured failures were rejected and one is flaky (`docs/results/pusht-validation.md`). Failures other than timeouts are detected and compared as such (ADR 0013): on two LIBERO tasks, dropped objects replayed exactly, but all three validated drops are flaky (`docs/results/libero-drops.md`).
+
+`faultline minimize` removes and shrinks perturbations of a confirmed failure within a rerun budget and validates the result again, and `faultline promote` names it as a regression case (ADR 0014). A test on the toy stack reduces a failure with one real cause and one irrelevant perturbation to the real cause. This uses established minimization ideas and claims no novel algorithm. The first minimization on a real stack belongs to stage 6.
 
 ### 6. Fix it
 
