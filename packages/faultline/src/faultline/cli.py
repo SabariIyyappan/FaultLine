@@ -497,6 +497,107 @@ def validate(
 
 
 @app.command()
+def minimize(
+    ref: Annotated[str, typer.Argument(help="Confirmed capsule: ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsule's stack.")] = None,
+    baseline: Annotated[
+        str, typer.Option(help="Baseline ID, or 'latest' for the stack.")
+    ] = "latest",
+    budget: Annotated[int, typer.Option(min=1, help="Most reruns the search may use.")] = 200,
+    halvings: Annotated[int, typer.Option(min=0, help="Halving steps per remaining axis.")] = 3,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Find the smallest perturbation that still causes a confirmed failure."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.minimization import NotMinimizableError, minimize_capsule, require_minimizable
+    from faultline.store.index import CapsuleStore
+
+    loaded: Stack | None = None
+    try:
+        with CapsuleStore(store) as capsule_store, _explain_refusal():
+            capsule = capsule_store.get(ref)
+            require_minimizable(capsule_store, capsule)  # before loading a stack
+            name = _stack_for(capsule.manifest.source.stack, stack)
+            if baseline == "latest":
+                found = capsule_store.latest_baseline(name)
+                if found is None:
+                    raise NotMinimizableError(
+                        f"no baseline for {name!r}; run `faultline baseline --stack {name}` first"
+                    )
+                baseline_ref, reference = found
+            else:
+                baseline_ref, reference = baseline, capsule_store.get_baseline(baseline)
+            loaded = _load_stack(name)
+            report, _ = minimize_capsule(
+                loaded,
+                capsule_store,
+                capsule,
+                baseline=reference,
+                baseline_ref=baseline_ref,
+                budget=budget,
+                halvings=halvings,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (NotMinimizableError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"{report.capsule_id[:12]}  {report.status.value}: {report.summary}")
+    if report.child_id is not None:
+        typer.echo(f"smaller condition: {report.child_id[:12]}")
+
+
+@app.command()
+def promote(
+    ref: Annotated[str, typer.Argument(help="Confirmed capsule: ID, unique prefix, or alias.")],
+    name: Annotated[str, typer.Option(help="Name of the regression case.")],
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Turn a confirmed capsule into a named regression case."""
+    from faultline.promotion import PromotionError, promote_capsule
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            capsule_id = promote_capsule(capsule_store, ref, name)
+        except (PromotionError, ValueError) as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"{capsule_id[:12]}  promoted as {name}")
+
+
+@app.command()
+def retire(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    reason: Annotated[str, typer.Option(help="Why it is no longer needed.")],
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Take a capsule out of use as a regression case, with a reason."""
+    from faultline.schema import InvalidTransitionError, LifecycleState
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            capsule_store.transition(
+                ref,
+                LifecycleState.RETIRED,
+                actor="faultline retire",
+                evidence={"summary": reason},
+            )
+        except InvalidTransitionError as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"{ref}  retired: {reason}")
+
+
+@app.command()
 def diff(
     ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
     store: StoreOption = DEFAULT_STORE,

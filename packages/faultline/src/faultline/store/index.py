@@ -29,6 +29,7 @@ from faultline.schema import (
     ConformanceReport,
     InvalidTransitionError,
     LifecycleState,
+    MinimizationReport,
     ReproductionResult,
     ValidationReport,
     can_transition,
@@ -44,9 +45,10 @@ CONFORMANCE_DIR = "conformance"
 
 BASELINES_DIR = "baselines"
 VALIDATIONS_DIR = "validations"
+MINIMIZATIONS_DIR = "minimizations"
 
-_StackRecord = Calibration | ConformanceReport | Baseline | ValidationReport
-_R = TypeVar("_R", Calibration, ConformanceReport, Baseline, ValidationReport)
+_StackRecord = Calibration | ConformanceReport | Baseline | ValidationReport | MinimizationReport
+_R = TypeVar("_R", Calibration, ConformanceReport, Baseline, ValidationReport, MinimizationReport)
 MIN_PREFIX = 6
 
 
@@ -231,6 +233,19 @@ class CapsuleStore:
         ]
 
     # ------------------------------------------------------------------ aliases
+    def aliases(self, ref: str) -> list[str]:
+        rows = self._db.execute(
+            "SELECT alias FROM aliases WHERE capsule_id = ? ORDER BY alias", (self.resolve(ref),)
+        ).fetchall()
+        return [str(row["alias"]) for row in rows]
+
+    def children(self, ref: str) -> list[str]:
+        """Capsules recorded under a smaller condition of this one."""
+        rows = self._db.execute(
+            "SELECT id FROM capsules WHERE parent_id = ? ORDER BY created_at", (self.resolve(ref),)
+        ).fetchall()
+        return [str(row["id"]) for row in rows]
+
     def set_alias(self, ref: str, alias: str) -> None:
         capsule_id = self.resolve(ref)
         validate_alias(alias)
@@ -385,6 +400,13 @@ class CapsuleStore:
 
     def get_validation(self, ref: str) -> ValidationReport:
         return self._get_record(VALIDATIONS_DIR, ref, ValidationReport)
+
+    def save_minimization(self, report: MinimizationReport) -> str:
+        """Store a minimization report and return its ID."""
+        return self._save_record(MINIMIZATIONS_DIR, report)
+
+    def get_minimization(self, ref: str) -> MinimizationReport:
+        return self._get_record(MINIMIZATIONS_DIR, ref, MinimizationReport)
 
     def _save_record(self, kind: str, record: _StackRecord) -> str:
         ref = content_id(record)
