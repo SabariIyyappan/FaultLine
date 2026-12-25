@@ -27,6 +27,7 @@ from faultline.schema import (
     Baseline,
     Calibration,
     ConformanceReport,
+    GateReport,
     InvalidTransitionError,
     LifecycleState,
     MinimizationReport,
@@ -48,6 +49,7 @@ BASELINES_DIR = "baselines"
 VALIDATIONS_DIR = "validations"
 MINIMIZATIONS_DIR = "minimizations"
 VERIFICATIONS_DIR = "verifications"
+GATES_DIR = "gates"
 
 _StackRecord = (
     Calibration
@@ -56,6 +58,7 @@ _StackRecord = (
     | ValidationReport
     | MinimizationReport
     | VerificationReport
+    | GateReport
 )
 _R = TypeVar(
     "_R",
@@ -65,6 +68,7 @@ _R = TypeVar(
     ValidationReport,
     MinimizationReport,
     VerificationReport,
+    GateReport,
 )
 MIN_PREFIX = 6
 
@@ -249,6 +253,13 @@ class CapsuleStore:
             for row in rows
         ]
 
+    def ids(self, state: LifecycleState) -> tuple[str, ...]:
+        """Every capsule in ``state``, oldest first."""
+        rows = self._db.execute(
+            "SELECT id FROM capsules WHERE state = ? ORDER BY captured_at, id", (state.value,)
+        ).fetchall()
+        return tuple(str(row["id"]) for row in rows)
+
     # ------------------------------------------------------------------ aliases
     def aliases(self, ref: str) -> list[str]:
         rows = self._db.execute(
@@ -431,6 +442,13 @@ class CapsuleStore:
 
     def get_verification(self, ref: str) -> VerificationReport:
         return self._get_record(VERIFICATIONS_DIR, ref, VerificationReport)
+
+    def save_gate(self, report: GateReport) -> str:
+        """Store a gate report and return its ID."""
+        return self._save_record(GATES_DIR, report)
+
+    def get_gate(self, ref: str) -> GateReport:
+        return self._get_record(GATES_DIR, ref, GateReport)
 
     def _save_record(self, kind: str, record: _StackRecord) -> str:
         ref = content_id(record)

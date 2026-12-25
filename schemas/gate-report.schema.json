@@ -1,0 +1,593 @@
+{
+  "$defs": {
+    "ActionChunkConfig": {
+      "additionalProperties": false,
+      "description": "How the policy groups actions into chunks.",
+      "properties": {
+        "chunk_size": {
+          "description": "Number of actions predicted per inference.",
+          "minimum": 1,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "n_action_steps": {
+          "description": "Number of predicted actions executed per chunk.",
+          "minimum": 1,
+          "title": "N Action Steps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chunk_size",
+        "n_action_steps"
+      ],
+      "title": "ActionChunkConfig",
+      "type": "object"
+    },
+    "CleanComparison": {
+      "additionalProperties": false,
+      "description": "The reference and the candidate on the same clean episodes.",
+      "properties": {
+        "candidate_failures": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Candidate Failures",
+          "type": "integer"
+        },
+        "change": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Change of the failure rate; negative is better.",
+          "title": "Change"
+        },
+        "change_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Change High"
+        },
+        "change_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Change Low"
+        },
+        "p_worse": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exact McNemar, one-sided.",
+          "title": "P Worse"
+        },
+        "pairs": {
+          "minimum": 0,
+          "title": "Pairs",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "reference_failures": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reference Failures",
+          "type": "integer"
+        },
+        "verdict": {
+          "$ref": "#/$defs/GateVerdict"
+        }
+      },
+      "required": [
+        "pairs",
+        "verdict",
+        "reason"
+      ],
+      "title": "CleanComparison",
+      "type": "object"
+    },
+    "EnvIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which environment and task a rollout ran in.",
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "env_seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Seed"
+        },
+        "image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image digest, if any.",
+          "title": "Image Digest"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "reset_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example 'hard' or 'soft'.",
+          "title": "Reset Mode"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suite"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "task_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Version"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Simulator and benchmark versions, e.g. mujoco, libero.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "benchmark",
+        "task"
+      ],
+      "title": "EnvIdentity",
+      "type": "object"
+    },
+    "GateCase": {
+      "additionalProperties": false,
+      "description": "One fixed failure, tried again with the candidate.",
+      "properties": {
+        "attempts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "bar": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rate that separates back from still fixed.",
+          "title": "Bar"
+        },
+        "broken_rate": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Failure rate before the repair.",
+          "title": "Broken Rate"
+        },
+        "capsule_id": {
+          "title": "Capsule Id",
+          "type": "string"
+        },
+        "failures": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Failures",
+          "type": "integer"
+        },
+        "fixed_rate": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Failure rate after the repair.",
+          "title": "Fixed Rate"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "notes": {
+          "default": [],
+          "description": "Versions that changed since the fix.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/GateVerdict"
+        },
+        "verification": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Report that showed the failure was fixed.",
+          "title": "Verification"
+        }
+      },
+      "required": [
+        "name",
+        "capsule_id",
+        "verification",
+        "verdict",
+        "reason"
+      ],
+      "title": "GateCase",
+      "type": "object"
+    },
+    "GateRule": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Chance of a false block, over the whole gate.",
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "clean_episodes": {
+          "default": 40,
+          "description": "Pairs of clean episodes.",
+          "minimum": 1,
+          "title": "Clean Episodes",
+          "type": "integer"
+        },
+        "clean_margin": {
+          "default": 0.1,
+          "description": "Largest accepted observed loss on clean scenes.",
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "title": "Clean Margin",
+          "type": "number"
+        },
+        "looks": {
+          "default": [
+            5,
+            10,
+            20,
+            40
+          ],
+          "description": "Reruns of a case at which to decide.",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Looks",
+          "type": "array"
+        }
+      },
+      "title": "GateRule",
+      "type": "object"
+    },
+    "GateVerdict": {
+      "enum": [
+        "passed",
+        "blocked",
+        "cannot_tell"
+      ],
+      "title": "GateVerdict",
+      "type": "string"
+    },
+    "JsonValue": {},
+    "LifecycleState": {
+      "enum": [
+        "candidate",
+        "validated",
+        "rejected",
+        "flaky",
+        "confirmed",
+        "minimized",
+        "promoted",
+        "repaired",
+        "verified",
+        "regressed",
+        "retired"
+      ],
+      "title": "LifecycleState",
+      "type": "string"
+    },
+    "OtherCase": {
+      "additionalProperties": false,
+      "description": "A regression case that this gate did not run.",
+      "properties": {
+        "capsule_id": {
+          "title": "Capsule Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/LifecycleState"
+        }
+      },
+      "required": [
+        "name",
+        "capsule_id",
+        "state",
+        "reason"
+      ],
+      "title": "OtherCase",
+      "type": "object"
+    },
+    "PolicyIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which policy produced a rollout.",
+      "properties": {
+        "action_chunk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionChunkConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checkpoint": {
+          "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Config",
+          "type": "object"
+        },
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable content hash of the weights, when available.",
+          "title": "Content Hash"
+        },
+        "name": {
+          "description": "Policy family or adapter name, e.g. 'smolvla'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "processor_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision or hash of preprocessing/normalization.",
+          "title": "Processor Revision"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable checkpoint revision.",
+          "title": "Revision"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Device, CUDA, and runtime details.",
+          "title": "Runtime",
+          "type": "object"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Framework and library versions, e.g. lerobot, torch.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "checkpoint"
+      ],
+      "title": "PolicyIdentity",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/gate-report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Whether a checkpoint brings back a fixed failure or loses clean performance.",
+  "properties": {
+    "candidate": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/GateCase"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "clean": {
+      "$ref": "#/$defs/CleanComparison"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "env_identity": {
+      "$ref": "#/$defs/EnvIdentity"
+    },
+    "not_run": {
+      "default": [],
+      "description": "Known failures without a fix, and cases of other setups.",
+      "items": {
+        "$ref": "#/$defs/OtherCase"
+      },
+      "title": "Not Run",
+      "type": "array"
+    },
+    "reference": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "rule": {
+      "$ref": "#/$defs/GateRule"
+    },
+    "schema_version": {
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stack": {
+      "title": "Stack",
+      "type": "string"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "verdict": {
+      "$ref": "#/$defs/GateVerdict"
+    }
+  },
+  "required": [
+    "created_at",
+    "stack",
+    "candidate",
+    "reference",
+    "env_identity",
+    "rule",
+    "cases",
+    "clean",
+    "verdict",
+    "summary"
+  ],
+  "title": "GateReport",
+  "type": "object",
+  "x-faultline-schema-version": "0.2.0"
+}

@@ -20,6 +20,14 @@ from faultline.schema.divergence import (
     ResetDifference,
     ResetStatus,
 )
+from faultline.schema.gate import (
+    CleanComparison,
+    GateCase,
+    GateReport,
+    GateRule,
+    GateVerdict,
+    OtherCase,
+)
 from faultline.schema.identity import ActionChunkConfig, EnvIdentity, PolicyIdentity
 from faultline.schema.lifecycle import (
     ALLOWED_TRANSITIONS,
@@ -92,6 +100,7 @@ __all__ = [
     "ChannelSpec",
     "CheckResult",
     "CheckStatus",
+    "CleanComparison",
     "ConfirmationMethod",
     "ConformanceReport",
     "ConstructionRecipe",
@@ -101,6 +110,10 @@ __all__ = [
     "EnvCapabilities",
     "EnvIdentity",
     "EpisodeInfo",
+    "GateCase",
+    "GateReport",
+    "GateRule",
+    "GateVerdict",
     "GroupKind",
     "GroupResult",
     "HeldOut",
@@ -111,6 +124,7 @@ __all__ = [
     "MinimizationReport",
     "MinimizationStatus",
     "MinimizationStep",
+    "OtherCase",
     "Outcome",
     "PerturbationAxis",
     "PerturbationPoint",
