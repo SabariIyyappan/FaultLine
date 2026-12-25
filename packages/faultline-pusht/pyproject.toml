@@ -16,6 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 # Needs Python 3.12 or newer. Pinned exactly because the adapter calls a private LeRobot method.
 diffusion = ["diffusers", "lerobot==0.7.1"]
+# To train repaired checkpoints with `faultline repair prepare` and `faultline repair train`.
+repair = ["diffusers", "lerobot[training]==0.7.1"]
 
 [project.entry-points."faultline.stacks"]
 pusht = "faultline_pusht.stack:make_stack"
