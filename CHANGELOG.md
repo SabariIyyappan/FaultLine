@@ -83,6 +83,8 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- With MuJoCo 3.17 on Linux, closing one toy environment corrupted the images of another open one.
+  `verify` and `gate` keep two open, so they could judge a checkpoint on garbage images.
 - Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.
 - `faultline adapter check` no longer fails the identity check when a simulator prints to stdout.
 - `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
