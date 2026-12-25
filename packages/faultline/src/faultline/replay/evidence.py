@@ -6,9 +6,11 @@ A capsule recorded in someone else's test loop may lack a snapshot, a seed, or t
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 
-from faultline.adapters import PolicyAdapter
+from faultline.adapters import FailureOracle, PolicyAdapter
 from faultline.capabilities import supports_action_replay, supports_policy_rerun
 from faultline.capture.session import SNAPSHOTS
 from faultline.store.capsule import LoadedCapsule
@@ -21,6 +23,19 @@ HINT = (
 
 class UnsupportedReplayError(RuntimeError):
     """The capsule's evidence or the stack's capabilities do not allow the operation."""
+
+
+def capsule_oracle(
+    capsule: LoadedCapsule, oracles: Sequence[FailureOracle]
+) -> FailureOracle | None:
+    """The oracle that flagged this failure, if it can also judge a rerun (ADR 0013).
+
+    A trimmed recording starts partway through the episode, so what the oracle saw may lie before it.
+    """
+    outcome = capsule.manifest.outcome
+    if outcome.success or capsule.manifest.episode.start_step != 0:
+        return None
+    return next((o for o in oracles if o.name == outcome.oracle), None)
 
 
 def _refuse(operation: str, missing: list[str]) -> None:

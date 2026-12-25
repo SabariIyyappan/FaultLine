@@ -11,6 +11,7 @@ from pydantic import JsonValue
 from faultline.capabilities import cap_level
 from faultline.experiments.journal import Journal
 from faultline.ids import content_id, short_id
+from faultline.oracles import TaskOutcomeOracle
 from faultline.replay import policy_rerun, prepare, require_policy_rerun
 from faultline.replay.evidence import samples_noise
 from faultline.schema import (
@@ -123,6 +124,7 @@ def _rerun_until_decided(
                     capsule,
                     captured_noise=False,
                     base_noise_seed=noise_seed + i,
+                    oracles=stack.oracles,
                 )
                 journal.record(key, outcome.reproduced[0])
             reproduced.append(bool(journal[key]))
@@ -144,7 +146,7 @@ def _rerun_until_decided(
 
 
 def _rerun_once(stack: Stack, capsule: LoadedCapsule) -> _Evidence:
-    outcome = policy_rerun(stack.env, stack.policy, capsule)
+    outcome = policy_rerun(stack.env, stack.policy, capsule, oracles=stack.oracles)
     verdict = ValidationVerdict.VALIDATED if outcome.reproduced[0] else ValidationVerdict.REJECTED
     return _Evidence(outcome.reproduced, verdict, outcome.result.level)
 
@@ -217,7 +219,14 @@ def validate_capsules(
     """Validate ``capsules`` together, then record every verdict and move the capsules on."""
     rule = rule or ValidationRule()
     require_validatable(store, capsules)
+    known = {TaskOutcomeOracle.name, None, *(o.name for o in stack.oracles)}
     for capsule in capsules:
+        oracle = capsule.manifest.outcome.oracle
+        if oracle not in known:
+            raise NotValidatableError(
+                f"cannot validate {short_id(capsule.capsule_id)}: it was flagged by the {oracle!r} "
+                f"oracle, which stack {stack.name!r} does not have"
+            )
         mismatch = baseline_mismatch(baseline, stack, capsule.manifest)
         if mismatch:
             raise NotValidatableError(
@@ -225,7 +234,7 @@ def validate_capsules(
             )
 
     deterministic = repeats_exactly(stack)
-    modes = [str(prepare(c).trace.failure_mode) for c in capsules]
+    modes = [str(prepare(c, stack.oracles).trace.failure_mode) for c in capsules]
     counts = [baseline.failure_modes.get(mode, 0) for mode in modes]
     limits = [threshold(rule, count, baseline.episodes) for count in counts]
     evidence: list[_Evidence] = []

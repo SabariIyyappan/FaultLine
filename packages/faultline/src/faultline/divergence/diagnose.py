@@ -8,13 +8,13 @@ environment-state divergence there is confirmed by construction.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
 
-from faultline.adapters import EnvAdapter, Observation, PolicyAdapter
+from faultline.adapters import EnvAdapter, FailureOracle, Observation, PolicyAdapter
 from faultline.divergence.locate import locate
 from faultline.replay.engine import (
     PreparedCapsule,
@@ -71,7 +71,7 @@ def _run(
     suffix: str,
     max_steps: int | None = None,
 ) -> Trace:
-    recorder = TraceRecorder()
+    recorder = TraceRecorder(prepared.judges)
     rollout(
         env,
         policy,
@@ -142,6 +142,7 @@ def diagnose(
     verification_mode: VerificationMode = VerificationMode.DEFAULT,
     max_substitutions: int = 8,
     check_reset: bool = False,
+    oracles: Sequence[FailureOracle] = (),
 ) -> Diagnosis:
     """Replay ``capsule`` on the given stack and explain any divergence from the original.
 
@@ -154,7 +155,7 @@ def diagnose(
         require_policy_rerun(capsule)
         if samples_noise(policy):
             require_captured_noise(capsule)
-    prepared = prepare(capsule)
+    prepared = prepare(capsule, oracles)
     merged = {**(calibration.tolerances() if calibration else {}), **(tolerances or {})}
     if mode is DiagnoseMode.ACTION_REPLAY:
         base = action_replay_control(prepared)

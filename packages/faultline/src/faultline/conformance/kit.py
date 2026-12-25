@@ -670,7 +670,7 @@ def check_records(
         if not capabilities.env.snapshot_restore:
             return _ok(name, "records join, validate, and round-trip")
         try:
-            outcome = action_replay(ctx.env, ctx.policy, loaded)
+            outcome = action_replay(ctx.env, ctx.policy, loaded, oracles=oracles)
         except UnsupportedReplayError as error:
             return _fail(name, f"action replay refused: {error}")
         level = outcome.result.level.value

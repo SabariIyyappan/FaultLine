@@ -264,7 +264,7 @@ def replay(
         capsule = capsule_store.get(ref)
         require_action_replay(capsule)  # before loading a stack, which may be slow
         loaded = _load_stack(_stack_for(capsule.manifest.source.stack, stack))
-        outcome = action_replay(loaded.env, loaded.policy, capsule)
+        outcome = action_replay(loaded.env, loaded.policy, capsule, oracles=loaded.oracles)
         loaded.close()
         if record:
             capsule_store.record_attempt(outcome.result)
@@ -323,6 +323,7 @@ def rerun(
             captured_noise=captured_noise,
             seed_only=seed_only,
             reference_rate=reference_rate,
+            oracles=loaded.oracles,
         )
         loaded.close()
         if record:
@@ -541,6 +542,7 @@ def diff(
             calibration=cal,
             calibration_ref=cal_ref,
             check_reset=reset_check,
+            oracles=loaded.oracles,
         )
     loaded.close()
     report = diagnosis.report
