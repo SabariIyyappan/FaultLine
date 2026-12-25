@@ -21,3 +21,16 @@ Committed before the runs it describes. The oracle and the comparison of failure
 - **Expected:** drops replay exactly. Some may not validate: on a clean scene, a drop may be chance.
 - **Reporting:** every count and verdict is published. A run that breaks off continues with `--resume`;
   an interrupted capture starts again from its first episode.
+
+## Follow-up, added after the run above
+
+The registered run captured no drop on task 7, so that task has no verdict. This follow-up was written
+after seeing that, and before running it.
+
+- **Validate the pilot's task 7 drop** (`0010028418ac`, seed 500, clean scene) with the default rule,
+  against the task 7 baseline already measured, after one action replay and one rerun with captured
+  noise. It is reported separately, as a follow-up. The capsule was chosen because it is the only
+  recorded task 7 drop; its reruns use fresh noise.
+- **Check the baseline's drops.** A baseline saves no recordings, so its three flagged episodes (task 1:
+  number 26; task 7: numbers 19 and 34) are run again with the same seeds and checked in the same way
+  as captured drops.
