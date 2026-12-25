@@ -6,7 +6,11 @@ Camera and lighting perturbations therefore cause genuine perception failures.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,6 +30,8 @@ CHUNK_SIZE = 8
 N_ACTION_STEPS = 4
 NOISE_SCALE = 0.25
 STANDOFF = 0.065
+MIN_RED = 40.0
+MIN_CONTRAST = 35.0
 
 
 def _box_blur(image: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -40,15 +46,32 @@ def _box_blur(image: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 class ToyVisionPolicy:
+    """The checkpoint is a JSON file with the colour thresholds ``min_red`` and ``min_contrast``.
+
+    ``FAULTLINE_POLICY_CHECKPOINT`` names one; without it the built-in values apply.
+    """
+
     def __init__(self, noise_scale: float = NOISE_SCALE) -> None:
         self.noise_scale = noise_scale
+        self.min_red, self.min_contrast = MIN_RED, MIN_CONTRAST
+        self._checkpoint = f"faultline-mujoco@{__version__}"
+        self._content_hash: str | None = None
+        chosen = os.environ.get("FAULTLINE_POLICY_CHECKPOINT")
+        if chosen and chosen != self._checkpoint:
+            data = Path(chosen).read_bytes()
+            weights = json.loads(data)
+            self.min_red = float(weights["min_red"])
+            self.min_contrast = float(weights["min_contrast"])
+            self._checkpoint = chosen
+            self._content_hash = hashlib.sha256(data).hexdigest()
         self._native: np.random.Generator | None = None
         self._scale = meters_per_pixel()
 
     def identity(self) -> PolicyIdentity:
         return PolicyIdentity(
             name="toy-vision-pusher",
-            checkpoint=f"faultline-mujoco@{__version__}",
+            checkpoint=self._checkpoint,
+            content_hash=self._content_hash,
             revision=__version__,
             config={"noise_scale": self.noise_scale, "standoff": STANDOFF},
             processor_revision="segment-red-v1",
@@ -100,7 +123,8 @@ class ToyVisionPolicy:
         """Return ``[detected, u, v, x, y]`` from the image using nominal calibration."""
         rgb = _box_blur(image.astype(np.float64))
         red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-        mask = (red > 40) & (red - green > 35) & (red - blue > 35)
+        contrast = np.minimum(red - green, red - blue)
+        mask = (red > self.min_red) & (contrast > self.min_contrast)
         if mask.sum() < 4:
             return np.array([0.0, np.nan, np.nan, np.nan, np.nan])
         rows, cols = np.nonzero(mask)
