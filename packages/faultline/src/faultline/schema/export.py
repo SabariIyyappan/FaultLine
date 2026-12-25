@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from faultline.schema._base import SCHEMA_VERSION
 from faultline.schema.conformance import ConformanceReport
 from faultline.schema.divergence import Calibration, DivergenceReport
+from faultline.schema.gate import GateReport
 from faultline.schema.manifest import CapsuleManifest
 from faultline.schema.minimization import MinimizationReport
 from faultline.schema.perturbation import PerturbationSpace
@@ -35,6 +36,7 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "repair-plan": RepairPlan,
     "repair-lineage": RepairLineage,
     "verification-report": VerificationReport,
+    "gate-report": GateReport,
 }
 
 

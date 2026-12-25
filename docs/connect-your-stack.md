@@ -325,6 +325,24 @@ must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
 Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
 `repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
 
+### Gate new checkpoints
+
+Once a repair is verified, check every later checkpoint for its return:
+
+```bash
+faultline gate --stack my-robot --checkpoint <candidate> --store faultline-store
+```
+
+The gate reruns each fixed case and compares clean episodes with your stack's own checkpoint, or with
+the one given as `--reference`. Cases without a verified fix are listed and do not block.
+
+| Answer | Exit code | Meaning |
+| --- | --- | --- |
+| passed | 0 | No fixed failure is back, and there is no clear loss on clean episodes |
+| blocked | 1 | A fixed failure is back, or clean episodes are clearly worse |
+| (error) | 2 | Wrong use, or the checkpoint did not load |
+| cannot tell | 3 | A case could not run, the reruns did not decide, or no case is fixed yet |
+
 ## 5. When your stack cannot do everything
 
 | Your stack | Best result FaultLine will claim |

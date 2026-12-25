@@ -8,6 +8,9 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
+- `faultline gate` checks whether a new checkpoint brings back a fixed failure or gets clearly worse on
+  clean episodes. It answers passed, blocked, or cannot tell, with exit codes 0, 1, and 3 (ADR 0016).
+- The toy policy loads its colour thresholds from the JSON file in `FAULTLINE_POLICY_CHECKPOINT`.
 - `faultline baseline` measures how often a policy fails clean episodes, and `faultline validate` reruns
   captured failures with fresh noise to decide which are more than chance. Exact binomial tests at 5,
   10, 20 and 40 attempts, Benjamini-Hochberg across capsules, resumable (ADR 0012).
@@ -80,6 +83,8 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- With MuJoCo 3.17 on Linux, closing one toy environment corrupted the images of another open one.
+  `verify` and `gate` keep two open, so they could judge a checkpoint on garbage images.
 - Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.
 - `faultline adapter check` no longer fails the identity check when a simulator prints to stdout.
 - `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
