@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import mujoco
 import pytest
 from typer.testing import CliRunner
 
@@ -13,6 +14,11 @@ TOY = ("--stack", "mujoco-toy")
 BUILT_IN = "faultline-mujoco@0.1.0"
 
 
+@pytest.mark.skipif(
+    int(mujoco.__version__.split(".")[0]) < 4,
+    reason="with MuJoCo 3.17 the toy fails 10-20% of clean episodes with any checkpoint (0 of 90 "
+    "with 4.2), so the few episodes of this test cannot decide; test_gate.py needs no simulator",
+)
 def test_a_returned_failure_blocks_the_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
