@@ -98,6 +98,7 @@ class LiberoEnv:
         self.initial_states = load_initial_states(init_file)
         self._asset_hashes = {"bddl": _sha256(self.bddl_file), "init_states": _sha256(init_file)}
         self._env: Any = None
+        self._object_addresses: dict[str, int] | None = None
         self._recipe: ConstructionRecipe | None = None
         self._seed: int | None = None
         self._initial_state_id: str | None = None
@@ -345,6 +346,18 @@ class LiberoEnv:
         if self._env is not None:
             self._env.close()
             self._env = None
+
+    def object_positions(self, output: StepOutput) -> dict[str, Array]:
+        """Position of every free object in a step, read from the recorded scene state."""
+        if self._object_addresses is None:
+            inner = self._require_env().env
+            self._object_addresses = {
+                name: int(inner.sim.model.get_joint_qpos_addr(item.joints[0])[0])
+                for name, item in inner.objects_dict.items()
+                if item.joints
+            }
+        qpos = output.channels["sim_qpos"]
+        return {name: qpos[i : i + 3] for name, i in self._object_addresses.items()}
 
     # ------------------------------------------------------------------ helpers
     def _sensors(self) -> dict[str, Any]:

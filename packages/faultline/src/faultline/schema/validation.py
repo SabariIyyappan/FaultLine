@@ -19,13 +19,23 @@ class Baseline(Contract):
     env_identity: EnvIdentity
     policy_identity: PolicyIdentity
     episodes: int = Field(ge=1)
-    failure_modes: dict[str, int] = Field(description="Failed episodes by failure mode.")
+    failure_modes: dict[str, int] = Field(
+        description="Failed episodes by failure mode. One episode can show several."
+    )
+    failed: int | None = Field(
+        default=None,
+        ge=0,
+        description="Failed episodes, each counted once. None: modes do not overlap.",
+    )
+    oracles: tuple[str, ...] = Field(
+        default=("task_outcome",), description="Oracles that looked at every episode."
+    )
     base_seed: int
     max_steps: int = Field(ge=1)
 
     @property
     def failures(self) -> int:
-        return sum(self.failure_modes.values())
+        return sum(self.failure_modes.values()) if self.failed is None else self.failed
 
 
 class ValidationRule(Contract):

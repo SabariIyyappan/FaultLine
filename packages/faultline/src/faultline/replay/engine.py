@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from faultline.adapters import EnvAdapter, EpisodeSpec, PolicyAdapter
+from faultline.adapters import (
+    EnvAdapter,
+    EpisodeSpec,
+    FailureOracle,
+    OracleVerdict,
+    PolicyAdapter,
+)
 from faultline.capabilities import cap_level
 from faultline.capture.session import INITIAL, SNAPSHOTS
 from faultline.replay.compare import Comparison, classify, compare_traces
 from faultline.replay.evidence import (
     UnsupportedReplayError,
+    capsule_oracle,
     require_action_replay,
     require_captured_noise,
     require_policy_rerun,
@@ -42,6 +49,8 @@ class PreparedCapsule:
     snapshot: Mapping[str, NDArray[Any]] | None
     actions: list[NDArray[np.float64]]
     draws: list[NDArray[np.float64] | None]
+    judges: tuple[FailureOracle, ...] = ()
+    """The oracle that flagged the capsule, to judge its reruns the same way."""
 
     @property
     def manifest(self) -> CapsuleManifest:
@@ -88,8 +97,13 @@ class PreparedCapsule:
         return {i: r.arrival_delay_steps or 0 for i, r in enumerate(records)}
 
 
-def prepare(capsule: LoadedCapsule) -> PreparedCapsule:
+def prepare(capsule: LoadedCapsule, oracles: Sequence[FailureOracle] = ()) -> PreparedCapsule:
+    """Load the capsule. ``oracles`` are the stack's; without them only the ending is compared."""
     trace = Trace.from_capsule(capsule)
+    judge = capsule_oracle(capsule, oracles)
+    if judge is not None:
+        mode = capsule.manifest.outcome.failure_mode
+        trace.verdicts = (OracleVerdict(oracle=judge.name, failure_mode=mode),)
     snapshot = None
     if SNAPSHOTS in capsule.array_groups():
         prefix = f"{INITIAL}."
@@ -104,7 +118,12 @@ def prepare(capsule: LoadedCapsule) -> PreparedCapsule:
         for s in trace.steps
     ]
     return PreparedCapsule(
-        capsule=capsule, trace=trace, snapshot=snapshot, actions=actions, draws=draws
+        capsule=capsule,
+        trace=trace,
+        snapshot=snapshot,
+        actions=actions,
+        draws=draws,
+        judges=(judge,) if judge is not None else (),
     )
 
 
@@ -150,6 +169,7 @@ def action_replay(
     tolerances: Mapping[str, float] | None = None,
     calibration_ref: str | None = None,
     verification_mode: VerificationMode = VerificationMode.DEFAULT,
+    oracles: Sequence[FailureOracle] = (),
 ) -> ReplayOutcome:
     """Restore the captured scene and feed the recorded actions back into the environment.
 
@@ -161,10 +181,10 @@ def action_replay(
         raise UnsupportedReplayError(
             "action replay needs an environment adapter that can restore snapshots"
         )
-    prepared = prepare(capsule)
+    prepared = prepare(capsule, oracles)
     caps = capsule.manifest.capabilities
 
-    recorder = TraceRecorder()
+    recorder = TraceRecorder(prepared.judges)
     rollout(
         env,
         policy,
@@ -219,6 +239,7 @@ def policy_rerun(
     base_noise_seed: int = 1_000_003,
     tolerances: Mapping[str, float] | None = None,
     calibration_ref: str | None = None,
+    oracles: Sequence[FailureOracle] = (),
 ) -> RerunOutcome:
     """Let the policy act again on the captured condition.
 
@@ -238,7 +259,7 @@ def policy_rerun(
     require_policy_rerun(capsule, seed_only=seed_only)
     if captured_noise and samples_noise(policy):
         require_captured_noise(capsule)
-    prepared = prepare(capsule)
+    prepared = prepare(capsule, oracles)
     caps = capsule.manifest.capabilities
 
     reproduced: list[bool] = []
@@ -254,7 +275,7 @@ def policy_rerun(
                 stochastic_input=None,
                 policy_noise_seed=base_noise_seed + attempt,
             )
-        recorder = TraceRecorder()
+        recorder = TraceRecorder(prepared.judges)
         rollout(
             env,
             policy,

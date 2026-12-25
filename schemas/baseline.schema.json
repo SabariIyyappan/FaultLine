@@ -244,11 +244,25 @@
       "title": "Episodes",
       "type": "integer"
     },
+    "failed": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Failed episodes, each counted once. None: modes do not overlap.",
+      "title": "Failed"
+    },
     "failure_modes": {
       "additionalProperties": {
         "type": "integer"
       },
-      "description": "Failed episodes by failure mode.",
+      "description": "Failed episodes by failure mode. One episode can show several.",
       "title": "Failure Modes",
       "type": "object"
     },
@@ -256,6 +270,17 @@
       "minimum": 1,
       "title": "Max Steps",
       "type": "integer"
+    },
+    "oracles": {
+      "default": [
+        "task_outcome"
+      ],
+      "description": "Oracles that looked at every episode.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Oracles",
+      "type": "array"
     },
     "policy_identity": {
       "$ref": "#/$defs/PolicyIdentity"

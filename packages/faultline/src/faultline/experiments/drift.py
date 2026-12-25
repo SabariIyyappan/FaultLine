@@ -26,7 +26,7 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, JsonValue
 
 from faultline import __version__
-from faultline.adapters import EpisodeSpec
+from faultline.adapters import EpisodeSpec, FailureOracle
 from faultline.campaign import episode_specs
 from faultline.capture import CaptureSession, describe_adapters
 from faultline.divergence.diagnose import DiagnoseMode, diagnose
@@ -295,8 +295,14 @@ def _same(original: Trace, rerun: Trace) -> bool:
     return original.success == rerun.success and original.failure_mode == rerun.failure_mode
 
 
-def _run(stack: Stack, spec: EpisodeSpec, control: RolloutControl, eval_id: str) -> Trace:
-    recorder = TraceRecorder()
+def _run(
+    stack: Stack,
+    spec: EpisodeSpec,
+    control: RolloutControl,
+    eval_id: str,
+    judges: Sequence[FailureOracle] = (),
+) -> Trace:
+    recorder = TraceRecorder(judges)
     rollout(stack.env, stack.policy, spec, recorder, eval_id=eval_id, control=control)
     return recorder.trace
 
@@ -309,7 +315,8 @@ def evaluate_capsule(
     seed = manifest.episode.seed
     if seed is None:
         raise ValueError(f"capsule {capsule.capsule_id} has no seed")
-    prepared = prepare(capsule)
+    prepared = prepare(capsule, stack.oracles)
+    judges = prepared.judges
     original = prepared.trace
     eval_id = manifest.source.eval_id
 
@@ -333,7 +340,7 @@ def evaluate_capsule(
                 arrival_delay=jitter(delays) if delays else None,
             )
             label = f"{'b' if initial_state else 'a'}-{attempt}"
-            trace = _run(stack, spec(label, initial_state=initial_state), control, eval_id)
+            trace = _run(stack, spec(label, initial_state=initial_state), control, eval_id, judges)
             hits += _same(original, trace)
         return hits
 
@@ -345,7 +352,7 @@ def evaluate_capsule(
     careful_control = RolloutControl(
         native_noise_seed=seed, arrival_delay=jitter(delays) if delays else None
     )
-    careful = _run(stack, spec("d-rerun"), careful_control, eval_id)
+    careful = _run(stack, spec("d-rerun"), careful_control, eval_id, judges)
     diff = plain_diff(original, careful)
 
     # Open loop: D resets from the seed and sends the logged actions; E also restores the snapshot.
@@ -357,13 +364,21 @@ def evaluate_capsule(
             action=lambda i: actions[i] if i < len(actions) else None,
             use_policy=False,
         )
-        d_open = _same(original, _run(stack, spec("d-replay"), replay, eval_id))
+        d_open = _same(original, _run(stack, spec("d-replay"), replay, eval_id, judges))
         e_open = _same(
             original,
-            _run(stack, prepared.spec("e-replay"), action_replay_control(prepared), eval_id),
+            _run(
+                stack, prepared.spec("e-replay"), action_replay_control(prepared), eval_id, judges
+            ),
         )
 
-    diagnosis = diagnose(stack.env, stack.policy, capsule, mode=DiagnoseMode.POLICY_RERUN)
+    diagnosis = diagnose(
+        stack.env,
+        stack.policy,
+        capsule,
+        mode=DiagnoseMode.POLICY_RERUN,
+        oracles=stack.oracles,
+    )
     report = diagnosis.report
     confirmed = report.confirmed if report.confirmation_method.value == "substitution" else None
     return CapsuleResult(
@@ -598,7 +613,11 @@ def evaluate_bug(
             seed = capsule.manifest.episode.seed
             prepared = prepare(capsule)
             report = diagnose(
-                bugged.env, bugged.policy, capsule, mode=DiagnoseMode.POLICY_RERUN
+                bugged.env,
+                bugged.policy,
+                capsule,
+                mode=DiagnoseMode.POLICY_RERUN,
+                oracles=bugged.oracles,
             ).report
             careful = _run(
                 bugged,
