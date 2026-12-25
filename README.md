@@ -63,7 +63,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Validation | `baseline`, `validate` | Fresh-noise reruns and exact tests against the clean failure rate |
 | Minimization and promotion | `minimize`, `promote`, `retire` | Finds the perturbation a failure needs, then keeps it as a named case |
 | Repair and verification | `repair`, `verify` | Rules fixed before training; old and new checkpoint paired on the same episodes; trains PushT with LeRobot |
-| Release gate | `gate` | Reruns fixed failures and clean episodes; passed, blocked, or cannot tell |
+| Release gate | `gate` | Reruns fixed failures and clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](docs/connect-your-stack.md#gate-new-checkpoints) |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
 | Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 
