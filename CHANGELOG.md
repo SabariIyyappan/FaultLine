@@ -17,6 +17,8 @@ All notable changes to FaultLine are documented here. The format follows
   object slips from the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
   `baseline` and `validate` now ask the oracle that flagged a failure instead of comparing only how
   the episode ended.
+- Dropped objects on two LIBERO tasks ([write-up](docs/results/libero-drops.md)): three drops replayed
+  exactly and all three are flaky, so none was confirmed. One of six checked drops was a false alarm.
 - Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
   environment's own reset on a new scene, after some steps, and with the capsule's saved start.
   Restoring a snapshot hid such faults; the drift bench's soft-reset bug on LIBERO is now reported.
