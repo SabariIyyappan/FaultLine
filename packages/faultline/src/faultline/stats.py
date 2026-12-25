@@ -56,3 +56,33 @@ def benjamini_hochberg(p_values: Sequence[float], q: float) -> list[bool]:
             passed = rank
     chosen = set(order[:passed])
     return [i in chosen for i in range(count)]
+
+
+def mcnemar_exact(fixed: int, broken: int) -> float:
+    """One-sided exact McNemar test that ``fixed`` pairs outnumber ``broken`` ones by chance."""
+    if fixed < 0 or broken < 0:
+        raise ValueError("pair counts must not be negative")
+    trials = fixed + broken
+    return 1.0 if trials == 0 else binomial_tail(fixed, trials, 0.5)
+
+
+def holm(p_values: Sequence[float]) -> list[float]:
+    """Holm-adjusted p-values, in the given order."""
+    order = sorted(range(len(p_values)), key=lambda i: p_values[i])
+    adjusted = [0.0] * len(p_values)
+    largest = 0.0
+    for rank, index in enumerate(order):
+        largest = max(largest, min(1.0, (len(p_values) - rank) * p_values[index]))
+        adjusted[index] = largest
+    return adjusted
+
+
+def paired_change(fixed: int, broken: int, pairs: int, z: float = Z_95) -> Interval:
+    """Interval for the change of a failure rate between paired runs (Agresti and Min, 2005)."""
+    if pairs < 1 or fixed < 0 or broken < 0 or fixed + broken > pairs:
+        raise ValueError("invalid pair counts")
+    n = pairs + 2
+    b, c = fixed + 0.5, broken + 0.5
+    center = (c - b) / n
+    spread = z * math.sqrt(max(0.0, (b + c) - (c - b) ** 2 / n)) / n
+    return Interval(max(-1.0, center - spread), min(1.0, center + spread))

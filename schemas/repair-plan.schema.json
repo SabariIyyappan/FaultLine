@@ -1,0 +1,579 @@
+{
+  "$defs": {
+    "ActionChunkConfig": {
+      "additionalProperties": false,
+      "description": "How the policy groups actions into chunks.",
+      "properties": {
+        "chunk_size": {
+          "description": "Number of actions predicted per inference.",
+          "minimum": 1,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "n_action_steps": {
+          "description": "Number of predicted actions executed per chunk.",
+          "minimum": 1,
+          "title": "N Action Steps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chunk_size",
+        "n_action_steps"
+      ],
+      "title": "ActionChunkConfig",
+      "type": "object"
+    },
+    "AxisKind": {
+      "enum": [
+        "continuous",
+        "discrete",
+        "categorical"
+      ],
+      "title": "AxisKind",
+      "type": "string"
+    },
+    "AxisRange": {
+      "additionalProperties": false,
+      "description": "Values of one numeric axis that repair data may use.",
+      "properties": {
+        "axis": {
+          "title": "Axis",
+          "type": "string"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        }
+      },
+      "required": [
+        "axis",
+        "low",
+        "high"
+      ],
+      "title": "AxisRange",
+      "type": "object"
+    },
+    "EnvIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which environment and task a rollout ran in.",
+      "properties": {
+        "benchmark": {
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "env_seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Seed"
+        },
+        "image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Container image digest, if any.",
+          "title": "Image Digest"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "reset_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example 'hard' or 'soft'.",
+          "title": "Reset Mode"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suite"
+        },
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "task_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Version"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Simulator and benchmark versions, e.g. mujoco, libero.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "benchmark",
+        "task"
+      ],
+      "title": "EnvIdentity",
+      "type": "object"
+    },
+    "HeldOut": {
+      "additionalProperties": false,
+      "description": "A condition that repair data must not contain.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "point": {
+          "$ref": "#/$defs/PerturbationPoint"
+        }
+      },
+      "required": [
+        "name",
+        "point"
+      ],
+      "title": "HeldOut",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "PerturbationAxis": {
+      "additionalProperties": false,
+      "description": "One bounded, typed dimension along which a scene can be perturbed.",
+      "properties": {
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choices"
+        },
+        "high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "High"
+        },
+        "kind": {
+          "$ref": "#/$defs/AxisKind"
+        },
+        "low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Low"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nominal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Nominal"
+        },
+        "units": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Units"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "nominal"
+      ],
+      "title": "PerturbationAxis",
+      "type": "object"
+    },
+    "PerturbationPoint": {
+      "additionalProperties": false,
+      "description": "A concrete setting of (a subset of) a perturbation space's axes.",
+      "properties": {
+        "values": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "title": "PerturbationPoint",
+      "type": "object"
+    },
+    "PerturbationSpace": {
+      "additionalProperties": false,
+      "description": "A named, versioned set of perturbation axes.",
+      "properties": {
+        "axes": {
+          "items": {
+            "$ref": "#/$defs/PerturbationAxis"
+          },
+          "title": "Axes",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "axes"
+      ],
+      "title": "PerturbationSpace",
+      "type": "object"
+    },
+    "PolicyIdentity": {
+      "additionalProperties": false,
+      "description": "Everything needed to know which policy produced a rollout.",
+      "properties": {
+        "action_chunk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionChunkConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "checkpoint": {
+          "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
+          "title": "Checkpoint",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Config",
+          "type": "object"
+        },
+        "content_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable content hash of the weights, when available.",
+          "title": "Content Hash"
+        },
+        "name": {
+          "description": "Policy family or adapter name, e.g. 'smolvla'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "processor_revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Revision or hash of preprocessing/normalization.",
+          "title": "Processor Revision"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Immutable checkpoint revision.",
+          "title": "Revision"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Device, CUDA, and runtime details.",
+          "title": "Runtime",
+          "type": "object"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Framework and library versions, e.g. lerobot, torch.",
+          "title": "Versions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "checkpoint"
+      ],
+      "title": "PolicyIdentity",
+      "type": "object"
+    },
+    "RepairTarget": {
+      "additionalProperties": false,
+      "description": "A failure to fix: the scene and perturbation of a promoted capsule.",
+      "properties": {
+        "capsule_id": {
+          "title": "Capsule Id",
+          "type": "string"
+        },
+        "failure_mode": {
+          "title": "Failure Mode",
+          "type": "string"
+        },
+        "initial_state_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Id"
+        },
+        "point": {
+          "$ref": "#/$defs/PerturbationPoint"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "capsule_id",
+        "failure_mode",
+        "seed",
+        "point"
+      ],
+      "title": "RepairTarget",
+      "type": "object"
+    },
+    "VerificationRule": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "clean_margin": {
+          "default": 0.1,
+          "description": "Largest accepted observed loss on clean scenes.",
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "title": "Clean Margin",
+          "type": "number"
+        }
+      },
+      "title": "VerificationRule",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/repair-plan.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fixed before training. Its content hash identifies it.",
+  "properties": {
+    "base_policy": {
+      "$ref": "#/$defs/PolicyIdentity"
+    },
+    "base_seed": {
+      "default": 2000000,
+      "description": "First scene seed of the other groups.",
+      "title": "Base Seed",
+      "type": "integer"
+    },
+    "clean_fraction": {
+      "default": 0.5,
+      "description": "Share of unchanged examples in the training data.",
+      "exclusiveMaximum": 1.0,
+      "minimum": 0.0,
+      "title": "Clean Fraction",
+      "type": "number"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "env_identity": {
+      "$ref": "#/$defs/EnvIdentity"
+    },
+    "episodes": {
+      "default": 40,
+      "description": "Pairs per group.",
+      "minimum": 1,
+      "title": "Episodes",
+      "type": "integer"
+    },
+    "held_out": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/HeldOut"
+      },
+      "title": "Held Out",
+      "type": "array"
+    },
+    "max_steps": {
+      "minimum": 1,
+      "title": "Max Steps",
+      "type": "integer"
+    },
+    "rule": {
+      "$ref": "#/$defs/VerificationRule",
+      "default": {
+        "alpha": 0.05,
+        "clean_margin": 0.1
+      }
+    },
+    "schema_version": {
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "space": {
+      "$ref": "#/$defs/PerturbationSpace"
+    },
+    "stack": {
+      "title": "Stack",
+      "type": "string"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/RepairTarget"
+      },
+      "minItems": 1,
+      "title": "Targets",
+      "type": "array"
+    },
+    "training_ranges": {
+      "description": "Axes not listed stay nominal in repair data.",
+      "items": {
+        "$ref": "#/$defs/AxisRange"
+      },
+      "title": "Training Ranges",
+      "type": "array"
+    }
+  },
+  "required": [
+    "created_at",
+    "stack",
+    "base_policy",
+    "env_identity",
+    "space",
+    "targets",
+    "training_ranges",
+    "max_steps"
+  ],
+  "title": "RepairPlan",
+  "type": "object",
+  "x-faultline-schema-version": "0.2.0"
+}

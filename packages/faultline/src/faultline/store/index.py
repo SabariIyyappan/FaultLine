@@ -32,6 +32,7 @@ from faultline.schema import (
     MinimizationReport,
     ReproductionResult,
     ValidationReport,
+    VerificationReport,
     can_transition,
 )
 from faultline.store.capsule import CapsuleDraft, LoadedCapsule, read_capsule, write_capsule
@@ -46,9 +47,25 @@ CONFORMANCE_DIR = "conformance"
 BASELINES_DIR = "baselines"
 VALIDATIONS_DIR = "validations"
 MINIMIZATIONS_DIR = "minimizations"
+VERIFICATIONS_DIR = "verifications"
 
-_StackRecord = Calibration | ConformanceReport | Baseline | ValidationReport | MinimizationReport
-_R = TypeVar("_R", Calibration, ConformanceReport, Baseline, ValidationReport, MinimizationReport)
+_StackRecord = (
+    Calibration
+    | ConformanceReport
+    | Baseline
+    | ValidationReport
+    | MinimizationReport
+    | VerificationReport
+)
+_R = TypeVar(
+    "_R",
+    Calibration,
+    ConformanceReport,
+    Baseline,
+    ValidationReport,
+    MinimizationReport,
+    VerificationReport,
+)
 MIN_PREFIX = 6
 
 
@@ -407,6 +424,13 @@ class CapsuleStore:
 
     def get_minimization(self, ref: str) -> MinimizationReport:
         return self._get_record(MINIMIZATIONS_DIR, ref, MinimizationReport)
+
+    def save_verification(self, report: VerificationReport) -> str:
+        """Store a verification report and return its ID."""
+        return self._save_record(VERIFICATIONS_DIR, report)
+
+    def get_verification(self, ref: str) -> VerificationReport:
+        return self._get_record(VERIFICATIONS_DIR, ref, VerificationReport)
 
     def _save_record(self, kind: str, record: _StackRecord) -> str:
         ref = content_id(record)
