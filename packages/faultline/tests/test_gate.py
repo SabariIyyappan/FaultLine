@@ -8,7 +8,15 @@ import pytest
 
 from faultline.adapters import EpisodeSpec
 from faultline.capture import CaptureSession, describe_adapters
-from faultline.gate import GateError, case_rates, decide_case, decide_clean, overall, run_gate
+from faultline.gate import (
+    GateError,
+    case_rates,
+    decide_case,
+    decide_clean,
+    overall,
+    render_markdown,
+    run_gate,
+)
 from faultline.promotion import promote_capsule
 from faultline.repair import make_plan, verify_repair
 from faultline.rollout import rollout
@@ -95,6 +103,7 @@ def test_good_passes_and_bad_is_blocked_again_and_again(store: CapsuleStore, fix
     good, ref = run_gate(_stack(0.7, "good"), _stack(), store, rule=RULE)
     assert good.verdict is PASSED
     assert good.cases[0].name == "windy"
+    assert "✅ Passed" in render_markdown(good)
     assert store.get_gate(ref) == good
     for _ in range(2):
         bad, _ = run_gate(_stack(0.0, "bad"), _stack(), store, rule=RULE)
@@ -137,6 +146,10 @@ def test_a_case_that_cannot_run(
         report, _ = run_gate(_stack(0.6), _stack(), store, rule=RULE)
     assert report.verdict is CANNOT_TELL
     assert "no renderer" in report.cases[0].reason
+    odd = report.cases[0].model_copy(update={"reason": "a|b\n<c>"})
+    text = render_markdown(report.model_copy(update={"cases": (odd,)}))
+    assert "⚠️ Cannot tell" in text
+    assert "a\\|b &lt;c>" in text
 
     changed = EnvIdentity(benchmark="fake", task="reach", task_version="2")
     monkeypatch.setattr(FakeEnv, "identity", lambda self: changed)

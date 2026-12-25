@@ -795,13 +795,16 @@ def gate(
     clean_episodes: Annotated[int, typer.Option(min=1, help="Pairs of clean episodes.")] = 40,
     resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+    markdown: Annotated[
+        Path | None, typer.Option(help="Append a short Markdown summary to this file.")
+    ] = None,
 ) -> None:
     """Check that a checkpoint brings back no fixed failure.
 
     Exits with 0 if it passed, 1 if it is blocked, 2 on wrong use, and 3 if the gate cannot tell.
     """
     from faultline.experiments.journal import JournalMismatchError
-    from faultline.gate import GateError, run_gate
+    from faultline.gate import GateError, render_markdown, run_gate
     from faultline.schema import GateRule, GateVerdict
     from faultline.store.index import CapsuleStore
 
@@ -838,6 +841,9 @@ def gate(
             loaded.close()
     if out is not None:
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    if markdown is not None:
+        with markdown.open("a", encoding="utf-8") as handle:
+            handle.write(render_markdown(report))
     typer.echo(f"Gate: {report.verdict.value.replace('_', ' ')}")
     for case in report.cases:
         typer.echo(f"  {case.name:<24} {case.reason}")
