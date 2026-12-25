@@ -20,3 +20,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0013](0013-failure-modes-beyond-the-outcome.md) | Failure modes beyond how the episode ended | Accepted |
 | [0014](0014-minimize-and-promote.md) | Minimize a confirmed failure, and promote it | Accepted |
 | [0015](0015-repair-plan-and-verification.md) | A repair plan fixed before training, and paired verification | Accepted |
+| [0016](0016-gate.md) | Gate a checkpoint on fixed failures | Accepted |
