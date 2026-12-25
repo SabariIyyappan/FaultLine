@@ -274,6 +274,10 @@ faultline validate <capsule> --store faultline-store    # is this failure more t
 faultline diff <capsule> --store faultline-store        # where did they start to differ? also checks your reset
 ```
 
+A stack's `oracles` name its failures. The default calls each failure by how the episode ended, such
+as `timeout`. Add `DroppedObjectOracle` from `faultline.oracles` to find dropped objects, or write your
+own; the first oracle that flags a failure names it, and reruns are judged by the same one.
+
 `--reference-rate` is your normal failure rate. A failure counts as reproduced with fresh noise only
 if it happens clearly more often than that.
 

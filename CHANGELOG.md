@@ -13,6 +13,10 @@ All notable changes to FaultLine are documented here. The format follows
   10, 20 and 40 attempts, Benjamini-Hochberg across capsules, resumable (ADR 0012).
 - First validation results on a real stack ([write-up](docs/results/pusht-validation.md)): of three
   captured PushT failures, two were rejected, one is flaky, and none was confirmed.
+- Failure modes beyond timeouts (ADR 0013): `DroppedObjectOracle` flags failed episodes in which an
+  object leaves the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
+  `baseline` and `validate` now ask the oracle that flagged a failure instead of comparing only how
+  the episode ended.
 - Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
   environment's own reset on a new scene, after some steps, and with the capsule's saved start.
   Restoring a snapshot hid such faults; the drift bench's soft-reset bug on LIBERO is now reported.
