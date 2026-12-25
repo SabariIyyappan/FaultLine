@@ -21,6 +21,7 @@ from faultline.schema import (
     PerturbationSpace,
 )
 from faultline_pusht import MAX_STEPS, N_OBS_STEPS, __version__
+from faultline_pusht.perturbations import NOMINAL, PERTURBATION_SPACE, perturb_image
 
 BUILDER = "pusht/gym-pusht"
 LIBRARIES = (
@@ -46,6 +47,7 @@ class PushtEnv:
     def __init__(self) -> None:
         self._env: Any = None
         self._params: dict[str, Any] | None = None
+        self._visual: dict[str, Any] = {}
         self._seed = 0
         self._actions: list[Array] = []
         # The policy looks at the last N_OBS_STEPS observations, but is only called once per chunk,
@@ -94,9 +96,14 @@ class PushtEnv:
 
     # ------------------------------------------------------------------ how is the scene built?
     def perturbation_space(self) -> PerturbationSpace | None:
-        return None
+        return PERTURBATION_SPACE
 
     def recipe(self, point: PerturbationPoint | None) -> ConstructionRecipe:
+        changed: dict[str, float | int | str] = {}
+        if point is not None:
+            PERTURBATION_SPACE.validate_point(point)
+            # Only what differs, so a clean scene has the same recipe as before there were axes.
+            changed = {k: v for k, v in point.values.items() if v != NOMINAL[k]}
         return ConstructionRecipe(
             builder=BUILDER,
             builder_version=__version__,
@@ -106,20 +113,23 @@ class PushtEnv:
                 "observation_width": 96,
                 "observation_height": 96,
                 "max_episode_steps": MAX_STEPS,
+                **changed,
             },
         )
 
     def build(self, recipe: ConstructionRecipe) -> None:
         if recipe.builder != BUILDER:
             raise ValueError(f"recipe is for {recipe.builder!r}, not {BUILDER!r}")
-        if self._env is not None and self._params == recipe.params:
+        self._visual = {k: v for k, v in recipe.params.items() if k in NOMINAL}
+        params = {k: v for k, v in recipe.params.items() if k not in NOMINAL}
+        if self._env is not None and self._params == params:
             return
         import gym_pusht  # noqa: F401  (registers the environment)
         import gymnasium as gym
 
         self.close()
-        self._env = gym.make(**recipe.params)
-        self._params = dict(recipe.params)
+        self._env = gym.make(**params)
+        self._params = params
         self._apply_gain()
 
     # ------------------------------------------------------------------ drift bench
@@ -182,7 +192,9 @@ class PushtEnv:
         """The last N_OBS_STEPS observations, oldest first."""
         return Observation(
             arrays={
-                "pixels": np.stack([o["pixels"] for o in self._history]),
+                "pixels": perturb_image(
+                    np.stack([o["pixels"] for o in self._history]), self._visual
+                ),
                 "agent_pos": np.stack([o["agent_pos"] for o in self._history]),
             }
         )

@@ -23,6 +23,8 @@ of the guide. See the [results](../../docs/results/pusht-diffusion.md).
 - **Policy noise:** a seed. The checkpoint uses a DDPM sampler, which draws noise at each of its 100
   steps, so LeRobot's `noise` argument alone does not control it. The adapter calls the sampler with
   its own generator, through one private LeRobot method.
+- **Perturbations:** brightness, red, blue, and whole-pixel camera shifts, applied to the rendered image.
+  They change what the policy sees, never the physics.
 - **Observation history:** the model looks at the last two observations, so the environment adapter
   returns both.
 

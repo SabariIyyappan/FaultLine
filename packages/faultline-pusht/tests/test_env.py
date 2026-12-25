@@ -11,7 +11,9 @@ pytest.importorskip("gym_pusht")
 
 from faultline.conformance import check_adapters
 from faultline.placeholders import RandomPolicy
+from faultline.schema import PerturbationPoint
 from faultline_pusht.env import PushtEnv
+from faultline_pusht.perturbations import PERTURBATION_SPACE, perturb_image
 
 
 @pytest.fixture
@@ -43,3 +45,24 @@ def test_observation_holds_the_last_two_frames(env: PushtEnv) -> None:
     second = env.step(np.array([200.0, 200.0])).observation.arrays["agent_pos"]
     assert np.array_equal(second[0], first[1])
     assert not np.array_equal(second[0], second[1])
+
+
+def test_perturbations_change_only_the_image(env: PushtEnv) -> None:
+    clean = env.recipe(None)
+    assert env.recipe(PERTURBATION_SPACE.nominal_point()) == clean
+    action = np.array([200.0, 200.0])
+    env.reset(3)
+    before = env.step(action)
+    dim = env.recipe(PerturbationPoint(values={"brightness": 0.5}))
+    assert dim.params == {**clean.params, "brightness": 0.5}
+    env.build(dim)
+    env.reset(3)
+    after = env.step(action)
+    for name, value in before.channels.items():
+        np.testing.assert_array_equal(after.channels[name], value)
+    seen, original = (o.observation.arrays["pixels"] for o in (after, before))
+    np.testing.assert_array_equal(seen, perturb_image(original, {"brightness": 0.5}))
+    assert not np.array_equal(seen, original)
+    env.build(clean)
+    env.reset(3)
+    np.testing.assert_array_equal(env.step(action).observation.arrays["pixels"], original)
