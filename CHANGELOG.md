@@ -17,6 +17,11 @@ All notable changes to FaultLine are documented here. The format follows
 - `faultline minimize` finds the smallest perturbation that still causes a confirmed failure, records
   it as a linked capsule, and validates it again with fresh noise. `faultline promote` names a
   confirmed capsule as a regression case, and `faultline retire` ends its use (ADR 0014).
+- `faultline repair plan` fixes what a repair may train on and how it is judged; `repair prepare` and
+  `repair train` use a stack's `RepairBackend`; `faultline verify` pairs the old and the new checkpoint
+  on the same capsules, their region, held-out conditions, and clean episodes (ADR 0015).
+- `faultline-pusht` can repair its policy with LeRobot, and loads another checkpoint through
+  `FAULTLINE_POLICY_CHECKPOINT`.
 - Failure modes beyond timeouts (ADR 0013): `DroppedObjectOracle` flags failed episodes in which an
   object slips from the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
   `baseline` and `validate` now ask the oracle that flagged a failure instead of comparing only how

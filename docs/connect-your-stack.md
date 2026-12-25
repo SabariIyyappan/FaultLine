@@ -309,6 +309,22 @@ To get replayable capsules, also pass:
 - `reason` to `end`, with the same words your adapters use. FaultLine uses `"timeout"` when the step
   budget runs out.
 
+### Repair and verify
+
+Once a failure is promoted, fix the rules of the repair before you train:
+
+```bash
+faultline repair plan <name> --train <axis>=<low>:<high> --held-out <label>:<axis>=<value> --out plan.json
+faultline verify plan.json --checkpoint <new checkpoint>
+```
+
+`verify` runs the old and the new checkpoint on the same episodes: the capsules, their region, the
+held-out conditions, and clean scenes. It exits with 1 if the repair is not verified. Your policy adapter
+must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
+
+Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
+`repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
+
 ## 5. When your stack cannot do everything
 
 | Your stack | Best result FaultLine will claim |
