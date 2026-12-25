@@ -24,11 +24,13 @@ from pydantic import JsonValue
 
 from faultline.ids import content_id, is_capsule_id, validate_alias
 from faultline.schema import (
+    Baseline,
     Calibration,
     ConformanceReport,
     InvalidTransitionError,
     LifecycleState,
     ReproductionResult,
+    ValidationReport,
     can_transition,
 )
 from faultline.store.capsule import CapsuleDraft, LoadedCapsule, read_capsule, write_capsule
@@ -40,8 +42,11 @@ CAPSULES_DIR = "capsules"
 CALIBRATIONS_DIR = "calibrations"
 CONFORMANCE_DIR = "conformance"
 
-_StackRecord = Calibration | ConformanceReport
-_R = TypeVar("_R", Calibration, ConformanceReport)
+BASELINES_DIR = "baselines"
+VALIDATIONS_DIR = "validations"
+
+_StackRecord = Calibration | ConformanceReport | Baseline | ValidationReport
+_R = TypeVar("_R", Calibration, ConformanceReport, Baseline, ValidationReport)
 MIN_PREFIX = 6
 
 
@@ -363,6 +368,23 @@ class CapsuleStore:
 
     def latest_conformance(self, stack: str) -> tuple[str, ConformanceReport] | None:
         return self._latest_record(CONFORMANCE_DIR, stack, ConformanceReport)
+
+    def save_baseline(self, baseline: Baseline) -> str:
+        """Store a clean failure rate and return its ID."""
+        return self._save_record(BASELINES_DIR, baseline)
+
+    def get_baseline(self, ref: str) -> Baseline:
+        return self._get_record(BASELINES_DIR, ref, Baseline)
+
+    def latest_baseline(self, stack: str) -> tuple[str, Baseline] | None:
+        return self._latest_record(BASELINES_DIR, stack, Baseline)
+
+    def save_validation(self, report: ValidationReport) -> str:
+        """Store a validation report and return its ID."""
+        return self._save_record(VALIDATIONS_DIR, report)
+
+    def get_validation(self, ref: str) -> ValidationReport:
+        return self._get_record(VALIDATIONS_DIR, ref, ValidationReport)
 
     def _save_record(self, kind: str, record: _StackRecord) -> str:
         ref = content_id(record)

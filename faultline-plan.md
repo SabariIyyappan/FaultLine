@@ -218,7 +218,7 @@ After confirmation, the minimizer removes or reduces perturbations while repeate
 Every decision uses an explicit, pre-declared rule that is recorded with the result:
 
 - **Reference rate:** "elevated" is always relative to the clean failure rate of the same task, policy, and initial-state set, measured and stored as a baseline artifact.
-- **Validation:** a candidate is validated when the lower bound of a confidence interval on its failure rate (Wilson by default) exceeds the reference rate by a declared margin. It is rejected when the upper bound falls below the margin, and marked flaky when the budget runs out first.
+- **Validation (ADR 0012):** a candidate is validated when an exact binomial test shows its failure rate above the reference rate plus a declared margin. It is rejected when the test shows it below, and marked flaky when the budget runs out first. Wilson bounds were the first choice, but with several looks they confirm chance failures up to 14.5% of the time instead of 5%.
 - **Adaptive stopping:** reruns use a sequential test with a declared error rate, so stopping early does not inflate false confirmations.
 - **Many candidates:** discovery produces many candidates, so confirmations within a campaign are controlled for false discovery rate (Benjamini–Hochberg by default) and the campaign reports how many confirmations are expected to be false.
 - **Minimization:** each shrinking step is a new test, so minimization runs under a fixed per-capsule error and rollout budget, and a minimized capsule must be re-validated independently before it is promoted.
@@ -762,7 +762,7 @@ Follow-ups from the result, in stage 5: a reset check, separate reporting of rep
 
 Done: the reset check (ADR 0011). It compares a reset on a new scene with a reset after some steps and with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore. Comparing with the saved state alone would have missed the drift bench's bug. Reproduced, explained, and unexplained failures are reported separately.
 
-Validate candidate failures with selective reruns and the statistical rules of section 4.5. Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
+Validate candidate failures with selective reruns and the statistical rules of section 4.5 (`faultline validate`, built; on PushT, two of three captured failures were rejected, one is flaky, and none was confirmed). Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
 
 ### 6. Fix it
 

@@ -8,6 +8,11 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
+- `faultline baseline` measures how often a policy fails clean episodes, and `faultline validate` reruns
+  captured failures with fresh noise to decide which are more than chance. Exact binomial tests at 5,
+  10, 20 and 40 attempts, Benjamini-Hochberg across capsules, resumable (ADR 0012).
+- First validation results on a real stack ([write-up](docs/results/pusht-validation.md)): of three
+  captured PushT failures, two were rejected, one is flaky, and none was confirmed.
 - Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
   environment's own reset on a new scene, after some steps, and with the capsule's saved start.
   Restoring a snapshot hid such faults; the drift bench's soft-reset bug on LIBERO is now reported.

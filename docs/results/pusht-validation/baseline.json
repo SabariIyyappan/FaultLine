@@ -1,0 +1,58 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-24T21:15:41+00:00",
+  "stack": "pusht",
+  "env_identity": {
+    "benchmark": "gym_pusht",
+    "suite": null,
+    "task": "PushT-v0",
+    "task_version": null,
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "gym-pusht": "0.1.8",
+      "gymnasium": "1.4.0",
+      "pymunk": "6.11.1",
+      "pygame": "2.6.1",
+      "opencv-python": "4.14.0.94",
+      "opencv-python-headless": "4.14.0.94",
+      "numpy": "2.5.5"
+    },
+    "image_digest": null,
+    "reset_mode": null,
+    "initial_state_id": null,
+    "env_seed": null
+  },
+  "policy_identity": {
+    "name": "diffusion",
+    "checkpoint": "lerobot/diffusion_pusht",
+    "content_hash": null,
+    "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "config": {
+      "noise_scheduler": "DDPM",
+      "n_obs_steps": 2,
+      "sampler_rng": "cpu"
+    },
+    "processor_revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "action_chunk": {
+      "chunk_size": 8,
+      "n_action_steps": 8
+    },
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "lerobot": "0.7.1",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "diffusers": "0.43.0",
+      "numpy": "2.5.5"
+    },
+    "runtime": {
+      "device": "mps"
+    }
+  },
+  "episodes": 50,
+  "failure_modes": {
+    "timeout": 26
+  },
+  "base_seed": 1000000,
+  "max_steps": 300
+}

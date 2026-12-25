@@ -269,6 +269,8 @@ faultline capture --stack my-robot --store faultline-store --episodes 20
 faultline replay <capsule> --store faultline-store      # same actions: does the simulator repeat?
 faultline rerun <capsule> --store faultline-store       # same noise: does the policy repeat?
 faultline rerun <capsule> --store faultline-store --fresh-noise -n 20 --reference-rate 0.35
+faultline baseline --stack my-robot --store faultline-store   # how often do clean episodes fail?
+faultline validate <capsule> --store faultline-store    # is this failure more than chance?
 faultline diff <capsule> --store faultline-store        # where did they start to differ? also checks your reset
 ```
 

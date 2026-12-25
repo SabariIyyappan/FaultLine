@@ -16,3 +16,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0009](0009-shared-engine-layers.md) | Shared engine layers under benchmark adapters | Proposed |
 | [0010](0010-one-tool-and-proof-under-drift.md) | One tool, and proof under drift first | Accepted |
 | [0011](0011-reset-check.md) | Check the environment's own reset, and separate explained from reproduced | Accepted |
+| [0012](0012-validation-rule.md) | When a failure counts as confirmed | Accepted |

@@ -50,6 +50,12 @@ from faultline.schema.reproduction import (
     ReproductionResult,
     VerificationMode,
 )
+from faultline.schema.validation import (
+    Baseline,
+    ValidationReport,
+    ValidationRule,
+    ValidationVerdict,
+)
 
 __all__ = [
     "ALLOWED_TRANSITIONS",
@@ -59,6 +65,7 @@ __all__ = [
     "ArtifactRole",
     "AttemptKind",
     "AxisKind",
+    "Baseline",
     "Calibration",
     "Capabilities",
     "CapsuleManifest",
@@ -96,6 +103,9 @@ __all__ = [
     "ResetStatus",
     "SourceRef",
     "StepRecord",
+    "ValidationReport",
+    "ValidationRule",
+    "ValidationVerdict",
     "VerificationMode",
     "can_transition",
 ]

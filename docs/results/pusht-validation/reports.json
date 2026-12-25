@@ -1,0 +1,83 @@
+[
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-24T22:30:35+00:00",
+  "stack": "pusht",
+  "capsule_id": "a507d0c65170eb248a5a603308a90adf92f0620e281d94ad1cd60d1a9ebcc196",
+  "failure_mode": "timeout",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "cead14cdc093b6a79659adcc6f8889579123c25a20ce49ef4e2e96ec15aaa2e5",
+  "baseline_rate": 0.52,
+  "threshold": 0.6520286471342196,
+  "deterministic": false,
+  "hits": 14,
+  "attempts": 40,
+  "p_value": 1.0,
+  "candidates": 3,
+  "verdict": "rejected",
+  "summary": "failed again in 14/40 reruns (95% CI 0.22-0.50); clean rate 0.52, needed above 0.65. Not worse than normal for this task."
+},
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-24T22:30:35+00:00",
+  "stack": "pusht",
+  "capsule_id": "5917f862dac707f7327b9b7673257360e16e00cf0fc4d278cda075b1cb682162",
+  "failure_mode": "timeout",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "cead14cdc093b6a79659adcc6f8889579123c25a20ce49ef4e2e96ec15aaa2e5",
+  "baseline_rate": 0.52,
+  "threshold": 0.6520286471342196,
+  "deterministic": false,
+  "hits": 34,
+  "attempts": 40,
+  "p_value": 0.018801925994922065,
+  "candidates": 3,
+  "verdict": "flaky",
+  "summary": "failed again in 34/40 reruns (95% CI 0.71-0.93); clean rate 0.52, needed above 0.65. It passes alone, but not when corrected for the capsules validated with it."
+},
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-24T22:30:35+00:00",
+  "stack": "pusht",
+  "capsule_id": "4b6ef5df4de0076f551f1dea1459ee7c93a124bc8dc853885b6e6d55267984af",
+  "failure_mode": "timeout",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "cead14cdc093b6a79659adcc6f8889579123c25a20ce49ef4e2e96ec15aaa2e5",
+  "baseline_rate": 0.52,
+  "threshold": 0.6520286471342196,
+  "deterministic": false,
+  "hits": 6,
+  "attempts": 20,
+  "p_value": 1.0,
+  "candidates": 3,
+  "verdict": "rejected",
+  "summary": "failed again in 6/20 reruns (95% CI 0.15-0.52); clean rate 0.52, needed above 0.65. Not worse than normal for this task."
+}
+]
