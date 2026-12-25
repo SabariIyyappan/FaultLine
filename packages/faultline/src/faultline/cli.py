@@ -16,6 +16,7 @@ import typer
 from faultline import __version__
 
 if TYPE_CHECKING:
+    from faultline.adapters import RepairBackend
     from faultline.stacks import Stack
 
 app = typer.Typer(
@@ -32,6 +33,10 @@ adapter_app = typer.Typer(
     help="Verify adapters against FaultLine's contracts.", no_args_is_help=True
 )
 app.add_typer(adapter_app, name="adapter")
+repair_app = typer.Typer(
+    help="Plan a repair, make its training data, and train.", no_args_is_help=True
+)
+app.add_typer(repair_app, name="repair")
 app.add_typer(schema_app, name="schema")
 app.add_typer(bench_app, name="bench")
 
@@ -78,6 +83,22 @@ def _load_stack(name: str) -> Stack:
         )
         raise typer.Exit(code=2)
     return load_stack(name)
+
+
+def _load_with_checkpoint(name: str, checkpoint: str | None) -> Stack:
+    """The stack with another checkpoint, through the variable stacks read it from."""
+    if checkpoint is None:
+        return _load_stack(name)
+    variables = ("FAULTLINE_POLICY_CHECKPOINT", "FAULTLINE_POLICY_REVISION")
+    before = {v: os.environ.pop(v, None) for v in variables}
+    os.environ[variables[0]] = checkpoint
+    try:
+        return _load_stack(name)
+    finally:
+        for variable, value in before.items():
+            os.environ.pop(variable, None)
+            if value is not None:
+                os.environ[variable] = value
 
 
 @app.command()
@@ -595,6 +616,170 @@ def retire(
             typer.echo(str(error), err=True)
             raise typer.Exit(code=2) from error
     typer.echo(f"{ref}  retired: {reason}")
+
+
+def _parse_ranges(items: list[str]) -> dict[str, tuple[float, float]]:
+    ranges: dict[str, tuple[float, float]] = {}
+    for item in items:
+        name, _, bounds = item.partition("=")
+        low, sep, high = bounds.partition(":")
+        try:
+            ranges[name.strip()] = (float(low), float(high))
+        except ValueError:
+            sep = ""
+        if not sep:
+            raise ValueError(f"expected AXIS=LOW:HIGH, got {item!r}")
+    return ranges
+
+
+@repair_app.command("plan")
+def repair_plan(
+    refs: Annotated[list[str], typer.Argument(help="Promoted capsules to fix.")],
+    out: Annotated[Path, typer.Option(help="Write the plan here.")],
+    train: Annotated[
+        list[str], typer.Option(help="Range repair data may use, AXIS=LOW:HIGH; repeatable.")
+    ],
+    held_out: Annotated[
+        list[str] | None,
+        typer.Option(help="Condition kept out of training, NAME:AXIS=VALUE[,AXIS=VALUE]."),
+    ] = None,
+    clean_fraction: Annotated[float, typer.Option(help="Share of unchanged examples.")] = 0.5,
+    episodes: Annotated[int, typer.Option(min=1, help="Paired episodes per group.")] = 40,
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsules' stack.")] = None,
+) -> None:
+    """Fix what a repair may train on and how it will be judged, before training."""
+    from faultline.campaign import parse_perturbations
+    from faultline.ids import content_id
+    from faultline.repair import RepairPlanError, make_plan
+    from faultline.schema import PerturbationPoint
+    from faultline.store.index import CapsuleStore
+
+    loaded: Stack | None = None
+    try:
+        points: dict[str, PerturbationPoint] = {}
+        for item in held_out or []:
+            name, sep, values = item.partition(":")
+            point = parse_perturbations(values.split(",")) if sep else None
+            if point is None:
+                raise ValueError(f"expected NAME:AXIS=VALUE, got {item!r}")
+            points[name] = point
+        ranges = _parse_ranges(train)
+        with CapsuleStore(store) as capsule_store:
+            source = capsule_store.get(refs[0]).manifest.source.stack
+            loaded = _load_stack(_stack_for(source, stack))
+            plan = make_plan(
+                loaded,
+                capsule_store,
+                refs,
+                ranges=ranges,
+                held_out=points,
+                clean_fraction=clean_fraction,
+                episodes=episodes,
+            )
+    except (RepairPlanError, ValueError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    out.write_text(plan.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(
+        f"plan {content_id(plan)[:12]}: {len(plan.targets)} capsules, {episodes} pairs a group"
+    )
+
+
+@repair_app.command("prepare")
+def repair_prepare(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    out: Annotated[Path, typer.Option(help="Directory for the training data.")],
+) -> None:
+    """Make training data that stays within the plan."""
+    from faultline.schema import RepairPlan
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    lineage = _repair_backend(plan.stack).prepare(plan, out)
+    (out / "lineage.json").write_text(lineage.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"{lineage.examples} examples by {lineage.method}, from {lineage.source_data}")
+
+
+@repair_app.command("train")
+def repair_train(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    data: Annotated[Path, typer.Option(help="Directory from `faultline repair prepare`.")],
+    out: Annotated[Path, typer.Option(help="Directory for the new checkpoint.")],
+) -> None:
+    """Hand the data to the stack's trainer. Any other trainer works too; see `faultline verify`."""
+    from faultline.schema import RepairPlan
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    typer.echo(f"checkpoint: {_repair_backend(plan.stack).train(plan, data, out)}")
+
+
+def _repair_backend(stack: str) -> RepairBackend:
+    backend = _load_stack(stack).repair
+    if backend is None:
+        typer.echo(
+            f"Stack {stack!r} has no repair backend. Train a checkpoint yourself, within the plan's "
+            "ranges, and check it with `faultline verify`.",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    return backend
+
+
+@app.command()
+def verify(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    checkpoint: Annotated[str, typer.Option(help="The new checkpoint: a path or Hub ID.")],
+    store: StoreOption = DEFAULT_STORE,
+    lineage: Annotated[
+        Path | None, typer.Option(help="lineage.json of the training data, if any.")
+    ] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Compare the old and the new checkpoint on the same episodes. Exits with 1 if not verified."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.repair import VerificationError, verify_repair
+    from faultline.schema import RepairLineage, RepairPlan, VerificationVerdict
+    from faultline.store.index import CapsuleStore
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    source = (
+        RepairLineage.model_validate_json(lineage.read_text(encoding="utf-8")) if lineage else None
+    )
+    stacks: list[Stack] = []
+    try:
+        stacks.append(_load_stack(plan.stack))
+        stacks.append(_load_with_checkpoint(plan.stack, checkpoint))
+        with CapsuleStore(store) as capsule_store:
+            report, _ = verify_repair(
+                plan,
+                stacks[0],
+                stacks[1],
+                capsule_store,
+                lineage=source,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (VerificationError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        for loaded in stacks:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"Verdict: {report.verdict.value.replace('_', ' ')}")
+    for g in report.groups:
+        mark = "improved" if g.improved else "worse" if g.worse else "no clear change"
+        typer.echo(
+            f"  {g.name:<24} {g.base_failures:>3} -> {g.repaired_failures:<3} of {g.pairs}  {mark}"
+            f"  (change {g.change:+.0%}, 95% CI {g.change_low:+.0%} to {g.change_high:+.0%})"
+        )
+    if report.verdict is not VerificationVerdict.VERIFIED:
+        raise typer.Exit(code=1)
 
 
 @app.command()

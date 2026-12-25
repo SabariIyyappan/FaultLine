@@ -49,6 +49,18 @@ from faultline.schema.perturbation import (
 )
 from faultline.schema.recipe import ConstructionRecipe
 from faultline.schema.records import InferenceRecord, JoinKey, StepRecord
+from faultline.schema.repair import (
+    AxisRange,
+    GroupKind,
+    GroupResult,
+    HeldOut,
+    RepairLineage,
+    RepairPlan,
+    RepairTarget,
+    VerificationReport,
+    VerificationRule,
+    VerificationVerdict,
+)
 from faultline.schema.reproduction import (
     AttemptKind,
     ReproductionLevel,
@@ -70,6 +82,7 @@ __all__ = [
     "ArtifactRole",
     "AttemptKind",
     "AxisKind",
+    "AxisRange",
     "Baseline",
     "Calibration",
     "Capabilities",
@@ -88,6 +101,9 @@ __all__ = [
     "EnvCapabilities",
     "EnvIdentity",
     "EpisodeInfo",
+    "GroupKind",
+    "GroupResult",
+    "HeldOut",
     "InferenceRecord",
     "InvalidTransitionError",
     "JoinKey",
@@ -102,6 +118,9 @@ __all__ = [
     "PerturbationValue",
     "PolicyCapabilities",
     "PolicyIdentity",
+    "RepairLineage",
+    "RepairPlan",
+    "RepairTarget",
     "ReproductionLevel",
     "ReproductionResult",
     "ReproductionVerdict",
@@ -115,5 +134,8 @@ __all__ = [
     "ValidationRule",
     "ValidationVerdict",
     "VerificationMode",
+    "VerificationReport",
+    "VerificationRule",
+    "VerificationVerdict",
     "can_transition",
 ]

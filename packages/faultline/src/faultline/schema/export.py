@@ -14,6 +14,7 @@ from faultline.schema.manifest import CapsuleManifest
 from faultline.schema.minimization import MinimizationReport
 from faultline.schema.perturbation import PerturbationSpace
 from faultline.schema.records import InferenceRecord, StepRecord
+from faultline.schema.repair import RepairLineage, RepairPlan, VerificationReport
 from faultline.schema.reproduction import ReproductionResult
 from faultline.schema.validation import Baseline, ValidationReport
 
@@ -31,6 +32,9 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "baseline": Baseline,
     "validation-report": ValidationReport,
     "minimization-report": MinimizationReport,
+    "repair-plan": RepairPlan,
+    "repair-lineage": RepairLineage,
+    "verification-report": VerificationReport,
 }
 
 
