@@ -10,6 +10,8 @@ All notable changes to FaultLine are documented here. The format follows
 
 - `faultline gate` checks whether a new checkpoint brings back a fixed failure or gets clearly worse on
   clean episodes. It answers passed, blocked, or cannot tell, with exit codes 0, 1, and 3 (ADR 0016).
+- A GitHub Action (`action.yml`) runs the gate and writes its result to the run's summary page.
+  `faultline gate --markdown` writes the same summary to a file.
 - The toy policy loads its colour thresholds from the JSON file in `FAULTLINE_POLICY_CHECKPOINT`.
 - `faultline baseline` measures how often a policy fails clean episodes, and `faultline validate` reruns
   captured failures with fresh noise to decide which are more than chance. Exact binomial tests at 5,

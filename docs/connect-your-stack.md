@@ -343,6 +343,29 @@ the one given as `--reference`. Cases without a verified fix are listed and do n
 | (error) | 2 | Wrong use, or the checkpoint did not load |
 | cannot tell | 3 | A case could not run, the reruns did not decide, or no case is fixed yet |
 
+In GitHub Actions, install your stack as usual, then use the action. Policies that need a GPU need a
+runner of your own that has one:
+
+```yaml
+jobs:
+  gate:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+      - uses: SabariIyyappan/FaultLine@main  # better: pin a commit
+        with:
+          stack: my-robot
+          checkpoint: /models/candidate
+          store: /data/faultline-store
+```
+
+It writes a table to the run's summary page and the JSON report to `faultline-gate.json`, and its
+`verdict` output is `passed`, `blocked`, `cannot_tell`, or `error`. Only `passed` is green. Keep the store on
+the runner's own disk: it holds your fixed cases and the reference's results, which later gates reuse.
+Do not run two gates on one store at the same time, and do not run untrusted pull requests on your own
+runner.
+
 ## 5. When your stack cannot do everything
 
 | Your stack | Best result FaultLine will claim |

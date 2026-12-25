@@ -1,0 +1,49 @@
+name: FaultLine gate
+description: Block a robot-policy checkpoint that brings back a failure you already fixed.
+
+inputs:
+  stack:
+    description: Name of an installed FaultLine stack.
+    required: true
+  checkpoint:
+    description: The checkpoint to judge, a path or Hub ID.
+    required: true
+  reference:
+    description: Checkpoint for the clean comparison. Default, the stack's own.
+    default: ""
+  store:
+    description: Capsule store that holds the fixed cases.
+    default: .faultline
+  clean-episodes:
+    description: Pairs of clean episodes.
+    default: "40"
+  command:
+    description: How to start FaultLine, for example "uv run faultline".
+    default: faultline
+  report:
+    description: Where to write the JSON report.
+    default: faultline-gate.json
+
+outputs:
+  verdict:
+    description: passed, blocked, cannot_tell, or error.
+    value: ${{ steps.gate.outputs.verdict }}
+  report:
+    description: Path of the JSON report. Missing after an error.
+    value: ${{ inputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      # Inputs go through the environment, so that their text is never run as code.
+      env:
+        STACK: ${{ inputs.stack }}
+        CHECKPOINT: ${{ inputs.checkpoint }}
+        REFERENCE: ${{ inputs.reference }}
+        STORE: ${{ inputs.store }}
+        CLEAN_EPISODES: ${{ inputs.clean-episodes }}
+        FAULTLINE_COMMAND: ${{ inputs.command }}
+        REPORT: ${{ inputs.report }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/gate-action.sh"
