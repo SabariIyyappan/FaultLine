@@ -60,13 +60,16 @@ class _Tracked:
     held_step: int = 0
     held_height: float = 0.0
     held_offset: float = 0.0
+    grip: float = 0.0
+    """Smallest finger opening while held."""
 
 
 class DroppedObjectOracle:
-    """Flags failed rollouts in which an object left the gripper and fell (ADR 0013).
+    """Flags failed rollouts in which an object slipped from the gripper and fell (ADR 0013).
 
     ``positions`` maps a step to the position of every movable object, and ``gripper`` to the
-    gripper's position, both in meters with height last.
+    gripper's position, both with height last. ``opening`` is the distance between the fingers: if
+    they opened, the object was let go, not dropped. All in meters.
     """
 
     name = "dropped_object"
@@ -75,6 +78,7 @@ class DroppedObjectOracle:
         self,
         positions: Callable[[StepOutput], Mapping[str, Array]],
         gripper: Callable[[StepOutput], Array],
+        opening: Callable[[StepOutput], float],
         *,
         lift: float = 0.03,
         fall: float = 0.03,
@@ -83,11 +87,12 @@ class DroppedObjectOracle:
         steady_steps: int = 5,
         reach: float = 0.20,
         window: int = 20,
+        release: float = 0.008,
     ) -> None:
-        self._positions, self._gripper = positions, gripper
+        self._positions, self._gripper, self._opening = positions, gripper, opening
         self._lift, self._fall, self._slip = lift, fall, slip
         self._steady, self._steady_steps = steady, steady_steps
-        self._reach, self._window = reach, window
+        self._reach, self._window, self._release = reach, window, release
         self._tracked: dict[str, _Tracked] = {}
         self.drops: list[tuple[int, str]] = []
         """``(step, object)`` of every drop in the current episode."""
@@ -98,6 +103,7 @@ class DroppedObjectOracle:
 
     def observe(self, step: int, output: StepOutput) -> None:
         gripper = np.asarray(self._gripper(output), dtype=np.float64)
+        opening = float(self._opening(output))
         for name, value in self._positions(output).items():
             position = np.asarray(value, dtype=np.float64)
             height = float(position[-1])
@@ -112,7 +118,11 @@ class DroppedObjectOracle:
                 and max(item.offsets) - min(item.offsets) <= self._steady
                 and offset <= self._reach
             )
-            if steady and (item.held or height - item.rest_height >= self._lift):
+            if item.held and opening - item.grip >= self._release:
+                item.held = False  # let go on purpose
+                item.offsets.clear()
+            elif steady and (item.held or height - item.rest_height >= self._lift):
+                item.grip = min(item.grip, opening) if item.held else opening
                 item.held = True
                 item.held_step, item.held_height, item.held_offset = step, height, offset
             elif item.held:

@@ -29,15 +29,16 @@ overlap. `Baseline` gains `failed`, the number of failed episodes, and `oracles`
 asked. A baseline that did not ask a capsule's oracle does not apply to it: a zero would only mean
 that nobody looked. An oracle whose definition changes needs a new name.
 
-**Dropped object.** `DroppedObjectOracle` uses only object and gripper positions:
+**Dropped object.** `DroppedObjectOracle` uses only object, gripper, and finger positions:
 
 - *held:* raised at least 3 cm above its first height, with its distance to the gripper steady (within
   1 cm over 5 steps) and at most 20 cm. It stays held while that distance is steady;
 - *dropped:* within 20 steps of the last held step, the distance has changed by at least 3 cm and the
-  object is at least 3 cm lower.
+  object is at least 3 cm lower, while the fingers have not opened by 8 mm or more.
 
 Setting an object down is not a drop, because it does not fall after leaving the gripper. Letting go
-too high is one, whether the gripper slipped or opened. The adapter supplies the positions; LIBERO
+is not one either, even from a height: that is how a robot puts something into a basket. Letting go in
+the wrong place is a different failure, which stays a `timeout`. The adapter supplies the positions; LIBERO
 reads them from the recorded `sim_qpos`, so the capsule format does not change.
 
 ## Alternatives considered
@@ -49,6 +50,13 @@ reads them from the recorded `sim_qpos`, so the capsule format does not change.
   frames confirm it: both fingers lift a mug 5 cm, lose it, and it falls. robosuite's own grasp check
   misses it, because it counts only the finger pads.
 - **Ending the episode at a drop:** would change the evaluation, and policies do recover.
+
+## Correction before any validation run
+
+The first version also counted deliberate releases. In a pilot on two basket tasks it flagged four
+failures, and camera frames showed that three were releases into the basket. The fingers opened by
+10, 12, and 28 mm there, and by at most 4 mm in the two real drops known at the time. The 8 mm limit
+was chosen from these five cases, so drops found later are checked against camera frames.
 
 ## Consequences
 

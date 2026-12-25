@@ -22,18 +22,25 @@ from faultline.validation import NotValidatableError, measure_baseline, validate
 
 from .fakes import FakeEnv, FakePolicy
 
-Path3 = list[tuple[float, float]]
+Path3 = list[tuple[float, float, float]]
+HELD, OPEN = 0.04, 0.08
 STEPS = 14
 
 
 def _drops(path: Path3) -> list[tuple[int, str]]:
-    """Drops found in ``(gripper height, object height)`` per step."""
+    """Drops found in ``(gripper height, object height, finger opening)`` per step."""
     oracle = DroppedObjectOracle(
-        lambda o: {"mug": o.channels["mug"]}, lambda o: o.channels["gripper"]
+        lambda o: {"mug": o.channels["mug"]},
+        lambda o: o.channels["gripper"],
+        lambda o: float(o.channels["opening"][0]),
     )
     oracle.reset()
-    for step, (gripper, mug) in enumerate(path):
-        channels = {"gripper": np.array([0, 0, gripper]), "mug": np.array([0, 0, mug])}
+    for step, (gripper, mug, opening) in enumerate(path):
+        channels = {
+            "gripper": np.array([0, 0, gripper]),
+            "mug": np.array([0, 0, mug]),
+            "opening": np.array([opening]),
+        }
         oracle.observe(step, StepOutput(Observation({}), channels, done=False, success=False))
     assert (oracle.verdict(False, "timeout") is not None) == bool(oracle.drops)
     assert oracle.verdict(True, "success") is None
@@ -41,19 +48,22 @@ def _drops(path: Path3) -> list[tuple[int, str]]:
 
 
 def _carry(start: float, end: float, steps: int = 20) -> Path3:
-    return [(h + 0.1, h) for h in np.linspace(start, end, steps)]
+    return [(h + 0.1, h, HELD) for h in np.linspace(start, end, steps)]
 
 
 def _leave(height: float, mug: float) -> Path3:
-    return [(height + 0.1 + 0.02 * i, mug) for i in range(30)]
+    return [(height + 0.1 + 0.02 * i, mug, OPEN) for i in range(30)]
+
+
+def _fall(steps: int, opening: float = 0.0) -> Path3:
+    return [(0.25, max(0.0, 0.15 - 0.03 * i), opening) for i in range(steps)]
 
 
 LIFT = _carry(0.0, 0.15)
 
 
 def test_a_falling_object_is_a_drop() -> None:
-    fall = [(0.25, max(0.0, 0.15 - 0.03 * i)) for i in range(30)]
-    drops = _drops(LIFT + fall)
+    drops = _drops(LIFT + _fall(30))
     assert [name for _, name in drops] == ["mug"]
     assert 20 <= drops[0][0] <= 25
 
@@ -65,8 +75,9 @@ def test_a_falling_object_is_a_drop() -> None:
         pytest.param(LIFT + _carry(0.15, 0.08) + _leave(0.08, 0.08), id="set-on-a-shelf"),
         pytest.param(LIFT + _carry(0.15, 0.02) + _leave(0.02, 0.0), id="let-go-just-above"),
         pytest.param(LIFT + _carry(0.15, 0.15), id="still-held"),
-        pytest.param([(0.5, 0.0)] * 40, id="never-touched"),
-        pytest.param([(0.5, 0.0)] * 5 + [(0.5, 0.1), (0.5, 0.0)] * 10, id="knocked-about"),
+        pytest.param(LIFT + _fall(30, OPEN), id="released-into-a-basket"),
+        pytest.param([(0.5, 0.0, HELD)] * 40, id="never-touched"),
+        pytest.param([(0.5, 0.1 * (i % 2), HELD) for i in range(25)], id="knocked-about"),
     ],
 )
 def test_other_motion_is_not_a_drop(path: Path3) -> None:
@@ -74,9 +85,8 @@ def test_other_motion_is_not_a_drop(path: Path3) -> None:
 
 
 def test_an_object_can_be_dropped_twice() -> None:
-    fall = [(0.25, max(0.0, 0.15 - 0.03 * i)) for i in range(10)]
-    down = [(h + 0.1, 0.0) for h in np.linspace(0.15, 0.0, 10)]
-    assert len(_drops(LIFT + fall + down + LIFT + fall)) == 2
+    down = [(h + 0.1, 0.0, OPEN) for h in np.linspace(0.15, 0.0, 10)]
+    assert len(_drops(LIFT + _fall(10) + down + LIFT + _fall(10))) == 2
 
 
 class SlowStart:

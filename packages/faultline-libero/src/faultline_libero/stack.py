@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
+
 from faultline.oracles import DroppedObjectOracle, NearMissOracle, TaskOutcomeOracle
 from faultline.stacks import Stack
 from faultline_libero.env import LiberoEnv
@@ -72,7 +74,11 @@ def make_smolvla_stack() -> Stack:
         policy=policy,
         # The first one that flags a failure names it.
         oracles=[
-            DroppedObjectOracle(env.object_positions, lambda output: output.channels["eef_pos"]),
+            DroppedObjectOracle(
+                env.object_positions,
+                gripper=lambda output: output.channels["eef_pos"],
+                opening=lambda output: float(np.ptp(output.channels["gripper_qpos"])),
+            ),
             TaskOutcomeOracle(),
             NearMissOracle(env.max_steps),
         ],

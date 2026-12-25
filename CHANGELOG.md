@@ -14,7 +14,7 @@ All notable changes to FaultLine are documented here. The format follows
 - First validation results on a real stack ([write-up](docs/results/pusht-validation.md)): of three
   captured PushT failures, two were rejected, one is flaky, and none was confirmed.
 - Failure modes beyond timeouts (ADR 0013): `DroppedObjectOracle` flags failed episodes in which an
-  object leaves the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
+  object slips from the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
   `baseline` and `validate` now ask the oracle that flagged a failure instead of comparing only how
   the episode ended.
 - Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
