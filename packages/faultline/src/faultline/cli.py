@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import traceback
 import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -780,6 +781,75 @@ def verify(
         )
     if report.verdict is not VerificationVerdict.VERIFIED:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def gate(
+    stack: StackOption,
+    checkpoint: Annotated[str, typer.Option(help="The checkpoint to judge: a path or Hub ID.")],
+    reference: Annotated[
+        str | None,
+        typer.Option(help="Checkpoint for the clean comparison. Default: the stack's own."),
+    ] = None,
+    store: StoreOption = DEFAULT_STORE,
+    clean_episodes: Annotated[int, typer.Option(min=1, help="Pairs of clean episodes.")] = 40,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Check that a checkpoint brings back no fixed failure.
+
+    Exits with 0 if it passed, 1 if it is blocked, 2 on wrong use, and 3 if the gate cannot tell.
+    """
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.gate import GateError, run_gate
+    from faultline.schema import GateRule, GateVerdict
+    from faultline.store.index import CapsuleStore
+
+    stacks: list[Stack] = []
+    try:
+        stacks.append(_load_with_checkpoint(stack, checkpoint))
+        stacks.append(_load_with_checkpoint(stack, reference))
+        new, old = (loaded.policy.identity() for loaded in stacks)
+        if new == old and new.checkpoint != checkpoint:
+            raise GateError(
+                f"stack {stack!r} loaded {new.checkpoint!r} instead of {checkpoint!r}; its policy "
+                "must read FAULTLINE_POLICY_CHECKPOINT"
+            )
+        with CapsuleStore(store) as capsule_store:
+            report, _ = run_gate(
+                stacks[0],
+                stacks[1],
+                capsule_store,
+                rule=GateRule(clean_episodes=clean_episodes),
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (GateError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    except typer.Exit:
+        raise
+    except Exception as error:
+        # Python would exit with 1, which means "blocked" here.
+        traceback.print_exc()
+        raise typer.Exit(code=2) from error
+    finally:
+        for loaded in stacks:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"Gate: {report.verdict.value.replace('_', ' ')}")
+    for case in report.cases:
+        typer.echo(f"  {case.name:<24} {case.reason}")
+        for note in case.notes:
+            typer.echo(f"  {'':<24} changed since the fix: {note}")
+    if not report.cases:
+        typer.echo("  no fixed case to test; verify a repair first")
+    typer.echo(f"  {'clean episodes':<24} {report.clean.reason}")
+    for other in report.not_run:
+        typer.echo(f"  {other.name:<24} not run: {other.reason}")
+    code = {GateVerdict.PASSED: 0, GateVerdict.BLOCKED: 1, GateVerdict.CANNOT_TELL: 3}
+    raise typer.Exit(code=code[report.verdict])
 
 
 @app.command()
