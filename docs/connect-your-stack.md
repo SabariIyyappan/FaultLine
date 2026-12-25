@@ -271,6 +271,8 @@ faultline rerun <capsule> --store faultline-store       # same noise: does the p
 faultline rerun <capsule> --store faultline-store --fresh-noise -n 20 --reference-rate 0.35
 faultline baseline --stack my-robot --store faultline-store   # how often do clean episodes fail?
 faultline validate <capsule> --store faultline-store    # is this failure more than chance?
+faultline minimize <capsule> --store faultline-store    # which perturbations does it need?
+faultline promote <capsule> --name <name> --store faultline-store   # keep it as a regression case
 faultline diff <capsule> --store faultline-store        # where did they start to differ? also checks your reset
 ```
 

@@ -11,6 +11,7 @@ from faultline.schema._base import SCHEMA_VERSION
 from faultline.schema.conformance import ConformanceReport
 from faultline.schema.divergence import Calibration, DivergenceReport
 from faultline.schema.manifest import CapsuleManifest
+from faultline.schema.minimization import MinimizationReport
 from faultline.schema.perturbation import PerturbationSpace
 from faultline.schema.records import InferenceRecord, StepRecord
 from faultline.schema.reproduction import ReproductionResult
@@ -29,6 +30,7 @@ PUBLIC_CONTRACTS: dict[str, type[BaseModel]] = {
     "conformance-report": ConformanceReport,
     "baseline": Baseline,
     "validation-report": ValidationReport,
+    "minimization-report": MinimizationReport,
 }
 
 

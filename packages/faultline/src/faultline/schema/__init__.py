@@ -35,6 +35,11 @@ from faultline.schema.manifest import (
     Outcome,
     SourceRef,
 )
+from faultline.schema.minimization import (
+    MinimizationReport,
+    MinimizationStatus,
+    MinimizationStep,
+)
 from faultline.schema.perturbation import (
     AxisKind,
     PerturbationAxis,
@@ -87,6 +92,9 @@ __all__ = [
     "InvalidTransitionError",
     "JoinKey",
     "LifecycleState",
+    "MinimizationReport",
+    "MinimizationStatus",
+    "MinimizationStep",
     "Outcome",
     "PerturbationAxis",
     "PerturbationPoint",
