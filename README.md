@@ -18,7 +18,8 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 > Policy with PushT, and on ManiSkill3 with GPU physics. In the [drift bench](docs/results/drift-bench.md),
 > after a change of hardware, library version, model timing, or physics backend, it reproduced or
 > explained 71 of 72 failures, against 54 for a hand-built setup of seeds and logs. Failures can be
-> validated, minimized, promoted, repaired, and verified. Gating releases on them is planned.
+> validated, minimized, promoted, repaired, and verified, and `faultline gate` checks new checkpoints
+> for their return.
 > APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
 
@@ -44,6 +45,7 @@ After training a new checkpoint for promoted capsules:
 ```bash
 uv run faultline repair plan my-case --train red=0.45:1.0 --held-out blue:blue=0.5 --out plan.json
 uv run faultline verify plan.json --checkpoint <new checkpoint>   # better, and nothing else worse?
+uv run faultline gate --stack mujoco-toy --checkpoint <later checkpoint>   # is a fixed failure back?
 ```
 
 Capsule references accept a full ID, a unique prefix of at least six characters, or an alias.
@@ -61,6 +63,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Validation | `baseline`, `validate` | Fresh-noise reruns and exact tests against the clean failure rate |
 | Minimization and promotion | `minimize`, `promote`, `retire` | Finds the perturbation a failure needs, then keeps it as a named case |
 | Repair and verification | `repair`, `verify` | Rules fixed before training; old and new checkpoint paired on the same episodes; trains PushT with LeRobot |
+| Release gate | `gate` | Reruns fixed failures and clean episodes; passed, blocked, or cannot tell |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
 | Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 
