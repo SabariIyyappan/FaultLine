@@ -59,6 +59,50 @@ jobs:
           path: ${{ runner.temp }}/conformance.json
           if-no-files-found: ignore
 
+  gate:
+    name: Release gate (toy stack)
+    runs-on: ubuntu-latest
+    env:
+      MUJOCO_GL: egl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install system rendering libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libosmesa6
+      - run: uv sync --locked
+      - name: Make a store with one fixed failure
+        run: bash scripts/toy-fixed-case.sh "$RUNNER_TEMP/gate"
+      - name: The repaired checkpoint passes
+        uses: ./
+        with:
+          stack: mujoco-toy
+          checkpoint: ${{ runner.temp }}/gate/good.json
+          store: ${{ runner.temp }}/gate/store
+          command: uv run faultline
+          report: ${{ runner.temp }}/gate/good-report.json
+      - name: The original checkpoint is blocked
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          stack: mujoco-toy
+          checkpoint: faultline-mujoco@0.1.0
+          store: ${{ runner.temp }}/gate/store
+          command: uv run faultline
+          report: ${{ runner.temp }}/gate/bad-report.json
+      - name: Check that it was blocked, and for the right reason
+        env:
+          OUTCOME: ${{ steps.bad.outcome }}
+          VERDICT: ${{ steps.bad.outputs.verdict }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$VERDICT" = blocked
+          jq -e '.cases[0].name == "dim-light" and .cases[0].verdict == "blocked"' \
+            "$RUNNER_TEMP/gate/bad-report.json"
+
   template:
     name: Starter template in a clean environment
     runs-on: ubuntu-latest

@@ -325,6 +325,47 @@ must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
 Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
 `repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
 
+### Gate new checkpoints
+
+Once a repair is verified, check every later checkpoint for its return:
+
+```bash
+faultline gate --stack my-robot --checkpoint <candidate> --store faultline-store
+```
+
+The gate reruns each fixed case and compares clean episodes with your stack's own checkpoint, or with
+the one given as `--reference`. Cases without a verified fix are listed and do not block.
+
+| Answer | Exit code | Meaning |
+| --- | --- | --- |
+| passed | 0 | No fixed failure is back, and there is no clear loss on clean episodes |
+| blocked | 1 | A fixed failure is back, or clean episodes are clearly worse |
+| (error) | 2 | Wrong use, or the checkpoint did not load |
+| cannot tell | 3 | A case could not run, the reruns did not decide, or no case is fixed yet |
+
+In GitHub Actions, install your stack as usual, then use the action. Policies that need a GPU need a
+runner of your own that has one:
+
+```yaml
+jobs:
+  gate:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+      - uses: SabariIyyappan/FaultLine@main  # better: pin a commit
+        with:
+          stack: my-robot
+          checkpoint: /models/candidate
+          store: /data/faultline-store
+```
+
+It writes a table to the run's summary page and the JSON report to `faultline-gate.json`, and its
+`verdict` output is `passed`, `blocked`, `cannot_tell`, or `error`. Only `passed` is green. Keep the store on
+the runner's own disk: it holds your fixed cases and the reference's results, which later gates reuse.
+Do not run two gates on one store at the same time, and do not run untrusted pull requests on your own
+runner.
+
 ## 5. When your stack cannot do everything
 
 | Your stack | Best result FaultLine will claim |
