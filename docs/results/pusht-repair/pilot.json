@@ -1,0 +1,30 @@
+{
+ "dim": {
+  "values": {
+   "brightness": 0.6
+  },
+  "failed": 5,
+  "of": 8
+ },
+ "blue": {
+  "values": {
+   "blue": 0.5
+  },
+  "failed": 7,
+  "of": 8
+ },
+ "red": {
+  "values": {
+   "red": 0.5
+  },
+  "failed": 8,
+  "of": 8
+ },
+ "shift": {
+  "values": {
+   "shift_x": 8
+  },
+  "failed": 2,
+  "of": 8
+ }
+}

@@ -1,0 +1,131 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-25T20:17:29+00:00",
+  "stack": "pusht",
+  "capsule_id": "911ba53d488634232f76f4ad82e2b97d2467fd8b172aa75d30648c55c64e1514",
+  "status": "minimized",
+  "child_id": "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863",
+  "child_verdict": "validated",
+  "child_validation": "754c8b55fff5ab60235f5d218363e7fe32520c2ed047c14b0a17b37753afefdb",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "cead14cdc093b6a79659adcc6f8889579123c25a20ce49ef4e2e96ec15aaa2e5",
+  "threshold": 0.6520286471342196,
+  "original": {
+    "values": {
+      "brightness": 1.0,
+      "red": 0.5,
+      "blue": 1.0,
+      "shift_x": 4.0,
+      "shift_y": 0
+    }
+  },
+  "minimized": {
+    "values": {
+      "brightness": 1.0,
+      "red": 0.625,
+      "blue": 1.0,
+      "shift_x": 0,
+      "shift_y": 0
+    }
+  },
+  "steps": [
+    {
+      "axis": "red",
+      "action": "remove",
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 1.0,
+          "blue": 1.0,
+          "shift_x": 4.0,
+          "shift_y": 0
+        }
+      },
+      "hits": 0,
+      "attempts": 5,
+      "verdict": "rejected",
+      "accepted": false
+    },
+    {
+      "axis": "shift_x",
+      "action": "remove",
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 0.5,
+          "blue": 1.0,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "hits": 20,
+      "attempts": 20,
+      "verdict": "validated",
+      "accepted": true
+    },
+    {
+      "axis": "red",
+      "action": "remove",
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 1.0,
+          "blue": 1.0,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "hits": 6,
+      "attempts": 20,
+      "verdict": "rejected",
+      "accepted": false
+    },
+    {
+      "axis": "red",
+      "action": "shrink",
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 0.75,
+          "blue": 1.0,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "hits": 30,
+      "attempts": 40,
+      "verdict": "flaky",
+      "accepted": false
+    },
+    {
+      "axis": "red",
+      "action": "shrink",
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 0.625,
+          "blue": 1.0,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "hits": 19,
+      "attempts": 20,
+      "verdict": "validated",
+      "accepted": true
+    }
+  ],
+  "rollouts": 105,
+  "budget": 160,
+  "budget_exhausted": false,
+  "summary": "red=0.5, shift_x=4 -> red=0.625; validated again: failed again in 19/20 reruns (95% CI 0.76-0.99); clean rate 0.52, needed above 0.65."
+}

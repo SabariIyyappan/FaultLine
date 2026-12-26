@@ -18,6 +18,8 @@ All notable changes to FaultLine are documented here. The format follows
   10, 20 and 40 attempts, Benjamini-Hochberg across capsules, resumable (ADR 0012).
 - First validation results on a real stack ([write-up](docs/results/pusht-validation.md)): of three
   captured PushT failures, two were rejected, one is flaky, and none was confirmed.
+- First repair of a real policy ([write-up](docs/results/pusht-repair.md)): not verified. The promoted
+  PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, above the allowed margin.
 - PushT has visual perturbations: brightness, colour, and camera shift.
 - `faultline minimize` finds the smallest perturbation that still causes a confirmed failure, records
   it as a linked capsule, and validates it again with fresh noise. `faultline promote` names a
