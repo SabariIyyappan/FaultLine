@@ -766,7 +766,9 @@ Candidate failures are validated with fresh-noise reruns and exact tests (`fault
 
 `faultline minimize` removes and shrinks perturbations of a confirmed failure within a rerun budget and validates the result again, and `faultline promote` names it as a regression case (ADR 0014). A test on the toy stack reduces a failure with one real cause and one irrelevant perturbation to the real cause. This uses established minimization ideas and claims no novel algorithm. The first minimization on a real stack belongs to stage 6.
 
-### 6. Fix it
+### 6. Fix it (in progress)
+
+Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot training for PushT. The first real repair is not verified (`docs/results/pusht-repair.md`): the promoted PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, more than the rule allows. Still open: a second attempt with longer training, whose protocol is in `docs/results/pusht-repair-2-protocol.md`.
 
 Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. The milestone is one complete, published story from failure to verified fix.
 
