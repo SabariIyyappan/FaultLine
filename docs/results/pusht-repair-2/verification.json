@@ -1,0 +1,335 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-27T05:07:18+00:00",
+  "stack": "pusht",
+  "plan_id": "78a88c8869fc3981aaecd7bd727d31cf84cbccf3c805ae22789bfea17efd830f",
+  "plan": {
+    "schema_version": "0.2.0",
+    "created_at": "2026-12-26T03:52:04+00:00",
+    "stack": "pusht",
+    "base_policy": {
+      "name": "diffusion",
+      "checkpoint": "lerobot/diffusion_pusht",
+      "content_hash": null,
+      "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+      "config": {
+        "noise_scheduler": "DDPM",
+        "n_obs_steps": 2,
+        "sampler_rng": "cpu"
+      },
+      "processor_revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+      "action_chunk": {
+        "chunk_size": 8,
+        "n_action_steps": 8
+      },
+      "versions": {
+        "faultline-pusht": "0.1.0",
+        "lerobot": "0.7.1",
+        "torch": "2.15.0",
+        "torchvision": "0.29.2",
+        "diffusers": "0.43.0",
+        "numpy": "2.5.5"
+      },
+      "runtime": {
+        "device": "mps"
+      }
+    },
+    "env_identity": {
+      "benchmark": "gym_pusht",
+      "suite": null,
+      "task": "PushT-v0",
+      "task_version": null,
+      "versions": {
+        "faultline-pusht": "0.1.0",
+        "gym-pusht": "0.1.8",
+        "gymnasium": "1.4.0",
+        "pymunk": "6.11.1",
+        "pygame": "2.6.1",
+        "opencv-python": "4.14.0.94",
+        "opencv-python-headless": "4.14.0.94",
+        "numpy": "2.5.5"
+      },
+      "image_digest": null,
+      "reset_mode": null,
+      "initial_state_id": null,
+      "env_seed": null
+    },
+    "space": {
+      "name": "faultline-pusht/image",
+      "version": "1",
+      "axes": [
+        {
+          "name": "brightness",
+          "kind": "continuous",
+          "units": null,
+          "low": 0.3,
+          "high": 1.5,
+          "choices": null,
+          "nominal": 1.0
+        },
+        {
+          "name": "red",
+          "kind": "continuous",
+          "units": null,
+          "low": 0.3,
+          "high": 1.5,
+          "choices": null,
+          "nominal": 1.0
+        },
+        {
+          "name": "blue",
+          "kind": "continuous",
+          "units": null,
+          "low": 0.3,
+          "high": 1.5,
+          "choices": null,
+          "nominal": 1.0
+        },
+        {
+          "name": "shift_x",
+          "kind": "discrete",
+          "units": "px",
+          "low": -16.0,
+          "high": 16.0,
+          "choices": null,
+          "nominal": 0
+        },
+        {
+          "name": "shift_y",
+          "kind": "discrete",
+          "units": "px",
+          "low": -16.0,
+          "high": 16.0,
+          "choices": null,
+          "nominal": 0
+        }
+      ]
+    },
+    "targets": [
+      {
+        "capsule_id": "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863",
+        "failure_mode": "timeout",
+        "seed": 101,
+        "initial_state_id": null,
+        "point": {
+          "values": {
+            "blue": 1.0,
+            "brightness": 1.0,
+            "red": 0.625,
+            "shift_x": 0,
+            "shift_y": 0
+          }
+        }
+      }
+    ],
+    "training_ranges": [
+      {
+        "axis": "red",
+        "low": 0.45,
+        "high": 1.0
+      }
+    ],
+    "held_out": [
+      {
+        "name": "stronger",
+        "point": {
+          "values": {
+            "red": 0.35
+          }
+        }
+      },
+      {
+        "name": "blue",
+        "point": {
+          "values": {
+            "blue": 0.5
+          }
+        }
+      }
+    ],
+    "clean_fraction": 0.5,
+    "episodes": 40,
+    "base_seed": 2100000,
+    "max_steps": 300,
+    "rule": {
+      "alpha": 0.05,
+      "clean_margin": 0.1
+    }
+  },
+  "repaired_policy": {
+    "name": "diffusion",
+    "checkpoint": ".faultline/pusht-repair-2/trained/checkpoints/last/pretrained_model",
+    "content_hash": "97181f84fa04265529e71297c952aad9562a53855adac5d5001c18fcd0b1438a",
+    "revision": null,
+    "config": {
+      "noise_scheduler": "DDPM",
+      "n_obs_steps": 2,
+      "sampler_rng": "cpu"
+    },
+    "processor_revision": null,
+    "action_chunk": {
+      "chunk_size": 8,
+      "n_action_steps": 8
+    },
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "lerobot": "0.7.1",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "diffusers": "0.43.0",
+      "numpy": "2.5.5"
+    },
+    "runtime": {
+      "device": "mps"
+    }
+  },
+  "lineage": {
+    "schema_version": "0.2.0",
+    "created_at": "2026-12-26T03:53:16+00:00",
+    "plan_id": "78a88c8869fc3981aaecd7bd727d31cf84cbccf3c805ae22789bfea17efd830f",
+    "backend": "faultline-pusht/lerobot-train",
+    "source_data": "lerobot/pusht",
+    "source_revision": "7628202a2180972f291ba1bc6723834921e72c19",
+    "method": "re-rendered images of human demonstrations",
+    "capsules": [
+      "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863"
+    ],
+    "examples": 412,
+    "clean_fraction": 0.5,
+    "settings": {
+      "clean_episodes": 206,
+      "edited_episodes": 206,
+      "steps": 6000,
+      "batch_size": 64,
+      "seed": 0,
+      "device": "mps"
+    },
+    "checkpoint_hash": "97181f84fa04265529e71297c952aad9562a53855adac5d5001c18fcd0b1438a"
+  },
+  "groups": [
+    {
+      "name": "capsule 64537f2ad70b",
+      "kind": "capsule",
+      "capsule_id": "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863",
+      "point": {
+        "values": {
+          "blue": 1.0,
+          "brightness": 1.0,
+          "red": 0.625,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "pairs": 40,
+      "base_failures": 33,
+      "repaired_failures": 11,
+      "fixed": 23,
+      "broken": 1,
+      "change": -0.55,
+      "change_low": -0.6951193880901281,
+      "change_high": -0.3524996595289196,
+      "p_better": 4.470348358154297e-6,
+      "p_worse": 0.9999999403953552,
+      "improved": true,
+      "worse": false
+    },
+    {
+      "name": "region 64537f2ad70b",
+      "kind": "region",
+      "capsule_id": null,
+      "point": {
+        "values": {
+          "blue": 1.0,
+          "brightness": 1.0,
+          "red": 0.625,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "pairs": 40,
+      "base_failures": 35,
+      "repaired_failures": 13,
+      "fixed": 24,
+      "broken": 2,
+      "change": -0.55,
+      "change_low": -0.7073918352890189,
+      "change_high": -0.3402272123300287,
+      "p_better": 0.00001049041748046875,
+      "p_worse": 0.9999995976686478,
+      "improved": true,
+      "worse": false
+    },
+    {
+      "name": "held-out stronger",
+      "kind": "held_out",
+      "capsule_id": null,
+      "point": {
+        "values": {
+          "red": 0.35
+        }
+      },
+      "pairs": 40,
+      "base_failures": 40,
+      "repaired_failures": 11,
+      "fixed": 29,
+      "broken": 0,
+      "change": -0.725,
+      "change_low": -0.837870652703532,
+      "change_high": -0.5430817282488489,
+      "p_better": 7.450580596923828e-9,
+      "p_worse": 1.0,
+      "improved": true,
+      "worse": false
+    },
+    {
+      "name": "held-out blue",
+      "kind": "held_out",
+      "capsule_id": null,
+      "point": {
+        "values": {
+          "blue": 0.5
+        }
+      },
+      "pairs": 40,
+      "base_failures": 34,
+      "repaired_failures": 28,
+      "fixed": 9,
+      "broken": 3,
+      "change": -0.15,
+      "change_low": -0.30547163362481344,
+      "change_high": 0.019757347910527745,
+      "p_better": 0.072998046875,
+      "p_worse": 0.980712890625,
+      "improved": false,
+      "worse": false
+    },
+    {
+      "name": "clean",
+      "kind": "clean",
+      "capsule_id": null,
+      "point": {
+        "values": {
+          "brightness": 1.0,
+          "red": 1.0,
+          "blue": 1.0,
+          "shift_x": 0,
+          "shift_y": 0
+        }
+      },
+      "pairs": 40,
+      "base_failures": 11,
+      "repaired_failures": 11,
+      "fixed": 8,
+      "broken": 8,
+      "change": 0.0,
+      "change_low": -0.192408060253931,
+      "change_high": 0.192408060253931,
+      "p_better": 0.5981903076171875,
+      "p_worse": 0.5981903076171875,
+      "improved": false,
+      "worse": false
+    }
+  ],
+  "verdict": "verified",
+  "summary": "verified. capsule 64537f2ad70b: 33 -> 11 of 40 failed; region 64537f2ad70b: 35 -> 13 of 40 failed; held-out stronger: 40 -> 11 of 40 failed; held-out blue: 34 -> 28 of 40 failed; clean: 11 -> 11 of 40 failed."
+}
