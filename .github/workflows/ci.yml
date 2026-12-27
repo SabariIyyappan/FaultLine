@@ -89,7 +89,7 @@ jobs:
         uses: ./
         with:
           stack: mujoco-toy
-          checkpoint: faultline-mujoco@0.1.0
+          checkpoint: faultline-mujoco@0.2.0
           store: ${{ runner.temp }}/gate/store
           command: uv run faultline
           report: ${{ runner.temp }}/gate/bad-report.json
