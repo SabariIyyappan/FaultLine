@@ -100,7 +100,15 @@
           "type": "integer"
         },
         "verdict": {
-          "$ref": "#/$defs/GateVerdict"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GateVerdict"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: reported, and does not decide."
         }
       },
       "required": [
@@ -339,13 +347,20 @@
           "title": "Clean Episodes",
           "type": "integer"
         },
-        "clean_margin": {
-          "default": 0.1,
-          "description": "Largest accepted observed loss on clean scenes.",
-          "exclusiveMaximum": 1.0,
-          "minimum": 0.0,
-          "title": "Clean Margin",
-          "type": "number"
+        "clean_limit": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest loss on clean episodes that the team accepts. None: only report it.",
+          "title": "Clean Limit"
         },
         "looks": {
           "default": [

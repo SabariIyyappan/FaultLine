@@ -18,7 +18,7 @@ from faultline.gate import (
     run_gate,
 )
 from faultline.promotion import promote_capsule
-from faultline.repair import make_plan, verify_repair
+from faultline.repair import accept_fix, make_plan, verify_repair
 from faultline.rollout import rollout
 from faultline.schema import EnvIdentity, GateRule, GateVerdict, LifecycleState, PerturbationPoint
 from faultline.stacks import Stack
@@ -62,10 +62,11 @@ def store(tmp_path: Path) -> Iterator[CapsuleStore]:
 
 @pytest.fixture
 def fixed(store: CapsuleStore) -> str:
-    """A capsule whose repair was verified."""
+    """A capsule whose repair was accepted."""
     capsule_id = _promote(store, 3, "windy")
     plan = make_plan(_stack(), store, ["windy"], ranges={"wind": (0.0, 0.6)}, episodes=12)
     verify_repair(plan, _stack(), _stack(0.6), store)
+    accept_fix(store, "windy")
     assert store.state(capsule_id) is LifecycleState.VERIFIED
     return capsule_id
 
@@ -90,9 +91,13 @@ def test_decisions() -> None:
     assert decide_case(rule, 0.5, 10, 10, cases=1) is BLOCKED
     assert decide_case(rule, 0.5, 0, 10, cases=1) is PASSED
     assert decide_case(rule, 0.5, 20, 40, cases=1) is CANNOT_TELL
-    assert decide_clean(rule, 0, 6, 40, cases=1) is BLOCKED
-    assert decide_clean(rule, 0, 5, 40, cases=1) is CANNOT_TELL
-    assert decide_clean(rule, 0, 4, 40, cases=1) is PASSED
+    assert decide_clean(rule, 0, 40, 40, cases=1) is None  # no limit: only reported
+    strict = GateRule(clean_limit=0.10)
+    assert decide_clean(strict, 0, 6, 40, cases=1) is BLOCKED
+    assert decide_clean(strict, 0, 4, 40, cases=1) is CANNOT_TELL
+    assert decide_clean(strict, 9, 9, 40, cases=1) is CANNOT_TELL
+    assert decide_clean(strict, 0, 0, 40, cases=1) is PASSED
+    assert decide_clean(strict, 90, 90, 400, cases=1) is PASSED
     assert overall([PASSED, CANNOT_TELL, BLOCKED]) is BLOCKED
     assert overall([PASSED, CANNOT_TELL]) is CANNOT_TELL
     assert overall([PASSED, PASSED]) is PASSED
@@ -112,7 +117,7 @@ def test_good_passes_and_bad_is_blocked_again_and_again(store: CapsuleStore, fix
         assert store.state(fixed) is LifecycleState.VERIFIED
 
 
-def test_clean_loss_blocks(
+def test_clean_loss_is_reported_and_blocks_only_with_a_limit(
     store: CapsuleStore, fixed: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def only_clean_fails(stack: Stack, spec: EpisodeSpec, noise_seed: int) -> bool:
@@ -120,6 +125,12 @@ def test_clean_loss_blocks(
 
     monkeypatch.setattr("faultline.gate.run._failed", only_clean_fails)
     report, _ = run_gate(_stack(0.6, "bad"), _stack(), store, rule=RULE)
+    assert report.clean.verdict is None
+    assert report.clean.candidate_failures == RULE.clean_episodes
+    assert report.verdict is PASSED
+    assert "Reported" in render_markdown(report)
+    limited = RULE.model_copy(update={"clean_limit": 0.1})
+    report, _ = run_gate(_stack(0.6, "bad"), _stack(), store, rule=limited)
     assert report.cases[0].verdict is PASSED
     assert report.clean.verdict is BLOCKED
     assert report.verdict is BLOCKED
@@ -128,7 +139,7 @@ def test_clean_loss_blocks(
 def test_nothing_tested_is_never_a_pass(store: CapsuleStore) -> None:
     _promote(store, 3, "windy")
     report, _ = run_gate(_stack(0.6), _stack(), store, rule=RULE)
-    assert report.clean.verdict is PASSED
+    assert report.clean.verdict is None
     assert report.verdict is CANNOT_TELL
     assert [(o.name, o.state) for o in report.not_run] == [("windy", LifecycleState.PROMOTED)]
 

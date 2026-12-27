@@ -1,6 +1,6 @@
 # ADR 0015: A repair plan fixed before training, and paired verification
 
-- **Status:** Accepted
+- **Status:** Accepted; the verdict and the states are replaced by [ADR 0017](0017-report-and-accept.md)
 - **Date:** 2026-12-24
 
 ## Context

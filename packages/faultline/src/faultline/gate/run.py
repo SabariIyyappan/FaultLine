@@ -255,7 +255,8 @@ def _compare_clean(
         new = _clean_failures(candidate, rule, journal)
         old = _clean_failures(reference, rule, reference_journal)
     except Exception as error:
-        return CleanComparison(pairs=0, verdict=GateVerdict.CANNOT_TELL, reason=_why(error))
+        failed = None if rule.clean_limit is None else GateVerdict.CANNOT_TELL
+        return CleanComparison(pairs=0, verdict=failed, reason=_why(error))
     fixed = sum(o and not n for o, n in zip(old, new, strict=True))
     broken = sum(n and not o for o, n in zip(old, new, strict=True))
     pairs = len(new)
@@ -263,9 +264,10 @@ def _compare_clean(
     verdict = decide_clean(rule, fixed, broken, pairs, cases=cases)
     change = (broken - fixed) / pairs
     says = {
-        GateVerdict.PASSED: "no clear loss",
-        GateVerdict.BLOCKED: "clearly worse",
-        GateVerdict.CANNOT_TELL: "maybe worse",
+        None: "reported only",
+        GateVerdict.PASSED: "within the limit",
+        GateVerdict.BLOCKED: "worse than the limit",
+        GateVerdict.CANNOT_TELL: "may exceed the limit",
     }[verdict]
     reason = (
         f"{says}: {sum(old)} -> {sum(new)} of {pairs} failed "
@@ -304,7 +306,7 @@ def _select(
             elif (m.env.benchmark, m.env.suite, m.env.task) != here:
                 reason = f"belongs to task {m.env.task!r}"
             elif state is not LifecycleState.VERIFIED:
-                reason = "known failure without a verified fix"
+                reason = "known failure without an accepted fix"
             if reason is not None:
                 others.append(
                     OtherCase(name=name, capsule_id=capsule_id, state=state, reason=reason)
@@ -389,7 +391,8 @@ def run_gate(
         progress=progress,
     )
     # Without a fixed case nothing was guarded, so the gate must not look like a pass.
-    verdict = overall([c.verdict for c in cases] + [clean.verdict])
+    decided = [] if clean.verdict is None else [clean.verdict]
+    verdict = overall([c.verdict for c in cases] + decided)
     if not cases and verdict is GateVerdict.PASSED:
         verdict = GateVerdict.CANNOT_TELL
     report = GateReport(

@@ -20,7 +20,7 @@ from faultline.schema import (
 from faultline.stacks import Stack
 from faultline.store.index import CapsuleStore
 
-READY = (LifecycleState.PROMOTED, LifecycleState.REGRESSED)
+READY = (LifecycleState.PROMOTED, LifecycleState.REPAIRED, LifecycleState.REGRESSED)
 
 
 class RepairPlanError(ValueError):

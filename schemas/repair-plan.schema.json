@@ -460,18 +460,26 @@
       "properties": {
         "alpha": {
           "default": 0.05,
+          "description": "Level at which a difference is called clear.",
           "exclusiveMaximum": 1.0,
           "exclusiveMinimum": 0.0,
           "title": "Alpha",
           "type": "number"
         },
         "clean_margin": {
-          "default": 0.1,
-          "description": "Largest accepted observed loss on clean scenes.",
-          "exclusiveMaximum": 1.0,
-          "minimum": 0.0,
-          "title": "Clean Margin",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "No longer used (ADR 0017); kept for old plans.",
+          "title": "Clean Margin"
         }
       },
       "title": "VerificationRule",
@@ -531,7 +539,7 @@
       "$ref": "#/$defs/VerificationRule",
       "default": {
         "alpha": 0.05,
-        "clean_margin": 0.1
+        "clean_margin": null
       }
     },
     "schema_version": {

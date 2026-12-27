@@ -15,8 +15,8 @@ The product loop is:
 5. If reproduction differs, FaultLine locates the first divergence and identifies which layer changed.
 6. A confirmed failure can be minimized and promoted into a regression case.
 7. FaultLine prepares repair data where valid examples can be produced and hands it to the team's own trainer.
-8. The repaired policy is tested on the same capsules, clean tasks, and held-out conditions.
-9. FaultLine's paired statistics decide whether the improvement is real rather than noise.
+8. The team trains its policy as it sees fit. FaultLine tests the result on the same capsules, clean tasks, and held-out conditions.
+9. FaultLine shows both policies side by side, with paired statistics that separate a real change from noise. The team decides whether it is good enough.
 
 FaultLine is **one tool for the whole problem**. A team should not need five projects to run an evaluation, record it completely, check that the recording is complete, re-execute a failure, find where a rerun diverged, compare policy versions, and gate a release. Other open-source tools solved parts of this well; FaultLine takes in their ideas, and their code where that is better, and credits them (section 9). What no other tool does, and what FaultLine is judged on, is complete capture, verified restore, faithful re-execution, and divergence diagnosis.
 
@@ -155,7 +155,7 @@ candidate ──► validated ──► confirmed ──► minimized ──► 
 - **confirmed:** validated with a recorded reproduction level;
 - **minimized:** a smaller tested condition has been derived and linked as a child capsule;
 - **promoted:** a named regression case;
-- **repaired / verified / regressed:** a repaired checkpoint exists, passes or fails verification on this case, or a later checkpoint fails it again;
+- **repaired / verified / regressed:** a new checkpoint was compared on this case, the team accepted it as a fix (ADR 0017), or a later checkpoint fails it again;
 - **retired:** intentionally removed from active regression suites, with a reason.
 
 Every transition is recorded with time, actor, and the evidence that justified it.
@@ -670,7 +670,7 @@ Repair has three steps: **prepare** the data, **hand off** to the team's trainer
 
 7. rerun baseline and repaired policies on matched capsules;
 8. evaluate clean and held-out conditions;
-9. give the statistical before/after verdict with FaultLine's paired statistics.
+9. report both policies side by side with FaultLine's paired statistics; the team decides, and `faultline accept` records it (ADR 0017).
 
 The main engineering claim is not that FaultLine invents a better optimizer. It is that the complete evidence chain from failure to repair is preserved and testable.
 
@@ -770,7 +770,7 @@ Candidate failures are validated with fresh-noise reruns and exact tests (`fault
 
 Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot training for PushT. The first real repair is not verified (`docs/results/pusht-repair.md`): the promoted PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, more than the rule allows. Still open: a second attempt with longer training, whose protocol is in `docs/results/pusht-repair-2-protocol.md`.
 
-Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. The milestone is one complete, published story from failure to verified fix.
+Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. Whether a retrained policy is good enough is the team's decision, and good data does not guarantee a better policy, so this stage does not depend on our own training succeeding. The milestone is one complete, published story from failure to an honest side-by-side comparison, and a control that trains on the same amount of ordinary data, to show whether FaultLine's data makes the difference.
 
 ### 7. Keep it fixed
 

@@ -25,8 +25,11 @@ class GateRule(Contract):
         default=(5, 10, 20, 40), min_length=1, description="Reruns of a case at which to decide."
     )
     clean_episodes: int = Field(default=40, ge=1, description="Pairs of clean episodes.")
-    clean_margin: float = Field(
-        default=0.10, ge=0.0, lt=1.0, description="Largest accepted observed loss on clean scenes."
+    clean_limit: float | None = Field(
+        default=None,
+        ge=0.0,
+        lt=1.0,
+        description="Largest loss on clean episodes that the team accepts. None: only report it.",
     )
 
     @model_validator(mode="after")
@@ -72,7 +75,7 @@ class CleanComparison(Contract):
     change_low: float | None = None
     change_high: float | None = None
     p_worse: float | None = Field(default=None, description="Exact McNemar, one-sided.")
-    verdict: GateVerdict
+    verdict: GateVerdict | None = Field(description="None: reported, and does not decide.")
     reason: str
 
 

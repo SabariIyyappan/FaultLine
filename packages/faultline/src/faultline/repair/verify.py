@@ -1,4 +1,4 @@
-"""Compare the old and the new checkpoint on the same episodes, and decide."""
+"""Compare the old and the new checkpoint on the same episodes (ADRs 0015 and 0017)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pydantic import JsonValue
 from faultline.adapters import EpisodeSpec
 from faultline.experiments.journal import Journal
 from faultline.ids import content_id, short_id
+from faultline.repair.plan import READY
 from faultline.rollout import NullObserver, RolloutControl, rollout
 from faultline.schema import (
     GroupKind,
@@ -22,7 +23,6 @@ from faultline.schema import (
     RepairPlan,
     VerificationReport,
     VerificationRule,
-    VerificationVerdict,
 )
 from faultline.stacks import Stack
 from faultline.stats import holm, mcnemar_exact, paired_change
@@ -94,19 +94,23 @@ def _result(group: _Group, base: Sequence[bool], repaired: Sequence[bool]) -> Gr
         p_worse=mcnemar_exact(broken, fixed),
         improved=False,
         worse=False,
+        fixed_episodes=tuple(
+            i for i, (b, r) in enumerate(zip(base, repaired, strict=True)) if b and not r
+        ),
+        broken_episodes=tuple(
+            i for i, (b, r) in enumerate(zip(base, repaired, strict=True)) if r and not b
+        ),
     )
 
 
-def judge(
-    groups: Sequence[GroupResult], rule: VerificationRule
-) -> tuple[list[GroupResult], VerificationVerdict]:
-    """Correct the p-values and apply the rule of ADR 0015."""
+def mark(groups: Sequence[GroupResult], rule: VerificationRule) -> list[GroupResult]:
+    """Correct the p-values and mark the differences that are statistically clear."""
     tested = [i for i, g in enumerate(groups) if g.kind is not GroupKind.CLEAN]
     adjusted = dict(zip(tested, holm([groups[i].p_better for i in tested]), strict=True))
-    judged: list[GroupResult] = []
+    marked: list[GroupResult] = []
     for i, group in enumerate(groups):
         p_better = adjusted.get(i, group.p_better)
-        judged.append(
+        marked.append(
             group.model_copy(
                 update={
                     "p_better": p_better,
@@ -115,20 +119,13 @@ def judge(
                 }
             )
         )
-    capsules = [g for g in judged if g.kind is GroupKind.CAPSULE]
-    clean = [g for g in judged if g.kind is GroupKind.CLEAN]
-    if any(g.worse for g in [*capsules, *clean]):
-        return judged, VerificationVerdict.REGRESSED
-    fixed = bool(capsules) and all(g.improved for g in capsules)
-    kept = bool(clean) and all(g.change <= rule.clean_margin for g in clean)
-    return judged, VerificationVerdict.VERIFIED if fixed and kept else VerificationVerdict.NOT_SHOWN
+    return marked
 
 
-def _summary(groups: Sequence[GroupResult], verdict: VerificationVerdict) -> str:
-    parts = [
+def _summary(groups: Sequence[GroupResult]) -> str:
+    return "; ".join(
         f"{g.name}: {g.base_failures} -> {g.repaired_failures} of {g.pairs} failed" for g in groups
-    ]
-    return f"{verdict.value.replace('_', ' ')}. " + "; ".join(parts) + "."
+    )
 
 
 def _same_but_checkpoint(base: PolicyIdentity, repaired: PolicyIdentity) -> bool:
@@ -146,7 +143,7 @@ def verify_repair(
     resume: bool = False,
     progress: Callable[[str], None] = _silent,
 ) -> tuple[VerificationReport, str]:
-    """Run every group with both checkpoints, decide, and move the capsules on."""
+    """Run every group with both checkpoints, and record the comparison."""
     plan_id = content_id(plan)
     old, new = base.policy.identity(), repaired.policy.identity()
     if content_id(old) != content_id(plan.base_policy):
@@ -165,7 +162,7 @@ def verify_repair(
         raise VerificationError("the training data was made for another plan")
     for target in plan.targets:
         state = store.state(target.capsule_id)
-        if state not in (LifecycleState.PROMOTED, LifecycleState.REGRESSED):
+        if state not in READY:
             raise VerificationError(f"{short_id(target.capsule_id)} is {state.value}, not promoted")
 
     header: dict[str, JsonValue] = {
@@ -214,7 +211,7 @@ def verify_repair(
         )
         results.append(result)
 
-    judged, verdict = judge(results, plan.rule)
+    marked = mark(results, plan.rule)
     report = VerificationReport(
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         stack=plan.stack,
@@ -222,16 +219,10 @@ def verify_repair(
         plan=plan,
         repaired_policy=new,
         lineage=lineage,
-        groups=tuple(judged),
-        verdict=verdict,
-        summary=_summary(judged, verdict),
+        groups=tuple(marked),
+        summary=_summary(marked),
     )
     ref = store.save_verification(report)
-    end = (
-        LifecycleState.VERIFIED
-        if verdict is VerificationVerdict.VERIFIED
-        else LifecycleState.REGRESSED
-    )
     evidence: dict[str, JsonValue] = {
         "verification": ref,
         "plan": plan_id,
@@ -239,6 +230,5 @@ def verify_repair(
         "summary": report.summary,
     }
     for target in plan.targets:
-        for state in (LifecycleState.REPAIRED, end):
-            store.transition(target.capsule_id, state, actor=ACTOR, evidence=evidence)
+        store.transition(target.capsule_id, LifecycleState.REPAIRED, actor=ACTOR, evidence=evidence)
     return report, ref

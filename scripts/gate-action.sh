@@ -11,6 +11,10 @@ if [ -n "$REFERENCE" ]; then
   arguments+=(--reference "$REFERENCE")
 fi
 
+if [ -n "${CLEAN_LIMIT:-}" ]; then
+  arguments+=(--clean-limit "$CLEAN_LIMIT")
+fi
+
 rm -f "$REPORT" # an old report must not stand in for this run
 "${command[@]}" gate "${arguments[@]}"
 code=$?
