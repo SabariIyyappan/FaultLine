@@ -185,6 +185,15 @@
           "title": "Broken",
           "type": "integer"
         },
+        "broken_episodes": {
+          "default": [],
+          "description": "Numbers of the pairs in which only the new checkpoint failed.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Broken Episodes",
+          "type": "array"
+        },
         "capsule_id": {
           "anyOf": [
             {
@@ -216,7 +225,17 @@
           "title": "Fixed",
           "type": "integer"
         },
+        "fixed_episodes": {
+          "default": [],
+          "description": "Numbers of the pairs in which only the old checkpoint failed.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Fixed Episodes",
+          "type": "array"
+        },
         "improved": {
+          "description": "The new checkpoint fails clearly less often.",
           "title": "Improved",
           "type": "boolean"
         },
@@ -251,6 +270,7 @@
           "type": "integer"
         },
         "worse": {
+          "description": "The new checkpoint fails clearly more often.",
           "title": "Worse",
           "type": "boolean"
         }
@@ -674,7 +694,7 @@
           "$ref": "#/$defs/VerificationRule",
           "default": {
             "alpha": 0.05,
-            "clean_margin": 0.1
+            "clean_margin": null
           }
         },
         "schema_version": {
@@ -765,24 +785,33 @@
       "properties": {
         "alpha": {
           "default": 0.05,
+          "description": "Level at which a difference is called clear.",
           "exclusiveMaximum": 1.0,
           "exclusiveMinimum": 0.0,
           "title": "Alpha",
           "type": "number"
         },
         "clean_margin": {
-          "default": 0.1,
-          "description": "Largest accepted observed loss on clean scenes.",
-          "exclusiveMaximum": 1.0,
-          "minimum": 0.0,
-          "title": "Clean Margin",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "No longer used (ADR 0017); kept for old plans.",
+          "title": "Clean Margin"
         }
       },
       "title": "VerificationRule",
       "type": "object"
     },
     "VerificationVerdict": {
+      "description": "Only in reports made before ADR 0017.",
       "enum": [
         "verified",
         "regressed",
@@ -795,7 +824,7 @@
   "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/verification-report.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Whether a repaired checkpoint fixes what its plan set out to fix.",
+  "description": "The old and the new checkpoint side by side. The team decides what it means.",
   "properties": {
     "created_at": {
       "title": "Created At",
@@ -843,7 +872,16 @@
       "type": "string"
     },
     "verdict": {
-      "$ref": "#/$defs/VerificationVerdict"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerificationVerdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "No longer given (ADR 0017); kept for old reports."
     }
   },
   "required": [
@@ -853,7 +891,6 @@
     "plan",
     "repaired_policy",
     "groups",
-    "verdict",
     "summary"
   ],
   "title": "VerificationReport",

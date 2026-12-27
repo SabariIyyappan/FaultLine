@@ -41,6 +41,7 @@ def test_a_returned_failure_blocks_the_gate(
         "repair", "plan", "dim-light", "--train", "light=0.08:0.8", "--episodes", "8", "--out", plan
     )
     run("verify", plan, "--checkpoint", str(good))
+    run("accept", "dim-light")
 
     gate = ("gate", *TOY, "--clean-episodes", "6", "--checkpoint")
     out = tmp_path / "gate.json"

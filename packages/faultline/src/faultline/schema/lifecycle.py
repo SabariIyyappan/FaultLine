@@ -29,7 +29,8 @@ ALLOWED_TRANSITIONS: dict[LifecycleState, frozenset[LifecycleState]] = {
     _S.CONFIRMED: frozenset({_S.MINIMIZED, _S.PROMOTED, _S.RETIRED}),
     _S.MINIMIZED: frozenset({_S.PROMOTED, _S.RETIRED}),
     _S.PROMOTED: frozenset({_S.REPAIRED, _S.RETIRED}),
-    _S.REPAIRED: frozenset({_S.VERIFIED, _S.REGRESSED}),
+    # Compared again, perhaps with another checkpoint.
+    _S.REPAIRED: frozenset({_S.REPAIRED, _S.VERIFIED, _S.REGRESSED, _S.RETIRED}),
     _S.VERIFIED: frozenset({_S.REGRESSED, _S.RETIRED}),
     _S.REGRESSED: frozenset({_S.REPAIRED, _S.RETIRED}),
     _S.RETIRED: frozenset(),

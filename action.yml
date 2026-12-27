@@ -17,6 +17,9 @@ inputs:
   clean-episodes:
     description: Pairs of clean episodes.
     default: "40"
+  clean-limit:
+    description: Largest accepted loss on clean episodes, for example 0.1. Default, only report it.
+    default: ""
   command:
     description: How to start FaultLine, for example "uv run faultline".
     default: faultline
@@ -44,6 +47,7 @@ runs:
         REFERENCE: ${{ inputs.reference }}
         STORE: ${{ inputs.store }}
         CLEAN_EPISODES: ${{ inputs.clean-episodes }}
+        CLEAN_LIMIT: ${{ inputs.clean-limit }}
         FAULTLINE_COMMAND: ${{ inputs.command }}
         REPORT: ${{ inputs.report }}
       run: bash "$GITHUB_ACTION_PATH/scripts/gate-action.sh"

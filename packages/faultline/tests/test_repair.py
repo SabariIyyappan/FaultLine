@@ -10,8 +10,16 @@ import pytest
 
 from faultline.adapters import Array, EpisodeSpec, InferenceOutput, Observation
 from faultline.capture import CaptureSession, describe_adapters
+from faultline.ids import content_id
 from faultline.promotion import promote_capsule
-from faultline.repair import RepairPlanError, VerificationError, make_plan, verify_repair
+from faultline.repair import (
+    AcceptError,
+    RepairPlanError,
+    VerificationError,
+    accept_fix,
+    make_plan,
+    verify_repair,
+)
 from faultline.rollout import rollout
 from faultline.schema import (
     GroupKind,
@@ -20,6 +28,7 @@ from faultline.schema import (
     PolicyIdentity,
     RepairLineage,
     RepairPlan,
+    VerificationReport,
     VerificationVerdict,
 )
 from faultline.stacks import Stack
@@ -101,11 +110,13 @@ def test_statistics() -> None:
     assert even.low == pytest.approx(-even.high)
 
 
-def test_a_fix_is_verified_and_recorded(store: CapsuleStore) -> None:
+def test_a_fix_is_reported_and_accepted(store: CapsuleStore) -> None:
     capsule = _promoted(store)
     plan = _plan(store)
+    with pytest.raises(AcceptError, match="promoted"):
+        accept_fix(store, "windy")
     report, ref = verify_repair(plan, _stack(), _stack(TunedPolicy(push=0.6)), store)
-    assert report.verdict is VerificationVerdict.VERIFIED
+    assert report.verdict is None
     assert store.get_verification(ref) == report
     kinds = [g.kind for g in report.groups]
     assert kinds == [GroupKind.CAPSULE, GroupKind.REGION, GroupKind.HELD_OUT, GroupKind.CLEAN]
@@ -113,21 +124,38 @@ def test_a_fix_is_verified_and_recorded(store: CapsuleStore) -> None:
     assert target.base_failures >= 10
     assert target.repaired_failures == 0
     assert target.improved
-    states = [t.to_state.value for t in store.history(capsule.capsule_id)]
-    assert states[-3:] == ["promoted", "repaired", "verified"]
+    assert len(target.fixed_episodes) == target.fixed
+    assert target.broken_episodes == ()
+    assert store.state(capsule.capsule_id) is LifecycleState.REPAIRED
+    assert accept_fix(store, "windy", note="good enough") == target
+    last = store.history(capsule.capsule_id)[-1]
+    assert last.to_state is LifecycleState.VERIFIED
+    assert last.evidence["verification"] == ref
+    assert last.evidence["note"] == "good enough"
 
 
-def test_no_change_and_damage_are_not_verified(store: CapsuleStore) -> None:
+def test_no_change_and_damage_are_reported(store: CapsuleStore) -> None:
     capsule = _promoted(store)
     plan = _plan(store)
     report, _ = verify_repair(plan, _stack(), _stack(TunedPolicy(push=0.0)), store)
-    assert report.verdict is VerificationVerdict.NOT_SHOWN
     assert all(g.fixed == g.broken == 0 for g in report.groups)
-    assert store.state(capsule.capsule_id) is LifecycleState.REGRESSED
-    # A failed repair can be tried again, here with a checkpoint that forgot the clean task.
+    assert not any(g.improved or g.worse for g in report.groups)
+    with pytest.raises(AcceptError, match="no fix to guard"):
+        accept_fix(store, "windy")
+    # The case can be compared again, here with a checkpoint that forgot the clean task.
     report, _ = verify_repair(plan, _stack(), _stack(TunedPolicy(push=-0.6, checkpoint="b")), store)
-    assert report.verdict is VerificationVerdict.REGRESSED
-    assert report.groups[-1].worse
+    clean = report.groups[-1]
+    assert clean.worse
+    assert len(clean.broken_episodes) == clean.broken
+    assert store.state(capsule.capsule_id) is LifecycleState.REPAIRED
+
+
+def test_plans_and_reports_from_before_adr_0017_load() -> None:
+    folder = Path(__file__).parents[3] / "docs/results/pusht-repair"
+    text = (folder / "verification.json").read_text(encoding="utf-8")
+    report = VerificationReport.model_validate_json(text)
+    assert report.verdict is VerificationVerdict.NOT_SHOWN
+    assert content_id(report.plan) == report.plan_id
 
 
 def test_interrupted_verification_resumes(
@@ -149,7 +177,7 @@ def test_interrupted_verification_resumes(
         verify_repair(plan, _stack(), _stack(TunedPolicy(push=0.6)), store)
     report, _ = verify_repair(plan, _stack(), _stack(TunedPolicy(push=0.6)), store, resume=True)
     assert calls == 4 * 8 * 2 + 1
-    assert report.verdict is VerificationVerdict.VERIFIED
+    assert report.groups[0].improved
 
 
 def test_plans_keep_training_and_tests_apart(store: CapsuleStore) -> None:

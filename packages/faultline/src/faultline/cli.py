@@ -740,10 +740,10 @@ def verify(
     resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
-    """Compare the old and the new checkpoint on the same episodes. Exits with 1 if not verified."""
+    """Compare the old and the new checkpoint on the same episodes. What it means is up to you."""
     from faultline.experiments.journal import JournalMismatchError
     from faultline.repair import VerificationError, verify_repair
-    from faultline.schema import RepairLineage, RepairPlan, VerificationVerdict
+    from faultline.schema import RepairLineage, RepairPlan
     from faultline.store.index import CapsuleStore
 
     plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
@@ -772,15 +772,37 @@ def verify(
             loaded.close()
     if out is not None:
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    typer.echo(f"Verdict: {report.verdict.value.replace('_', ' ')}")
     for g in report.groups:
-        mark = "improved" if g.improved else "worse" if g.worse else "no clear change"
+        clear = "clearly better" if g.improved else "clearly worse" if g.worse else "not clear"
         typer.echo(
-            f"  {g.name:<24} {g.base_failures:>3} -> {g.repaired_failures:<3} of {g.pairs}  {mark}"
-            f"  (change {g.change:+.0%}, 95% CI {g.change_low:+.0%} to {g.change_high:+.0%})"
+            f"  {g.name:<24} failed {g.base_failures:>3} -> {g.repaired_failures:<3} of {g.pairs}  "
+            f"{clear}  (change {g.change:+.0%}, 95% CI {g.change_low:+.0%} to {g.change_high:+.0%})"
         )
-    if report.verdict is not VerificationVerdict.VERIFIED:
-        raise typer.Exit(code=1)
+        for word, episodes in (("fixed", g.fixed_episodes), ("newly broken", g.broken_episodes)):
+            if episodes:
+                typer.echo(f"  {'':<24} {word}: episodes {', '.join(map(str, episodes))}")
+    typer.echo("If this is good enough for you, record it with `faultline accept <case>`.")
+
+
+@app.command()
+def accept(
+    ref: Annotated[str, typer.Argument(help="Regression case: name, ID, or unique prefix.")],
+    note: Annotated[str | None, typer.Option(help="Why the team accepts it.")] = None,
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Record that your team accepts the latest repair of a case. `gate` then guards it."""
+    from faultline.repair import AcceptError, accept_fix
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            g = accept_fix(capsule_store, ref, note=note)
+        except AcceptError as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"accepted: failed {g.base_failures} -> {g.repaired_failures} of {g.pairs}")
+    if not g.improved:
+        typer.echo("Warning: this improvement may be chance; the gate may not be able to tell.")
 
 
 @app.command()
@@ -793,6 +815,10 @@ def gate(
     ] = None,
     store: StoreOption = DEFAULT_STORE,
     clean_episodes: Annotated[int, typer.Option(min=1, help="Pairs of clean episodes.")] = 40,
+    clean_limit: Annotated[
+        float | None,
+        typer.Option(help="Largest accepted loss on clean episodes, e.g. 0.1. Default: report it."),
+    ] = None,
     resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
     markdown: Annotated[
@@ -823,7 +849,7 @@ def gate(
                 stacks[0],
                 stacks[1],
                 capsule_store,
-                rule=GateRule(clean_episodes=clean_episodes),
+                rule=GateRule(clean_episodes=clean_episodes, clean_limit=clean_limit),
                 resume=resume,
                 progress=lambda message: typer.echo(message, err=True),
             )
@@ -850,7 +876,7 @@ def gate(
         for note in case.notes:
             typer.echo(f"  {'':<24} changed since the fix: {note}")
     if not report.cases:
-        typer.echo("  no fixed case to test; verify a repair first")
+        typer.echo("  no fixed case to test; verify and accept a repair first")
     typer.echo(f"  {'clean episodes':<24} {report.clean.reason}")
     for other in report.not_run:
         typer.echo(f"  {other.name:<24} not run: {other.reason}")

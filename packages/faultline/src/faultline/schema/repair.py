@@ -43,9 +43,11 @@ class HeldOut(Contract):
 
 
 class VerificationRule(Contract):
-    alpha: float = Field(default=0.05, gt=0.0, lt=1.0)
-    clean_margin: float = Field(
-        default=0.10, ge=0.0, lt=1.0, description="Largest accepted observed loss on clean scenes."
+    alpha: float = Field(
+        default=0.05, gt=0.0, lt=1.0, description="Level at which a difference is called clear."
+    )
+    clean_margin: float | None = Field(
+        default=None, ge=0.0, lt=1.0, description="No longer used (ADR 0017); kept for old plans."
     )
 
 
@@ -152,18 +154,26 @@ class GroupResult(Contract):
     change_high: float
     p_better: float = Field(description="Exact McNemar, one-sided, after Holm except for clean.")
     p_worse: float = Field(description="Exact McNemar, one-sided, uncorrected.")
-    improved: bool
-    worse: bool
+    improved: bool = Field(description="The new checkpoint fails clearly less often.")
+    worse: bool = Field(description="The new checkpoint fails clearly more often.")
+    fixed_episodes: tuple[int, ...] = Field(
+        default=(), description="Numbers of the pairs in which only the old checkpoint failed."
+    )
+    broken_episodes: tuple[int, ...] = Field(
+        default=(), description="Numbers of the pairs in which only the new checkpoint failed."
+    )
 
 
 class VerificationVerdict(str, Enum):
+    """Only in reports made before ADR 0017."""
+
     VERIFIED = "verified"
     REGRESSED = "regressed"
     NOT_SHOWN = "not_shown"
 
 
 class VerificationReport(Contract):
-    """Whether a repaired checkpoint fixes what its plan set out to fix."""
+    """The old and the new checkpoint side by side. The team decides what it means."""
 
     schema_version: str = SCHEMA_VERSION
     created_at: str
@@ -173,5 +183,7 @@ class VerificationReport(Contract):
     repaired_policy: PolicyIdentity
     lineage: RepairLineage | None = None
     groups: tuple[GroupResult, ...]
-    verdict: VerificationVerdict
+    verdict: VerificationVerdict | None = Field(
+        default=None, description="No longer given (ADR 0017); kept for old reports."
+    )
     summary: str

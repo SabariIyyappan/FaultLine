@@ -5,6 +5,7 @@ from __future__ import annotations
 from faultline.schema import GateReport, GateVerdict
 
 _HEADLINES = {
+    None: "📊 Reported",
     GateVerdict.PASSED: "✅ Passed",
     GateVerdict.BLOCKED: "❌ Blocked",
     GateVerdict.CANNOT_TELL: "⚠️ Cannot tell",

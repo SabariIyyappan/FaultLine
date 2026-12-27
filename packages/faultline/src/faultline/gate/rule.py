@@ -1,11 +1,11 @@
-"""The gate's decisions, free of any rollout (ADR 0016)."""
+"""The gate's decisions, free of any rollout (ADRs 0016 and 0017)."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
 from faultline.schema import GateRule, GateVerdict
-from faultline.stats import binomial_tail, mcnemar_exact
+from faultline.stats import binomial_tail, mcnemar_exact, paired_change
 
 
 def decide_case(
@@ -21,13 +21,18 @@ def decide_case(
     return GateVerdict.CANNOT_TELL if attempts >= rule.looks[-1] else None
 
 
-def decide_clean(rule: GateRule, fixed: int, broken: int, pairs: int, *, cases: int) -> GateVerdict:
+def decide_clean(
+    rule: GateRule, fixed: int, broken: int, pairs: int, *, cases: int
+) -> GateVerdict | None:
     """``broken`` counts pairs in which only the candidate failed, ``fixed`` the opposite."""
-    if mcnemar_exact(broken, fixed) <= rule.alpha / (cases + 1):
+    if rule.clean_limit is None:
+        return None
+    loss = (broken - fixed) / pairs
+    if loss > rule.clean_limit and mcnemar_exact(broken, fixed) <= rule.alpha / (cases + 1):
         return GateVerdict.BLOCKED
-    if (broken - fixed) / pairs > rule.clean_margin:
-        return GateVerdict.CANNOT_TELL
-    return GateVerdict.PASSED
+    if paired_change(fixed, broken, pairs).high <= rule.clean_limit:
+        return GateVerdict.PASSED
+    return GateVerdict.CANNOT_TELL
 
 
 def overall(verdicts: Sequence[GateVerdict]) -> GateVerdict:
