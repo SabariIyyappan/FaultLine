@@ -23,7 +23,7 @@ are trained anew on Colab, so that no difference comes from the Mac.
 
 All three policies run the same scenes with the same noise, on one GPU type. The scenes (from seed 2,200,000)
 and the noise are new: no earlier run used them. Each policy runs 100 episodes per group,
-in batches of 20, in this order:
+in batches of 40, in this order:
 
 1. `region`: `red=0.625`, other scenes. **This group answers the question.**
 2. `stronger`: `red=0.35`, outside the training range.
@@ -55,3 +55,10 @@ and all tests use that GPU type.
 - One failure, one task, one training run per data set. Training runs differ by chance, and this design cannot
   separate that from the effect of the data.
 - The failure is one we caused, and the training images are edited with the same function that causes it.
+
+## Changes before the run
+
+- **2026-12-26, after the speed test and before any training or test episode.** Batches of 40 instead of 20.
+  On a T4, a full-length episode took 24.1 s in batches of 20 and 16.5 s in batches of 40, and a training
+  step 0.71 s. That is 2.4 hours of training and at most 5.5 hours of testing. Successful episodes end
+  early, so we expect 7 to 8 hours in total, and the rule above chooses the **T4**.
