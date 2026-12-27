@@ -768,7 +768,7 @@ Candidate failures are validated with fresh-noise reruns and exact tests (`fault
 
 ### 6. Fix it (in progress)
 
-Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot training for PushT. The first real repair is not verified (`docs/results/pusht-repair.md`): the promoted PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, more than the rule allows. Still open: a second attempt with longer training, whose protocol is in `docs/results/pusht-repair-2-protocol.md`.
+Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot training for PushT. The first real repair is not verified (`docs/results/pusht-repair.md`): the promoted PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, more than the rule allows. The second and last attempt, with longer training, passed the same rule (`docs/results/pusht-repair-2.md`): 33 to 11 of 40, with clean failures at 11 of 40 for both checkpoints. Still open: the control that trains on ordinary data (`docs/results/pusht-data-comparison-protocol.md`).
 
 Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. Whether a retrained policy is good enough is the team's decision, and good data does not guarantee a better policy, so this stage does not depend on our own training succeeding. The milestone is one complete, published story from failure to an honest side-by-side comparison, and a control that trains on the same amount of ordinary data, to show whether FaultLine's data makes the difference.
 
