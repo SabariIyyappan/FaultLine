@@ -23,6 +23,8 @@ All notable changes to FaultLine are documented here. The format follows
   PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, above the allowed margin.
 - Second attempt with longer training ([write-up](docs/results/pusht-repair-2.md)): passed the rules set before
   the run. The failure fell from 33 to 11 of 40, and clean failures stayed at 11 of 40.
+- First release gate on a real policy ([write-up](docs/results/pusht-gate.md)): `faultline gate` blocked the
+  original PushT checkpoint (10 of 10 reruns failed) and passed the repaired one (13 of 40).
 - PushT has visual perturbations: brightness, colour, and camera shift.
 - `faultline minimize` finds the smallest perturbation that still causes a confirmed failure, records
   it as a linked capsule, and validates it again with fresh noise. `faultline promote` names a

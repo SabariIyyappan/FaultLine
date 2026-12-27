@@ -772,7 +772,9 @@ Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot traini
 
 Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. Whether a retrained policy is good enough is the team's decision, and good data does not guarantee a better policy, so this stage does not depend on our own training succeeding. The milestone is one complete, published story from failure to an honest side-by-side comparison, and a control that trains on the same amount of ordinary data, to show whether FaultLine's data makes the difference.
 
-### 7. Keep it fixed
+### 7. Keep it fixed (done)
+
+Built: `faultline gate` (ADRs 0016 and 0017) and a GitHub Action. On PushT, the gate blocked the original checkpoint, whose failure came back in 10 of 10 reruns, and passed the repaired one, which failed 13 of 40 (`docs/results/pusht-gate.md`).
 
 Promote confirmed capsules into named regression cases and gate releases on them with `faultline gate`, which takes in robogate's incident-to-gate flow (section 9).
 

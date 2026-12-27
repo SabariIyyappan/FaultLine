@@ -1,0 +1,119 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-27T08:15:47+00:00",
+  "stack": "pusht",
+  "candidate": {
+    "name": "diffusion",
+    "checkpoint": "lerobot/diffusion_pusht",
+    "content_hash": null,
+    "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "config": {
+      "noise_scheduler": "DDPM",
+      "n_obs_steps": 2,
+      "sampler_rng": "cpu"
+    },
+    "processor_revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "action_chunk": {
+      "chunk_size": 8,
+      "n_action_steps": 8
+    },
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "lerobot": "0.7.1",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "diffusers": "0.43.0",
+      "numpy": "2.5.5"
+    },
+    "runtime": {
+      "device": "mps"
+    }
+  },
+  "reference": {
+    "name": "diffusion",
+    "checkpoint": "lerobot/diffusion_pusht",
+    "content_hash": null,
+    "revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "config": {
+      "noise_scheduler": "DDPM",
+      "n_obs_steps": 2,
+      "sampler_rng": "cpu"
+    },
+    "processor_revision": "046fc281b07dcb97b191aaf3d48b457347f3dabe",
+    "action_chunk": {
+      "chunk_size": 8,
+      "n_action_steps": 8
+    },
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "lerobot": "0.7.1",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "diffusers": "0.43.0",
+      "numpy": "2.5.5"
+    },
+    "runtime": {
+      "device": "mps"
+    }
+  },
+  "env_identity": {
+    "benchmark": "gym_pusht",
+    "suite": null,
+    "task": "PushT-v0",
+    "task_version": null,
+    "versions": {
+      "faultline-pusht": "0.1.0",
+      "gym-pusht": "0.1.8",
+      "gymnasium": "1.4.0",
+      "pymunk": "6.11.1",
+      "pygame": "2.6.1",
+      "opencv-python": "4.14.0.94",
+      "opencv-python-headless": "4.14.0.94",
+      "numpy": "2.5.5"
+    },
+    "image_digest": null,
+    "reset_mode": null,
+    "initial_state_id": null,
+    "env_seed": null
+  },
+  "rule": {
+    "alpha": 0.05,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ],
+    "clean_episodes": 40,
+    "clean_limit": null
+  },
+  "cases": [
+    {
+      "name": "lost-red",
+      "capsule_id": "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863",
+      "verification": "2909eca2fc00a1b33df2645fc23979ae1a335b2c733f0c952c79c6b8d662a984",
+      "broken_rate": 0.825,
+      "fixed_rate": 0.275,
+      "bar": 0.55,
+      "failures": 10,
+      "attempts": 10,
+      "verdict": "blocked",
+      "reason": "the failure is back: failed 10 of 10 (bar 55%)",
+      "notes": []
+    }
+  ],
+  "clean": {
+    "pairs": 40,
+    "reference_failures": 14,
+    "candidate_failures": 14,
+    "change": 0.0,
+    "change_low": -0.046665809155715575,
+    "change_high": 0.046665809155715575,
+    "p_worse": 1.0,
+    "verdict": null,
+    "reason": "reported only: 14 -> 14 of 40 failed (+0%, 95% CI -5% to +5%)"
+  },
+  "not_run": [],
+  "verdict": "blocked",
+  "summary": "blocked. lost-red: the failure is back: failed 10 of 10 (bar 55%); clean: reported only: 14 -> 14 of 40 failed (+0%, 95% CI -5% to +5%)"
+}
