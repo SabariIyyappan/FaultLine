@@ -36,3 +36,15 @@ ones measured there, the exact chances are:
 - **Limits known now:** the repaired checkpoint also set the bar, so gate 2 tests for false blocks, not
   for how the gate treats a later, independent checkpoint. Gate 1 is the checkpoint the failure was
   found on, not a new one that regressed.
+
+## Amendment, 2026-12-27, after a first run that tested nothing
+
+Both gates ran on 2026-12-26 and answered "cannot tell" without rerunning the case once: `faultline gate` refused
+the saved verification, because ADR 0017 had added fields to the report's format and the store compared
+the record's ID with the new format. That is a bug in FaultLine, not an answer about the checkpoints.
+
+- **Changed:** only the code, to the commit that fixes the loading of older records.
+- **Unchanged:** the case, the rule, the noise, the expected answers, and the reporting.
+- **Known from the first run:** the clean episodes, 14 of 40 failed for the original and 11 of 40 for the
+  repaired checkpoint. They are reported only, and the second run reuses them. The case has no results yet.
+- The write-up reports the first run too.
