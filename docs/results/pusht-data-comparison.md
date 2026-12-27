@@ -16,11 +16,16 @@ The rules were committed before any training, in the [protocol](pusht-data-compa
 
 Three policies on the same scenes with the same noise, 100 episodes per group.
 
+- **New scenes, and clean:** 100 different starting scenes, one episode each.
+- **The same failure, replayed 100 times:** the one failure that FaultLine saved. Its starting scene and loss of
+  red (`red=0.625`) stay the same; only the policy's random noise changes. 90 means that the original policy
+  failed in 90 of the 100 replays. The protocol calls this group `capsule`.
+
 | Group | Original failed | Ordinary data failed | FaultLine's data failed | FaultLine against ordinary (95% CI) |
 | --- | --- | --- | --- | --- |
 | **Same loss, `red=0.625`, new scenes (decides)** | 91 | 87 | **28** | -59 points (-69 to -47) |
 | Stronger loss, `red=0.35`, outside the training range | 100 | 96 | **31** | -65 points (-73 to -54) |
-| The saved case | 90 | 90 | **18** | -72 points (-80 to -61) |
+| The same failure, replayed 100 times | 90 | 90 | **18** | -72 points (-80 to -61) |
 | Clean | 34 | 27 | 31 | +4 points (-7 to +15) |
 
 The average of each episode's best coverage of the target, where 1 is full coverage:
@@ -29,13 +34,13 @@ The average of each episode's best coverage of the target, where 1 is full cover
 | --- | --- | --- | --- |
 | Same loss, new scenes | 0.78 | 0.74 | **0.90** |
 | Stronger loss | 0.58 | 0.61 | **0.91** |
-| The saved case | 0.91 | 0.91 | **0.95** |
+| The same failure, replayed 100 times | 0.91 | 0.91 | **0.95** |
 | Clean | 0.90 | 0.91 | 0.91 |
 
 ## What it shows
 
 - **More training alone did not fix this failure.** Ordinary data changed the deciding group by -4 points
-  (95% CI -12 to +4), and the saved case not at all.
+  (95% CI -12 to +4), and the replayed failure not at all.
 - **FaultLine's data did,** also under a stronger loss of red than any in the training images.
 - **No clear cost on clean episodes.** Against the original: -3 points (95% CI -13 to +8). Against ordinary data:
   +4 points (-7 to +15). A loss of up to about 15 points against ordinary data is not ruled out.
