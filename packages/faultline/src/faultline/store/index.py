@@ -22,7 +22,7 @@ from typing import TypeVar
 
 from pydantic import JsonValue
 
-from faultline.ids import content_id, is_capsule_id, validate_alias
+from faultline.ids import content_id, is_capsule_id, stored_id, validate_alias
 from faultline.schema import (
     Baseline,
     Calibration,
@@ -466,10 +466,10 @@ class CapsuleStore:
         matches = sorted(directory.glob(f"{ref}*.json")) if len(ref) >= MIN_PREFIX else []
         if len(matches) != 1:
             raise CapsuleNotFoundError(f"{kind} record {ref!r}")
-        record = model.model_validate_json(matches[0].read_text(encoding="utf-8"))
-        if content_id(record) != matches[0].stem:
+        text = matches[0].read_text(encoding="utf-8")
+        if stored_id(text) != matches[0].stem:
             raise ValueError(f"{kind} record {matches[0].stem} does not match its content")
-        return record
+        return model.model_validate_json(text)
 
     def _latest_record(self, kind: str, stack: str, model: type[_R]) -> tuple[str, _R] | None:
         directory = self.root / kind

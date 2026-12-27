@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -108,6 +110,27 @@ def test_statistics() -> None:
     assert interval.low < -0.25 < interval.high < 0
     even = paired_change(5, 5, 40)
     assert even.low == pytest.approx(-even.high)
+
+
+def test_a_record_from_an_older_version_loads(store: CapsuleStore) -> None:
+    _promoted(store)
+    plan = _plan(store, episodes=2, held_out={})
+    report, ref = verify_repair(plan, _stack(), _stack(TunedPolicy(push=0.6)), store)
+    folder = store.root / "verifications"
+    data = json.loads((folder / f"{ref}.json").read_text(encoding="utf-8"))
+    for group in data["groups"]:  # as before ADR 0017
+        del group["fixed_episodes"], group["broken_episodes"]
+    text = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    old = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    (folder / f"{old}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    loaded = store.get_verification(old)
+    assert loaded.groups[0].fixed == report.groups[0].fixed
+    assert loaded.groups[0].fixed_episodes == ()
+
+    data["groups"][0]["repaired_failures"] += 1
+    (folder / f"{old}.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match its content"):
+        store.get_verification(old)
 
 
 def test_a_fix_is_reported_and_accepted(store: CapsuleStore) -> None:

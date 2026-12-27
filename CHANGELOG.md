@@ -91,6 +91,8 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- Saved reports made before a field was added to their format load again. The store compared their ID
+  with the current format, so `faultline gate` could not use an older verification and answered "cannot tell".
 - With MuJoCo 3.17 on Linux, closing one toy environment corrupted the images of another open one.
   `verify` and `gate` keep two open, so they could judge a checkpoint on garbage images.
 - Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.

@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 _ALIAS_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
 _ID_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -21,7 +21,10 @@ _CHUNK = 1 << 20
 
 def canonical_json(model: BaseModel) -> bytes:
     """Deterministic JSON encoding: sorted keys, no whitespace, UTF-8, no NaN or infinity."""
-    data = model.model_dump(mode="json")
+    return _canonical(model.model_dump(mode="json"))
+
+
+def _canonical(data: JsonValue) -> bytes:
     text = json.dumps(
         data, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     )
@@ -31,6 +34,15 @@ def canonical_json(model: BaseModel) -> bytes:
 def content_id(model: BaseModel) -> str:
     """SHA-256 hex digest of the canonical encoding of ``model``."""
     return hashlib.sha256(canonical_json(model)).hexdigest()
+
+
+def stored_id(text: str) -> str:
+    """The ``content_id`` of a record as it was saved.
+
+    Loading a record fills in fields that were added to its contract later, so the ID of the loaded
+    record can differ from the one it was saved under.
+    """
+    return sha256_bytes(_canonical(json.loads(text)))
 
 
 def sha256_bytes(data: bytes) -> str:
