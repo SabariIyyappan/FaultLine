@@ -319,29 +319,38 @@ faultline verify plan.json --checkpoint <new checkpoint>
 ```
 
 `verify` runs the old and the new checkpoint on the same episodes: the capsules, their region, the
-held-out conditions, and clean scenes. It exits with 1 if the repair is not verified. Your policy adapter
-must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
+held-out conditions, and clean scenes. It shows both side by side, with intervals and the episodes that were
+fixed or newly broken, and gives no verdict: whether the new checkpoint is good enough is up to you. Your
+policy adapter must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
+
+If you are satisfied, record it. From then on the gate guards this fix:
+
+```bash
+faultline accept <name> --note "why it is good enough"
+```
 
 Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
 `repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
 
 ### Gate new checkpoints
 
-Once a repair is verified, check every later checkpoint for its return:
+Once you have accepted a fix, check every later checkpoint for the failure's return:
 
 ```bash
 faultline gate --stack my-robot --checkpoint <candidate> --store faultline-store
 ```
 
 The gate reruns each fixed case and compares clean episodes with your stack's own checkpoint, or with
-the one given as `--reference`. Cases without a verified fix are listed and do not block.
+the one given as `--reference`. Cases without an accepted fix are listed and do not
+block. Clean episodes are only reported, unless you set the largest loss you accept, for example
+`--clean-limit 0.1`. Raise `--clean-episodes` if the gate then cannot tell.
 
 | Answer | Exit code | Meaning |
 | --- | --- | --- |
-| passed | 0 | No fixed failure is back, and there is no clear loss on clean episodes |
-| blocked | 1 | A fixed failure is back, or clean episodes are clearly worse |
+| passed | 0 | Every fixed failure is still fixed, and any clean loss is within your limit, if you set one |
+| blocked | 1 | A fixed failure is back, or clean episodes are worse than your limit |
 | (error) | 2 | Wrong use, or the checkpoint did not load |
-| cannot tell | 3 | A case could not run, the reruns did not decide, or no case is fixed yet |
+| cannot tell | 3 | A case could not run, the episodes did not decide, or no fix is accepted yet |
 
 In GitHub Actions, install your stack as usual, then use the action. Policies that need a GPU need a
 runner of your own that has one:

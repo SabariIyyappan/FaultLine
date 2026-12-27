@@ -8,8 +8,9 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Added
 
-- `faultline gate` checks whether a new checkpoint brings back a fixed failure or gets clearly worse on
-  clean episodes. It answers passed, blocked, or cannot tell, with exit codes 0, 1, and 3 (ADR 0016).
+- `faultline accept` records that a team accepts a repair, so that `faultline gate` guards it (ADR 0017).
+- `faultline gate` checks whether a new checkpoint brings back an accepted fix's failure. Clean episodes are
+  reported, and decide only with `--clean-limit`. It answers passed, blocked, or cannot tell, with exit codes 0, 1, and 3 (ADRs 0016 and 0017).
 - A GitHub Action (`action.yml`) runs the gate and writes its result to the run's summary page.
   `faultline gate --markdown` writes the same summary to a file.
 - The toy policy loads its colour thresholds from the JSON file in `FAULTLINE_POLICY_CHECKPOINT`.
@@ -26,7 +27,8 @@ All notable changes to FaultLine are documented here. The format follows
   confirmed capsule as a regression case, and `faultline retire` ends its use (ADR 0014).
 - `faultline repair plan` fixes what a repair may train on and how it is judged; `repair prepare` and
   `repair train` use a stack's `RepairBackend`; `faultline verify` pairs the old and the new checkpoint
-  on the same capsules, their region, held-out conditions, and clean episodes (ADR 0015).
+  on the same capsules, their region, held-out conditions, and clean episodes, and reports them side by
+  side without a verdict (ADRs 0015 and 0017).
 - `faultline-pusht` can repair its policy with LeRobot, and loads another checkpoint through
   `FAULTLINE_POLICY_CHECKPOINT`.
 - Failure modes beyond timeouts (ADR 0013): `DroppedObjectOracle` flags failed episodes in which an
