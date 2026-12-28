@@ -27,8 +27,8 @@ function visible({ output, lines = output.map((_, i) => i) }: Run): string[] {
   return shown;
 }
 
-const GOOD = /(exact_execution_replay|matched|\bok$|confirmed by substitution)/;
-const BAD = /(FAIL\b|failure: \w+|3\/10|First divergence)/;
+const GOOD = /(exact_execution_replay|matched|\bok$|confirmed by substitution|still fixed|Gate: passed)/;
+const BAD = /(FAIL\b|failure: \w+|3\/10|First divergence|the failure is back|Gate: blocked)/;
 
 /** Split a line so results can be coloured without changing any of its text. */
 function parts(line: string) {

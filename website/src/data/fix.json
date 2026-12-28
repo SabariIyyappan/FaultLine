@@ -1,0 +1,53 @@
+{
+  "source": "docs/results/pusht-data-comparison/report.json and docs/results/pusht-gate",
+  "episodes": 100,
+  "groups": {
+    "same": {
+      "original": 91,
+      "ordinary": 87,
+      "faultline": 28
+    },
+    "stronger": {
+      "original": 100,
+      "ordinary": 96,
+      "faultline": 31
+    },
+    "replayed": {
+      "original": 90,
+      "ordinary": 90,
+      "faultline": 18
+    },
+    "clean": {
+      "original": 34,
+      "ordinary": 27,
+      "faultline": 31
+    }
+  },
+  "gate": {
+    "note": "Output of the second run on 2026-12-27, without times and library warnings. The store and report options are left out of the commands.",
+    "original": {
+      "command": "faultline gate --stack pusht --checkpoint lerobot/diffusion_pusht",
+      "output": [
+        "lost-red: failed 5/5, undecided",
+        "lost-red: failed 10/10, the failure is back",
+        "clean episodes: reported only: 14 -> 14 of 40 failed (+0%, 95% CI -5% to +5%)",
+        "Gate: blocked",
+        "  lost-red                 the failure is back: failed 10 of 10 (bar 55%)",
+        "  clean episodes           reported only: 14 -> 14 of 40 failed (+0%, 95% CI -5% to +5%)"
+      ]
+    },
+    "repaired": {
+      "command": "faultline gate --stack pusht --checkpoint <trained on FaultLine's data>",
+      "output": [
+        "lost-red: failed 1/5, undecided",
+        "lost-red: failed 3/10, undecided",
+        "lost-red: failed 8/20, undecided",
+        "lost-red: failed 13/40, still fixed",
+        "clean episodes: reported only: 14 -> 11 of 40 failed (-8%, 95% CI -27% to +13%)",
+        "Gate: passed",
+        "  lost-red                 still fixed: failed 13 of 40 (bar 55%)",
+        "  clean episodes           reported only: 14 -> 11 of 40 failed (-8%, 95% CI -27% to +13%)"
+      ]
+    }
+  }
+}

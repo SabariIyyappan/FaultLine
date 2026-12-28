@@ -1,0 +1,220 @@
+---
+import fix from "../data/fix.json";
+import { site } from "../data/site";
+import Terminal from "./Terminal.astro";
+
+const { episodes, groups, gate } = fix;
+const arms = [
+  { key: "original", name: "Original policy", text: "no extra training" },
+  { key: "ordinary", name: "Trained on ordinary data", text: "same amount, same number of steps" },
+  { key: "faultline", name: "Trained on FaultLine’s data", text: "half its images have less red" },
+] as const;
+const others = [
+  { name: "Even less red than in training", counts: groups.stronger },
+  { name: "The same failure, replayed 100 times", counts: groups.replayed },
+  { name: "Normal camera", counts: groups.clean },
+];
+---
+
+<section class="fix" id="fix">
+  <div class="wrap">
+    <h2>From a failure to a guarded fix</h2>
+    <p class="lead">
+      FaultLine finds what a failure needs, prepares training data for it, and shows the old and new policy side by
+      side. How you train, and whether the result is good enough, is up to your team.
+    </p>
+
+    <div class="columns">
+      <div>
+        <h3>Does its training data help?</h3>
+        <p>
+          We made a PushT policy fail by taking red out of its camera image, then trained it twice. Failures in{" "}
+          {episodes} new scenes with the same loss of red:
+        </p>
+        <ul class="bars">
+          {
+            arms.map(({ key, name, text }) => (
+              <li class={key}>
+                <span>
+                  <strong>{name}</strong> <small>{text}</small>
+                </span>
+                <span class="bar" style={{ "--share": `${(100 * groups.same[key]) / episodes}%` }}>
+                  <i aria-hidden="true" />
+                  <b>{groups.same[key]}<span class="sr-only"> of {episodes} failed</span></b>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="scroll" tabindex="0" role="group" aria-label="Failures in the other tests">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Failed, of {episodes}</th>
+                <th scope="col">Original</th>
+                <th scope="col">Ordinary</th>
+                <th scope="col">FaultLine</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                others.map(({ name, counts }) => (
+                  <tr>
+                    <th scope="row">{name}</th>
+                    {arms.map(({ key }) => <td>{counts[key]}</td>)}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3>Will the failure stay fixed?</h3>
+        <p>
+          <code>faultline gate</code> tests a new checkpoint on every failure your team accepted as fixed, also as a
+          GitHub Action.
+          It blocked the original policy and passed the retrained one.
+        </p>
+        <Terminal
+          label="The release gate on two PushT checkpoints"
+          runs={[
+            { ...gate.original, lines: [1, 3] },
+            { ...gate.repaired, lines: [3, 5] },
+          ]}
+          wrap
+        />
+        <p class="note">Real output, with some lines and command options left out. This retrained policy comes from an earlier training run on
+          FaultLine’s data than the one in the comparison.</p>
+      </div>
+    </div>
+
+    <p class="limits">
+      <strong>Limits:</strong> this is one failure that we caused ourselves, on one task, with one training run per data
+      set. General colour augmentation was not tested. So far, FaultLine can prepare data only for camera changes.
+      Read the <a href={site.comparison}>data comparison</a> and the <a href={site.gate}>gate test</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .fix {
+    padding-block: 4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem 3rem;
+    margin-top: 2.5rem;
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  h3 + p {
+    max-width: 56ch;
+    margin-block: 0.5rem 1.25rem;
+    color: var(--muted);
+  }
+
+  .bars {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-right: 2.5rem;
+  }
+
+  .bar i {
+    flex: 0 0 var(--share);
+    height: 1.5rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--muted);
+    opacity: 0.55;
+  }
+
+  .faultline .bar i {
+    background: var(--reproduced);
+    opacity: 1;
+  }
+
+  .bar b {
+    font: 600 1rem/1.4 var(--font-mono);
+  }
+
+  .scroll {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th,
+  td {
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+  }
+
+  th {
+    font-weight: 400;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  tr > th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  td {
+    font-family: var(--font-mono);
+  }
+
+  td:last-child {
+    font-weight: 600;
+  }
+
+  .note {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .limits {
+    max-width: 80ch;
+    margin-top: 2rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  @media (min-width: 900px) {
+    .columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
