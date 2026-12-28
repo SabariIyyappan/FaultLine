@@ -5,6 +5,7 @@ Traces make original capsules and replays directly comparable, channel by channe
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -14,8 +15,10 @@ from numpy.typing import NDArray
 from faultline.adapters import (
     Array,
     EpisodeContext,
+    FailureOracle,
     InferenceOutput,
     Observation,
+    OracleVerdict,
     StepOutput,
 )
 from faultline.arrays import as_rows, flatten, is_inline
@@ -45,12 +48,18 @@ class Trace:
     """Observation fed to the policy, by chunk index (live traces only)."""
     success: bool = False
     termination_reason: str = ""
+    verdicts: tuple[OracleVerdict, ...] = ()
+    """What the oracles that judged this rollout said. Without one, the termination reason is
+    the failure mode."""
     recipe: ConstructionRecipe | None = None
     initial_snapshot: dict[str, NDArray[Any]] | None = None
 
     @property
     def failure_mode(self) -> str | None:
-        return None if self.success else self.termination_reason
+        if self.success:
+            return None
+        named = (v.failure_mode for v in self.verdicts if v.is_failure and v.failure_mode)
+        return next(named, self.termination_reason)
 
     def env_channel(self, index: int, name: str) -> NDArray[np.float64] | None:
         """Value of env channel ``name`` at the ``index``-th recorded step."""
@@ -97,10 +106,13 @@ class Trace:
 class TraceRecorder:
     """Rollout observer that records a :class:`Trace` in memory."""
 
-    def __init__(self) -> None:
+    def __init__(self, oracles: Sequence[FailureOracle] = ()) -> None:
         self.trace = Trace()
+        self._oracles = tuple(oracles)
 
     def on_episode_start(self, context: EpisodeContext) -> None:
+        for oracle in self._oracles:
+            oracle.reset()
         snapshot = context.initial_snapshot
         self.trace = Trace(
             recipe=context.recipe,
@@ -125,6 +137,8 @@ class TraceRecorder:
         )
 
     def on_step(self, key: JoinKey, action: Array, output: StepOutput) -> None:
+        for oracle in self._oracles:
+            oracle.observe(key.step, output)
         for name, value in output.channels.items():
             if not is_inline(value):
                 self.trace.env_arrays[f"{name}.{key.step}"] = np.asarray(value)
@@ -145,3 +159,5 @@ class TraceRecorder:
     def on_episode_end(self, episode_id: str, success: bool, termination_reason: str) -> None:
         self.trace.success = success
         self.trace.termination_reason = termination_reason
+        verdicts = (o.verdict(success, termination_reason) for o in self._oracles)
+        self.trace.verdicts = tuple(v for v in verdicts if v is not None)

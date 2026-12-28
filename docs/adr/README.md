@@ -15,3 +15,10 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0008](0008-record-external-test-loops.md) | Record external test loops | Accepted |
 | [0009](0009-shared-engine-layers.md) | Shared engine layers under benchmark adapters | Proposed |
 | [0010](0010-one-tool-and-proof-under-drift.md) | One tool, and proof under drift first | Accepted |
+| [0011](0011-reset-check.md) | Check the environment's own reset, and separate explained from reproduced | Accepted |
+| [0012](0012-validation-rule.md) | When a failure counts as confirmed | Accepted |
+| [0013](0013-failure-modes-beyond-the-outcome.md) | Failure modes beyond how the episode ended | Accepted |
+| [0014](0014-minimize-and-promote.md) | Minimize a confirmed failure, and promote it | Accepted |
+| [0015](0015-repair-plan-and-verification.md) | A repair plan fixed before training, and paired verification | Accepted |
+| [0016](0016-gate.md) | Gate a checkpoint on fixed failures | Accepted |
+| [0017](0017-report-and-accept.md) | Verification reports, and the team decides | Accepted |

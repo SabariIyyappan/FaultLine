@@ -1,0 +1,65 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-25T05:56:32+00:00",
+  "stack": "libero-smolvla",
+  "env_identity": {
+    "benchmark": "libero",
+    "suite": "libero_10",
+    "task": "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket",
+    "task_version": "e27ab37f512fe42e",
+    "versions": {
+      "hf-libero": "0.1.6",
+      "robosuite": "1.4.0",
+      "mujoco": "3.3.7",
+      "faultline-libero": "0.1.1"
+    },
+    "image_digest": null,
+    "reset_mode": "hard",
+    "initial_state_id": null,
+    "env_seed": null
+  },
+  "policy_identity": {
+    "name": "smolvla",
+    "checkpoint": "lerobot/smolvla_libero",
+    "content_hash": null,
+    "revision": "1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+    "config": {
+      "chunk_size": 50,
+      "n_action_steps": 10,
+      "num_steps": 10,
+      "rename_map": {
+        "observation.images.image": "observation.images.camera1",
+        "observation.images.image2": "observation.images.camera2"
+      },
+      "deterministic": false
+    },
+    "processor_revision": "1611e7bf8e0769ca05e39c7604fdee32a96dd82d",
+    "action_chunk": {
+      "chunk_size": 50,
+      "n_action_steps": 10
+    },
+    "versions": {
+      "lerobot": "0.7.1",
+      "torch": "2.15.0",
+      "transformers": "5.22.2",
+      "faultline-lerobot": "0.1.1"
+    },
+    "runtime": {
+      "device": "mps",
+      "python": "3.13.18"
+    }
+  },
+  "episodes": 40,
+  "failure_modes": {
+    "dropped_object": 2,
+    "timeout": 12
+  },
+  "failed": 12,
+  "oracles": [
+    "dropped_object",
+    "near_miss",
+    "task_outcome"
+  ],
+  "base_seed": 1000000,
+  "max_steps": 520
+}

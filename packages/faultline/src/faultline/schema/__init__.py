@@ -14,6 +14,19 @@ from faultline.schema.divergence import (
     ConfirmationMethod,
     DivergenceCandidate,
     DivergenceReport,
+    ReproductionVerdict,
+    ResetCheck,
+    ResetComparison,
+    ResetDifference,
+    ResetStatus,
+)
+from faultline.schema.gate import (
+    CleanComparison,
+    GateCase,
+    GateReport,
+    GateRule,
+    GateVerdict,
+    OtherCase,
 )
 from faultline.schema.identity import ActionChunkConfig, EnvIdentity, PolicyIdentity
 from faultline.schema.lifecycle import (
@@ -30,6 +43,11 @@ from faultline.schema.manifest import (
     Outcome,
     SourceRef,
 )
+from faultline.schema.minimization import (
+    MinimizationReport,
+    MinimizationStatus,
+    MinimizationStep,
+)
 from faultline.schema.perturbation import (
     AxisKind,
     PerturbationAxis,
@@ -39,11 +57,29 @@ from faultline.schema.perturbation import (
 )
 from faultline.schema.recipe import ConstructionRecipe
 from faultline.schema.records import InferenceRecord, JoinKey, StepRecord
+from faultline.schema.repair import (
+    AxisRange,
+    GroupKind,
+    GroupResult,
+    HeldOut,
+    RepairLineage,
+    RepairPlan,
+    RepairTarget,
+    VerificationReport,
+    VerificationRule,
+    VerificationVerdict,
+)
 from faultline.schema.reproduction import (
     AttemptKind,
     ReproductionLevel,
     ReproductionResult,
     VerificationMode,
+)
+from faultline.schema.validation import (
+    Baseline,
+    ValidationReport,
+    ValidationRule,
+    ValidationVerdict,
 )
 
 __all__ = [
@@ -54,6 +90,8 @@ __all__ = [
     "ArtifactRole",
     "AttemptKind",
     "AxisKind",
+    "AxisRange",
+    "Baseline",
     "Calibration",
     "Capabilities",
     "CapsuleManifest",
@@ -62,6 +100,7 @@ __all__ = [
     "ChannelSpec",
     "CheckResult",
     "CheckStatus",
+    "CleanComparison",
     "ConfirmationMethod",
     "ConformanceReport",
     "ConstructionRecipe",
@@ -71,10 +110,21 @@ __all__ = [
     "EnvCapabilities",
     "EnvIdentity",
     "EpisodeInfo",
+    "GateCase",
+    "GateReport",
+    "GateRule",
+    "GateVerdict",
+    "GroupKind",
+    "GroupResult",
+    "HeldOut",
     "InferenceRecord",
     "InvalidTransitionError",
     "JoinKey",
     "LifecycleState",
+    "MinimizationReport",
+    "MinimizationStatus",
+    "MinimizationStep",
+    "OtherCase",
     "Outcome",
     "PerturbationAxis",
     "PerturbationPoint",
@@ -82,10 +132,24 @@ __all__ = [
     "PerturbationValue",
     "PolicyCapabilities",
     "PolicyIdentity",
+    "RepairLineage",
+    "RepairPlan",
+    "RepairTarget",
     "ReproductionLevel",
     "ReproductionResult",
+    "ReproductionVerdict",
+    "ResetCheck",
+    "ResetComparison",
+    "ResetDifference",
+    "ResetStatus",
     "SourceRef",
     "StepRecord",
+    "ValidationReport",
+    "ValidationRule",
+    "ValidationVerdict",
     "VerificationMode",
+    "VerificationReport",
+    "VerificationRule",
+    "VerificationVerdict",
     "can_transition",
 ]

@@ -7,7 +7,7 @@ license = "Apache-2.0"
 requires-python = ">=3.12"
 authors = [{ name = "FaultLine contributors" }]
 dependencies = [
-  "faultline>=0.1.0",
+  "faultline>=0.2.0",
   "lerobot>=0.7.1,<0.8",
   "numpy>=1.26",
 ]

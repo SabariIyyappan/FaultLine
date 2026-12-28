@@ -22,13 +22,18 @@ from typing import TypeVar
 
 from pydantic import JsonValue
 
-from faultline.ids import content_id, is_capsule_id, validate_alias
+from faultline.ids import content_id, is_capsule_id, stored_id, validate_alias
 from faultline.schema import (
+    Baseline,
     Calibration,
     ConformanceReport,
+    GateReport,
     InvalidTransitionError,
     LifecycleState,
+    MinimizationReport,
     ReproductionResult,
+    ValidationReport,
+    VerificationReport,
     can_transition,
 )
 from faultline.store.capsule import CapsuleDraft, LoadedCapsule, read_capsule, write_capsule
@@ -40,8 +45,31 @@ CAPSULES_DIR = "capsules"
 CALIBRATIONS_DIR = "calibrations"
 CONFORMANCE_DIR = "conformance"
 
-_StackRecord = Calibration | ConformanceReport
-_R = TypeVar("_R", Calibration, ConformanceReport)
+BASELINES_DIR = "baselines"
+VALIDATIONS_DIR = "validations"
+MINIMIZATIONS_DIR = "minimizations"
+VERIFICATIONS_DIR = "verifications"
+GATES_DIR = "gates"
+
+_StackRecord = (
+    Calibration
+    | ConformanceReport
+    | Baseline
+    | ValidationReport
+    | MinimizationReport
+    | VerificationReport
+    | GateReport
+)
+_R = TypeVar(
+    "_R",
+    Calibration,
+    ConformanceReport,
+    Baseline,
+    ValidationReport,
+    MinimizationReport,
+    VerificationReport,
+    GateReport,
+)
 MIN_PREFIX = 6
 
 
@@ -225,7 +253,27 @@ class CapsuleStore:
             for row in rows
         ]
 
+    def ids(self, state: LifecycleState) -> tuple[str, ...]:
+        """Every capsule in ``state``, oldest first."""
+        rows = self._db.execute(
+            "SELECT id FROM capsules WHERE state = ? ORDER BY captured_at, id", (state.value,)
+        ).fetchall()
+        return tuple(str(row["id"]) for row in rows)
+
     # ------------------------------------------------------------------ aliases
+    def aliases(self, ref: str) -> list[str]:
+        rows = self._db.execute(
+            "SELECT alias FROM aliases WHERE capsule_id = ? ORDER BY alias", (self.resolve(ref),)
+        ).fetchall()
+        return [str(row["alias"]) for row in rows]
+
+    def children(self, ref: str) -> list[str]:
+        """Capsules recorded under a smaller condition of this one."""
+        rows = self._db.execute(
+            "SELECT id FROM capsules WHERE parent_id = ? ORDER BY created_at", (self.resolve(ref),)
+        ).fetchall()
+        return [str(row["id"]) for row in rows]
+
     def set_alias(self, ref: str, alias: str) -> None:
         capsule_id = self.resolve(ref)
         validate_alias(alias)
@@ -364,6 +412,44 @@ class CapsuleStore:
     def latest_conformance(self, stack: str) -> tuple[str, ConformanceReport] | None:
         return self._latest_record(CONFORMANCE_DIR, stack, ConformanceReport)
 
+    def save_baseline(self, baseline: Baseline) -> str:
+        """Store a clean failure rate and return its ID."""
+        return self._save_record(BASELINES_DIR, baseline)
+
+    def get_baseline(self, ref: str) -> Baseline:
+        return self._get_record(BASELINES_DIR, ref, Baseline)
+
+    def latest_baseline(self, stack: str) -> tuple[str, Baseline] | None:
+        return self._latest_record(BASELINES_DIR, stack, Baseline)
+
+    def save_validation(self, report: ValidationReport) -> str:
+        """Store a validation report and return its ID."""
+        return self._save_record(VALIDATIONS_DIR, report)
+
+    def get_validation(self, ref: str) -> ValidationReport:
+        return self._get_record(VALIDATIONS_DIR, ref, ValidationReport)
+
+    def save_minimization(self, report: MinimizationReport) -> str:
+        """Store a minimization report and return its ID."""
+        return self._save_record(MINIMIZATIONS_DIR, report)
+
+    def get_minimization(self, ref: str) -> MinimizationReport:
+        return self._get_record(MINIMIZATIONS_DIR, ref, MinimizationReport)
+
+    def save_verification(self, report: VerificationReport) -> str:
+        """Store a verification report and return its ID."""
+        return self._save_record(VERIFICATIONS_DIR, report)
+
+    def get_verification(self, ref: str) -> VerificationReport:
+        return self._get_record(VERIFICATIONS_DIR, ref, VerificationReport)
+
+    def save_gate(self, report: GateReport) -> str:
+        """Store a gate report and return its ID."""
+        return self._save_record(GATES_DIR, report)
+
+    def get_gate(self, ref: str) -> GateReport:
+        return self._get_record(GATES_DIR, ref, GateReport)
+
     def _save_record(self, kind: str, record: _StackRecord) -> str:
         ref = content_id(record)
         directory = self.root / kind
@@ -380,10 +466,10 @@ class CapsuleStore:
         matches = sorted(directory.glob(f"{ref}*.json")) if len(ref) >= MIN_PREFIX else []
         if len(matches) != 1:
             raise CapsuleNotFoundError(f"{kind} record {ref!r}")
-        record = model.model_validate_json(matches[0].read_text(encoding="utf-8"))
-        if content_id(record) != matches[0].stem:
+        text = matches[0].read_text(encoding="utf-8")
+        if stored_id(text) != matches[0].stem:
             raise ValueError(f"{kind} record {matches[0].stem} does not match its content")
-        return record
+        return model.model_validate_json(text)
 
     def _latest_record(self, kind: str, stack: str, model: type[_R]) -> tuple[str, _R] | None:
         directory = self.root / kind

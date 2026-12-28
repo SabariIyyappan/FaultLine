@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import traceback
 import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -16,6 +17,7 @@ import typer
 from faultline import __version__
 
 if TYPE_CHECKING:
+    from faultline.adapters import RepairBackend
     from faultline.stacks import Stack
 
 app = typer.Typer(
@@ -32,6 +34,10 @@ adapter_app = typer.Typer(
     help="Verify adapters against FaultLine's contracts.", no_args_is_help=True
 )
 app.add_typer(adapter_app, name="adapter")
+repair_app = typer.Typer(
+    help="Plan a repair, make its training data, and train.", no_args_is_help=True
+)
+app.add_typer(repair_app, name="repair")
 app.add_typer(schema_app, name="schema")
 app.add_typer(bench_app, name="bench")
 
@@ -78,6 +84,22 @@ def _load_stack(name: str) -> Stack:
         )
         raise typer.Exit(code=2)
     return load_stack(name)
+
+
+def _load_with_checkpoint(name: str, checkpoint: str | None) -> Stack:
+    """The stack with another checkpoint, through the variable stacks read it from."""
+    if checkpoint is None:
+        return _load_stack(name)
+    variables = ("FAULTLINE_POLICY_CHECKPOINT", "FAULTLINE_POLICY_REVISION")
+    before = {v: os.environ.pop(v, None) for v in variables}
+    os.environ[variables[0]] = checkpoint
+    try:
+        return _load_stack(name)
+    finally:
+        for variable, value in before.items():
+            os.environ.pop(variable, None)
+            if value is not None:
+                os.environ[variable] = value
 
 
 @app.command()
@@ -219,6 +241,9 @@ def show(
             typer.echo(
                 f"history   {transition.at} {transition.to_state.value} by {transition.actor}"
             )
+            summary = transition.evidence.get("summary")
+            if summary:
+                typer.echo(f"          {summary}")
         for attempt in capsule_store.attempts(ref):
             typer.echo(
                 f"attempt   {attempt.kind.value}: {attempt.level.value} "
@@ -261,7 +286,7 @@ def replay(
         capsule = capsule_store.get(ref)
         require_action_replay(capsule)  # before loading a stack, which may be slow
         loaded = _load_stack(_stack_for(capsule.manifest.source.stack, stack))
-        outcome = action_replay(loaded.env, loaded.policy, capsule)
+        outcome = action_replay(loaded.env, loaded.policy, capsule, oracles=loaded.oracles)
         loaded.close()
         if record:
             capsule_store.record_attempt(outcome.result)
@@ -320,6 +345,7 @@ def rerun(
             captured_noise=captured_noise,
             seed_only=seed_only,
             reference_rate=reference_rate,
+            oracles=loaded.oracles,
         )
         loaded.close()
         if record:
@@ -330,6 +356,8 @@ def rerun(
         f"  reproduced failure mode in {result.failure_mode_reproductions}/{result.attempts} "
         f"(95% CI {outcome.interval.low:.2f}-{outcome.interval.high:.2f})"
     )
+    if captured_noise and result.failure_mode_reproductions < result.attempts:
+        typer.echo(f"  not reproduced; `faultline diff {ref}` looks for the cause")
 
 
 @app.command()
@@ -378,6 +406,485 @@ def calibrate(
 
 
 @app.command()
+def baseline(
+    stack: StackOption,
+    store: StoreOption = DEFAULT_STORE,
+    episodes: Annotated[int, typer.Option(min=1, help="Number of clean episodes.")] = 50,
+    seed: Annotated[
+        int, typer.Option(help="Seed of the first episode; keep it apart from capture seeds.")
+    ] = 1_000_000,
+    max_steps: Annotated[int | None, typer.Option(help="Override the step budget.")] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+) -> None:
+    """Measure how often the policy fails clean episodes, for `faultline validate`."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.store.index import CapsuleStore
+    from faultline.validation import measure_baseline
+
+    loaded = _load_stack(stack)
+    try:
+        with CapsuleStore(store) as capsule_store:
+            result = measure_baseline(
+                loaded,
+                capsule_store,
+                episodes=episodes,
+                base_seed=seed,
+                max_steps=max_steps,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+            ref = capsule_store.save_baseline(result)
+    except JournalMismatchError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        loaded.close()
+    typer.echo(f"baseline {ref[:12]}: {result.failures}/{result.episodes} clean episodes failed")
+    for mode, count in sorted(result.failure_modes.items()):
+        typer.echo(f"  {mode:<18} {count}/{result.episodes}")
+
+
+@app.command()
+def validate(
+    refs: Annotated[list[str], typer.Argument(help="Capsule IDs, unique prefixes, or aliases.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsules' stack.")] = None,
+    baseline: Annotated[
+        str, typer.Option(help="Baseline ID, or 'latest' for the stack.")
+    ] = "latest",
+    alpha: Annotated[float, typer.Option(help="Chance of a false verdict per capsule.")] = 0.05,
+    margin: Annotated[float, typer.Option(help="How far above the clean rate it must be.")] = 0.10,
+    look: Annotated[
+        list[int] | None,
+        typer.Option(help="Attempts at which to decide; repeatable. Default 5, 10, 20, 40."),
+    ] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON reports here.")] = None,
+) -> None:
+    """Rerun failures with fresh noise and decide which ones are more than chance."""
+    from pydantic import ValidationError
+
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.schema import ValidationRule
+    from faultline.store.index import CapsuleStore
+    from faultline.validation import NotValidatableError, require_validatable, validate_capsules
+
+    try:
+        rule = ValidationRule(
+            alpha=alpha, margin=margin, **({"looks": tuple(look)} if look else {})
+        )
+    except ValidationError as error:
+        typer.echo("; ".join(e["msg"] for e in error.errors()), err=True)
+        raise typer.Exit(code=2) from error
+    loaded: Stack | None = None
+    try:
+        with CapsuleStore(store) as capsule_store, _explain_refusal():
+            capsules = [capsule_store.get(ref) for ref in refs]
+            names = {_stack_for(c.manifest.source.stack, stack) for c in capsules}
+            if len(names) != 1:
+                raise NotValidatableError(f"capsules come from several stacks: {sorted(names)}")
+            name = names.pop()
+            if baseline == "latest":
+                found = capsule_store.latest_baseline(name)
+                if found is None:
+                    raise NotValidatableError(
+                        f"no baseline for {name!r}; run `faultline baseline --stack {name}` first"
+                    )
+                baseline_ref, reference = found
+            else:
+                baseline_ref, reference = baseline, capsule_store.get_baseline(baseline)
+            require_validatable(capsule_store, capsules)  # before loading a stack
+            loaded = _load_stack(name)
+            reports = validate_capsules(
+                loaded,
+                capsule_store,
+                capsules,
+                baseline=reference,
+                baseline_ref=baseline_ref,
+                rule=rule,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (NotValidatableError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    if out is not None:
+        body = ",\n".join(r.model_dump_json(indent=2) for r in reports)
+        out.write_text(f"[\n{body}\n]\n", encoding="utf-8")
+    for report in reports:
+        typer.echo(f"{report.capsule_id[:12]}  {report.verdict.value}: {report.summary}")
+
+
+@app.command()
+def minimize(
+    ref: Annotated[str, typer.Argument(help="Confirmed capsule: ID, unique prefix, or alias.")],
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsule's stack.")] = None,
+    baseline: Annotated[
+        str, typer.Option(help="Baseline ID, or 'latest' for the stack.")
+    ] = "latest",
+    budget: Annotated[int, typer.Option(min=1, help="Most reruns the search may use.")] = 200,
+    halvings: Annotated[int, typer.Option(min=0, help="Halving steps per remaining axis.")] = 3,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Find the smallest perturbation that still causes a confirmed failure."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.minimization import NotMinimizableError, minimize_capsule, require_minimizable
+    from faultline.store.index import CapsuleStore
+
+    loaded: Stack | None = None
+    try:
+        with CapsuleStore(store) as capsule_store, _explain_refusal():
+            capsule = capsule_store.get(ref)
+            require_minimizable(capsule_store, capsule)  # before loading a stack
+            name = _stack_for(capsule.manifest.source.stack, stack)
+            if baseline == "latest":
+                found = capsule_store.latest_baseline(name)
+                if found is None:
+                    raise NotMinimizableError(
+                        f"no baseline for {name!r}; run `faultline baseline --stack {name}` first"
+                    )
+                baseline_ref, reference = found
+            else:
+                baseline_ref, reference = baseline, capsule_store.get_baseline(baseline)
+            loaded = _load_stack(name)
+            report, _ = minimize_capsule(
+                loaded,
+                capsule_store,
+                capsule,
+                baseline=reference,
+                baseline_ref=baseline_ref,
+                budget=budget,
+                halvings=halvings,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (NotMinimizableError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"{report.capsule_id[:12]}  {report.status.value}: {report.summary}")
+    if report.child_id is not None:
+        typer.echo(f"smaller condition: {report.child_id[:12]}")
+
+
+@app.command()
+def promote(
+    ref: Annotated[str, typer.Argument(help="Confirmed capsule: ID, unique prefix, or alias.")],
+    name: Annotated[str, typer.Option(help="Name of the regression case.")],
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Turn a confirmed capsule into a named regression case."""
+    from faultline.promotion import PromotionError, promote_capsule
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            capsule_id = promote_capsule(capsule_store, ref, name)
+        except (PromotionError, ValueError) as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"{capsule_id[:12]}  promoted as {name}")
+
+
+@app.command()
+def retire(
+    ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
+    reason: Annotated[str, typer.Option(help="Why it is no longer needed.")],
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Take a capsule out of use as a regression case, with a reason."""
+    from faultline.schema import InvalidTransitionError, LifecycleState
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            capsule_store.transition(
+                ref,
+                LifecycleState.RETIRED,
+                actor="faultline retire",
+                evidence={"summary": reason},
+            )
+        except InvalidTransitionError as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"{ref}  retired: {reason}")
+
+
+def _parse_ranges(items: list[str]) -> dict[str, tuple[float, float]]:
+    ranges: dict[str, tuple[float, float]] = {}
+    for item in items:
+        name, _, bounds = item.partition("=")
+        low, sep, high = bounds.partition(":")
+        try:
+            ranges[name.strip()] = (float(low), float(high))
+        except ValueError:
+            sep = ""
+        if not sep:
+            raise ValueError(f"expected AXIS=LOW:HIGH, got {item!r}")
+    return ranges
+
+
+@repair_app.command("plan")
+def repair_plan(
+    refs: Annotated[list[str], typer.Argument(help="Promoted capsules to fix.")],
+    out: Annotated[Path, typer.Option(help="Write the plan here.")],
+    train: Annotated[
+        list[str], typer.Option(help="Range repair data may use, AXIS=LOW:HIGH; repeatable.")
+    ],
+    held_out: Annotated[
+        list[str] | None,
+        typer.Option(help="Condition kept out of training, NAME:AXIS=VALUE[,AXIS=VALUE]."),
+    ] = None,
+    clean_fraction: Annotated[float, typer.Option(help="Share of unchanged examples.")] = 0.5,
+    episodes: Annotated[int, typer.Option(min=1, help="Paired episodes per group.")] = 40,
+    store: StoreOption = DEFAULT_STORE,
+    stack: Annotated[str | None, typer.Option(help="Override the capsules' stack.")] = None,
+) -> None:
+    """Fix what a repair may train on and how it will be judged, before training."""
+    from faultline.campaign import parse_perturbations
+    from faultline.ids import content_id
+    from faultline.repair import RepairPlanError, make_plan
+    from faultline.schema import PerturbationPoint
+    from faultline.store.index import CapsuleStore
+
+    loaded: Stack | None = None
+    try:
+        points: dict[str, PerturbationPoint] = {}
+        for item in held_out or []:
+            name, sep, values = item.partition(":")
+            point = parse_perturbations(values.split(",")) if sep else None
+            if point is None:
+                raise ValueError(f"expected NAME:AXIS=VALUE, got {item!r}")
+            points[name] = point
+        ranges = _parse_ranges(train)
+        with CapsuleStore(store) as capsule_store:
+            source = capsule_store.get(refs[0]).manifest.source.stack
+            loaded = _load_stack(_stack_for(source, stack))
+            plan = make_plan(
+                loaded,
+                capsule_store,
+                refs,
+                ranges=ranges,
+                held_out=points,
+                clean_fraction=clean_fraction,
+                episodes=episodes,
+            )
+    except (RepairPlanError, ValueError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        if loaded is not None:
+            loaded.close()
+    out.write_text(plan.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(
+        f"plan {content_id(plan)[:12]}: {len(plan.targets)} capsules, {episodes} pairs a group"
+    )
+
+
+@repair_app.command("prepare")
+def repair_prepare(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    out: Annotated[Path, typer.Option(help="Directory for the training data.")],
+) -> None:
+    """Make training data that stays within the plan."""
+    from faultline.schema import RepairPlan
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    lineage = _repair_backend(plan.stack).prepare(plan, out)
+    (out / "lineage.json").write_text(lineage.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    typer.echo(f"{lineage.examples} examples by {lineage.method}, from {lineage.source_data}")
+
+
+@repair_app.command("train")
+def repair_train(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    data: Annotated[Path, typer.Option(help="Directory from `faultline repair prepare`.")],
+    out: Annotated[Path, typer.Option(help="Directory for the new checkpoint.")],
+) -> None:
+    """Hand the data to the stack's trainer. Any other trainer works too; see `faultline verify`."""
+    from faultline.schema import RepairPlan
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    typer.echo(f"checkpoint: {_repair_backend(plan.stack).train(plan, data, out)}")
+
+
+def _repair_backend(stack: str) -> RepairBackend:
+    backend = _load_stack(stack).repair
+    if backend is None:
+        typer.echo(
+            f"Stack {stack!r} has no repair backend. Train a checkpoint yourself, within the plan's "
+            "ranges, and check it with `faultline verify`.",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    return backend
+
+
+@app.command()
+def verify(
+    plan_file: Annotated[Path, typer.Argument(help="Plan from `faultline repair plan`.")],
+    checkpoint: Annotated[str, typer.Option(help="The new checkpoint: a path or Hub ID.")],
+    store: StoreOption = DEFAULT_STORE,
+    lineage: Annotated[
+        Path | None, typer.Option(help="lineage.json of the training data, if any.")
+    ] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+) -> None:
+    """Compare the old and the new checkpoint on the same episodes. What it means is up to you."""
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.repair import VerificationError, verify_repair
+    from faultline.schema import RepairLineage, RepairPlan
+    from faultline.store.index import CapsuleStore
+
+    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    source = (
+        RepairLineage.model_validate_json(lineage.read_text(encoding="utf-8")) if lineage else None
+    )
+    stacks: list[Stack] = []
+    try:
+        stacks.append(_load_stack(plan.stack))
+        stacks.append(_load_with_checkpoint(plan.stack, checkpoint))
+        with CapsuleStore(store) as capsule_store:
+            report, _ = verify_repair(
+                plan,
+                stacks[0],
+                stacks[1],
+                capsule_store,
+                lineage=source,
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (VerificationError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        for loaded in stacks:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    for g in report.groups:
+        clear = "clearly better" if g.improved else "clearly worse" if g.worse else "not clear"
+        typer.echo(
+            f"  {g.name:<24} failed {g.base_failures:>3} -> {g.repaired_failures:<3} of {g.pairs}  "
+            f"{clear}  (change {g.change:+.0%}, 95% CI {g.change_low:+.0%} to {g.change_high:+.0%})"
+        )
+        for word, episodes in (("fixed", g.fixed_episodes), ("newly broken", g.broken_episodes)):
+            if episodes:
+                typer.echo(f"  {'':<24} {word}: episodes {', '.join(map(str, episodes))}")
+    typer.echo("If this is good enough for you, record it with `faultline accept <case>`.")
+
+
+@app.command()
+def accept(
+    ref: Annotated[str, typer.Argument(help="Regression case: name, ID, or unique prefix.")],
+    note: Annotated[str | None, typer.Option(help="Why the team accepts it.")] = None,
+    store: StoreOption = DEFAULT_STORE,
+) -> None:
+    """Record that your team accepts the latest repair of a case. `gate` then guards it."""
+    from faultline.repair import AcceptError, accept_fix
+    from faultline.store.index import CapsuleStore
+
+    with CapsuleStore(store) as capsule_store, _explain_refusal():
+        try:
+            g = accept_fix(capsule_store, ref, note=note)
+        except AcceptError as error:
+            typer.echo(str(error), err=True)
+            raise typer.Exit(code=2) from error
+    typer.echo(f"accepted: failed {g.base_failures} -> {g.repaired_failures} of {g.pairs}")
+    if not g.improved:
+        typer.echo("Warning: this improvement may be chance; the gate may not be able to tell.")
+
+
+@app.command()
+def gate(
+    stack: StackOption,
+    checkpoint: Annotated[str, typer.Option(help="The checkpoint to judge: a path or Hub ID.")],
+    reference: Annotated[
+        str | None,
+        typer.Option(help="Checkpoint for the clean comparison. Default: the stack's own."),
+    ] = None,
+    store: StoreOption = DEFAULT_STORE,
+    clean_episodes: Annotated[int, typer.Option(min=1, help="Pairs of clean episodes.")] = 40,
+    clean_limit: Annotated[
+        float | None,
+        typer.Option(help="Largest accepted loss on clean episodes, e.g. 0.1. Default: report it."),
+    ] = None,
+    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
+    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
+    markdown: Annotated[
+        Path | None, typer.Option(help="Append a short Markdown summary to this file.")
+    ] = None,
+) -> None:
+    """Check that a checkpoint brings back no fixed failure.
+
+    Exits with 0 if it passed, 1 if it is blocked, 2 on wrong use, and 3 if the gate cannot tell.
+    """
+    from faultline.experiments.journal import JournalMismatchError
+    from faultline.gate import GateError, render_markdown, run_gate
+    from faultline.schema import GateRule, GateVerdict
+    from faultline.store.index import CapsuleStore
+
+    stacks: list[Stack] = []
+    try:
+        stacks.append(_load_with_checkpoint(stack, checkpoint))
+        stacks.append(_load_with_checkpoint(stack, reference))
+        new, old = (loaded.policy.identity() for loaded in stacks)
+        if new == old and new.checkpoint != checkpoint:
+            raise GateError(
+                f"stack {stack!r} loaded {new.checkpoint!r} instead of {checkpoint!r}; its policy "
+                "must read FAULTLINE_POLICY_CHECKPOINT"
+            )
+        with CapsuleStore(store) as capsule_store:
+            report, _ = run_gate(
+                stacks[0],
+                stacks[1],
+                capsule_store,
+                rule=GateRule(clean_episodes=clean_episodes, clean_limit=clean_limit),
+                resume=resume,
+                progress=lambda message: typer.echo(message, err=True),
+            )
+    except (GateError, JournalMismatchError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    except typer.Exit:
+        raise
+    except Exception as error:
+        # Python would exit with 1, which means "blocked" here.
+        traceback.print_exc()
+        raise typer.Exit(code=2) from error
+    finally:
+        for loaded in stacks:
+            loaded.close()
+    if out is not None:
+        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    if markdown is not None:
+        with markdown.open("a", encoding="utf-8") as handle:
+            handle.write(render_markdown(report))
+    typer.echo(f"Gate: {report.verdict.value.replace('_', ' ')}")
+    for case in report.cases:
+        typer.echo(f"  {case.name:<24} {case.reason}")
+        for note in case.notes:
+            typer.echo(f"  {'':<24} changed since the fix: {note}")
+    if not report.cases:
+        typer.echo("  no fixed case to test; verify and accept a repair first")
+    typer.echo(f"  {'clean episodes':<24} {report.clean.reason}")
+    for other in report.not_run:
+        typer.echo(f"  {other.name:<24} not run: {other.reason}")
+    code = {GateVerdict.PASSED: 0, GateVerdict.BLOCKED: 1, GateVerdict.CANNOT_TELL: 3}
+    raise typer.Exit(code=code[report.verdict])
+
+
+@app.command()
 def diff(
     ref: Annotated[str, typer.Argument(help="Capsule ID, unique prefix, or alias.")],
     store: StoreOption = DEFAULT_STORE,
@@ -386,6 +893,10 @@ def diff(
     calibration: Annotated[
         str, typer.Option(help="Calibration ID, 'latest' for the stack, or 'none'.")
     ] = "latest",
+    reset_check: Annotated[
+        bool,
+        typer.Option(help="Also check the environment's own reset, which a replay does not use."),
+    ] = True,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Replay a capsule and report where and why reproduction diverged."""
@@ -418,11 +929,15 @@ def diff(
             mode=DiagnoseMode(mode),
             calibration=cal,
             calibration_ref=cal_ref,
+            check_reset=reset_check,
+            oracles=loaded.oracles,
         )
     loaded.close()
     report = diagnosis.report
     if out is not None:
         out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    if report.verdict is not None:
+        typer.echo(f"Verdict: {report.verdict.value}")
     typer.echo(report.summary)
     typer.echo(f"  calibration: {cal_ref[:12] if cal_ref else 'none (declared tolerances)'}")
     for candidate in report.candidates[:8]:
@@ -432,6 +947,8 @@ def diff(
             f" {marker} step {candidate.step:<4} {candidate.channel:<18} {layer:<20} "
             f"error {candidate.error:.3g} (tol {candidate.tolerance:g})"
         )
+    if report.reset is not None:
+        typer.echo(report.reset.summary)
 
 
 @adapter_app.command("new")
@@ -652,6 +1169,14 @@ def experiment_drift(
     ):
         rate = getattr(report, name)
         typer.echo(f"{name:26} {rate.hits}/{rate.trials}  ({rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})")
+    for arm, reproduced, explained, unexplained in (
+        ("FaultLine", report.e_closed_loop, report.e_explained, report.e_unexplained),
+        ("hand-built", report.d_closed_loop, report.d_explained, report.d_unexplained),
+    ):
+        typer.echo(
+            f"{arm:26} {reproduced.hits} reproduced, {explained} explained, "
+            f"{unexplained} unexplained of {reproduced.trials}"
+        )
     for field, values in report.setup_changes.items():
         typer.echo(f"changed: {field}: {'; '.join(values)}")
 

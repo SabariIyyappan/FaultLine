@@ -16,6 +16,10 @@ HINTS: dict[str, str] = {
         "pass the seed to every random generator and clear state left over from the last episode, "
         + _HONEST
     ),
+    "reset_after_use": (
+        "reset() keeps something from the last episode, such as velocities, controller or gripper "
+        "state, or a scene that is reused instead of rebuilt; clear it, " + _HONEST
+    ),
     "physics_deterministic": (
         "the simulator has randomness reset() does not control, or state left over from the last "
         f"episode; fix it, {_HONEST}"

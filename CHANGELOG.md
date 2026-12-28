@@ -6,8 +6,55 @@ All notable changes to FaultLine are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+From a captured failure to a guarded fix: validate, minimize, promote, prepare training data, compare
+checkpoints, and gate releases. Shown once end to end on a real policy, Diffusion Policy on PushT, with
+a failure we caused ourselves.
+
 ### Added
 
+- `faultline accept` records that a team accepts a repair, so that `faultline gate` guards it (ADR 0017).
+- `faultline gate` checks whether a new checkpoint brings back an accepted fix's failure. Clean episodes are
+  reported, and decide only with `--clean-limit`. It answers passed, blocked, or cannot tell, with exit codes 0, 1, and 3 (ADRs 0016 and 0017).
+- A GitHub Action (`action.yml`) runs the gate and writes its result to the run's summary page.
+  `faultline gate --markdown` writes the same summary to a file.
+- The toy policy loads its colour thresholds from the JSON file in `FAULTLINE_POLICY_CHECKPOINT`.
+- `faultline baseline` measures how often a policy fails clean episodes, and `faultline validate` reruns
+  captured failures with fresh noise to decide which are more than chance. Exact binomial tests at 5,
+  10, 20 and 40 attempts, Benjamini-Hochberg across capsules, resumable (ADR 0012).
+- First validation results on a real stack ([write-up](docs/results/pusht-validation.md)): of three
+  captured PushT failures, two were rejected, one is flaky, and none was confirmed.
+- First repair of a real policy ([write-up](docs/results/pusht-repair.md)): not verified. The promoted
+  PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, above the allowed margin.
+- Second attempt with longer training ([write-up](docs/results/pusht-repair-2.md)): passed the rules set before
+  the run. The failure fell from 33 to 11 of 40, and clean failures stayed at 11 of 40.
+- First release gate on a real policy ([write-up](docs/results/pusht-gate.md)): `faultline gate` blocked the
+  original PushT checkpoint (10 of 10 reruns failed) and passed the repaired one (13 of 40).
+- A control for FaultLine's training data ([write-up](docs/results/pusht-data-comparison.md)): under the PushT
+  failure's loss of red, a policy trained on it failed 28 of 100 new scenes, one trained on the same amount
+  of ordinary data 87. One failure, caused by us, and one training run each.
+- PushT has visual perturbations: brightness, colour, and camera shift.
+- `faultline minimize` finds the smallest perturbation that still causes a confirmed failure, records
+  it as a linked capsule, and validates it again with fresh noise. `faultline promote` names a
+  confirmed capsule as a regression case, and `faultline retire` ends its use (ADR 0014).
+- `faultline repair plan` fixes what a repair may train on and how it is judged; `repair prepare` and
+  `repair train` use a stack's `RepairBackend`; `faultline verify` pairs the old and the new checkpoint
+  on the same capsules, their region, held-out conditions, and clean episodes, and reports them side by
+  side without a verdict (ADRs 0015 and 0017).
+- `faultline-pusht` can repair its policy with LeRobot, and loads another checkpoint through
+  `FAULTLINE_POLICY_CHECKPOINT`.
+- Failure modes beyond timeouts (ADR 0013): `DroppedObjectOracle` flags failed episodes in which an
+  object slips from the gripper and falls, and the LIBERO stack uses it. Replay, `rerun`, `diff`,
+  `baseline` and `validate` now ask the oracle that flagged a failure instead of comparing only how
+  the episode ended.
+- Dropped objects on two LIBERO tasks ([write-up](docs/results/libero-drops.md)): three drops replayed
+  exactly and all three are flaky, so none was confirmed. One of six checked drops was a false alarm.
+- Reset check (ADR 0011): `faultline diff` and `faultline adapter check` (`reset_after_use`) compare the
+  environment's own reset on a new scene, after some steps, and with the capsule's saved start.
+  Restoring a snapshot hid such faults; the drift bench's soft-reset bug on LIBERO is now reported.
+- Divergence reports carry a `verdict` (reproduced, explained, or unexplained). `faultline diff` prints
+  it, and the drift bench counts the three separately.
 - Drift bench results ([write-up](docs/results/drift-bench.md)): FaultLine passes both pre-registered
   criteria. It reproduced or explained 71 of 72 failures after a setup change, against 54 for a
   hand-built setup, and named the cause of 9 of 10 planted bugs, against 3 for a plain diff. It
@@ -40,6 +87,7 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Changed
 
+- Environment adapters must allow `build()` after `close()`.
 - Capsule schema **0.2.0**: `InferenceRecord.arrival_delay_steps` (async inference), and the
   `null` seed and step budget below. Capsules written with 0.1.0 still load.
 - `EpisodeInfo.seed` and `max_steps` may be `null`, meaning "not recorded". Capsules from v0.1.0 load
@@ -54,6 +102,10 @@ All notable changes to FaultLine are documented here. The format follows
 
 ### Fixed
 
+- Saved reports made before a field was added to their format load again. The store compared their ID
+  with the current format, so `faultline gate` could not use an older verification and answered "cannot tell".
+- With MuJoCo 3.17 on Linux, closing one toy environment corrupted the images of another open one.
+  `verify` and `gate` keep two open, so they could judge a checkpoint on garbage images.
 - Divergence diagnosis compares the recorded policy noise even when no adapter channel declares it.
 - `faultline adapter check` no longer fails the identity check when a simulator prints to stdout.
 - `faultline adapter check` accepted a restore that was wrong in the same way every time, because it
@@ -86,4 +138,5 @@ First usable release: plan steps A to D, end to end on a toy MuJoCo reference st
 - `faultline-mujoco`: a vision-based, chunked, stochastic toy pushing stack with camera, lighting,
   and observation-noise perturbations.
 
+[0.2.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.2.0
 [0.1.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.1.0

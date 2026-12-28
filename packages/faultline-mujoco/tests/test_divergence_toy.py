@@ -2,11 +2,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from faultline.adapters import EpisodeSpec
+import mujoco
+
+from faultline.adapters import EpisodeSpec, Observation
 from faultline.capture import CaptureSession, describe_adapters
 from faultline.divergence import calibrate, diagnose
 from faultline.rollout import rollout
-from faultline.schema import ChannelLayer, ConfirmationMethod, ConstructionRecipe
+from faultline.schema import (
+    ChannelLayer,
+    ConfirmationMethod,
+    ConstructionRecipe,
+    ReproductionVerdict,
+    ResetStatus,
+)
 from faultline.stacks import load_stack
 from faultline.store.index import CapsuleStore
 from faultline_mujoco.env import ToyPushEnv
@@ -58,6 +66,45 @@ def test_injected_camera_fault_is_localised_and_confirmed(tmp_path: Path) -> Non
     assert report.first.step == 0
     assert report.confirmed == report.first
     assert report.confirmation_method is ConfirmationMethod.SUBSTITUTION
+    assert report.verdict is ReproductionVerdict.EXPLAINED
+
+
+class SoftResetEnv(ToyPushEnv):
+    """Injected fault: reset puts the positions back but not the velocities."""
+
+    def reset(self, seed: int, initial_state_id: str | None = None) -> Observation:
+        velocity = self._data.qvel.copy()
+        super().reset(seed, initial_state_id)
+        self._data.qvel[:] = velocity
+        mujoco.mj_forward(self._model, self._data)  # pyright: ignore[reportAttributeAccessIssue]
+        return self._observe(self._default_draw())
+
+
+def test_injected_reset_fault_is_reported_and_a_sound_reset_is_not(tmp_path: Path) -> None:
+    stack = load_stack("mujoco-toy")
+    with CapsuleStore(tmp_path) as store:
+        session = CaptureSession(
+            describe_adapters(stack.env, stack.policy), stack.oracles, store=store, persist_all=True
+        )
+        spec = EpisodeSpec(episode_id="ok", seed=0, initial_state_id="init-0", max_steps=150)
+        rollout(stack.env, stack.policy, spec, session, eval_id="toy")
+        capsule = session.results[0].capsule
+    assert capsule is not None
+    sound = diagnose(stack.env, stack.policy, capsule, check_reset=True).report
+    stack.close()
+    assert sound.reset is not None
+    assert sound.reset.after_use.status is ResetStatus.CONSISTENT
+    assert sound.reset.saved_start.status is ResetStatus.CONSISTENT
+
+    faulty = SoftResetEnv()
+    report = diagnose(faulty, ToyVisionPolicy(), capsule, check_reset=True).report
+    faulty.close()
+    # The restore hides the fault from the rerun, so only the reset check can report it.
+    assert report.verdict is ReproductionVerdict.REPRODUCED
+    assert not report.diverged
+    assert report.reset is not None
+    assert report.reset.after_use.status is ResetStatus.DIFFERENT
+    assert "physics" in {d.name for d in report.reset.after_use.differences}
 
 
 def test_toy_calibration_measures_zero_noise_floor(tmp_path: Path) -> None:

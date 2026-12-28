@@ -240,6 +240,7 @@ never moved.
 | `identity_stable` | `identity()` contains something that changes, such as a time or a temporary path |
 | `recipe_deterministic` | `recipe()` contains a changing value, or a perturbation is missing from `params` |
 | `reset_repeatable` | A random generator does not get the seed, or state is left over from the last episode |
+| `reset_after_use` | `reset` keeps something from the last episode, such as velocities or gripper state. Restoring a snapshot hides this, so it is checked on its own. `build` must work after `close` |
 | `physics_deterministic` | The simulator has randomness `reset` does not control, or leftover state |
 | `snapshot_restore` | A restored run does not continue like the original; see step 2 |
 | `probe_moves_scene` | Warning only: the test episode is too short to touch an object; use `--steps` |
@@ -268,8 +269,16 @@ faultline capture --stack my-robot --store faultline-store --episodes 20
 faultline replay <capsule> --store faultline-store      # same actions: does the simulator repeat?
 faultline rerun <capsule> --store faultline-store       # same noise: does the policy repeat?
 faultline rerun <capsule> --store faultline-store --fresh-noise -n 20 --reference-rate 0.35
-faultline diff <capsule> --store faultline-store        # where did they start to differ?
+faultline baseline --stack my-robot --store faultline-store   # how often do clean episodes fail?
+faultline validate <capsule> --store faultline-store    # is this failure more than chance?
+faultline minimize <capsule> --store faultline-store    # which perturbations does it need?
+faultline promote <capsule> --name <name> --store faultline-store   # keep it as a regression case
+faultline diff <capsule> --store faultline-store        # where did they start to differ? also checks your reset
 ```
+
+A stack's `oracles` name its failures. The default calls each failure by how the episode ended, such
+as `timeout`. Add `DroppedObjectOracle` from `faultline.oracles` to find dropped objects, or write your
+own; the first oracle that flags a failure names it, and reruns are judged by the same one.
 
 `--reference-rate` is your normal failure rate. A failure counts as reproduced with fresh noise only
 if it happens clearly more often than that.
@@ -299,6 +308,72 @@ To get replayable capsules, also pass:
 - `channels` to `inference` and `step`, with the names your adapters declare;
 - `reason` to `end`, with the same words your adapters use. FaultLine uses `"timeout"` when the step
   budget runs out.
+
+### Repair and verify
+
+Once a failure is promoted, fix the rules of the repair before you train:
+
+```bash
+faultline repair plan <name> --train <axis>=<low>:<high> --held-out <label>:<axis>=<value> --out plan.json
+faultline verify plan.json --checkpoint <new checkpoint>
+```
+
+`verify` runs the old and the new checkpoint on the same episodes: the capsules, their region, the
+held-out conditions, and clean scenes. It shows both side by side, with intervals and the episodes that were
+fixed or newly broken, and gives no verdict: whether the new checkpoint is good enough is up to you. Your
+policy adapter must load the checkpoint named in `FAULTLINE_POLICY_CHECKPOINT`.
+
+If you are satisfied, record it. From then on the gate guards this fix:
+
+```bash
+faultline accept <name> --note "why it is good enough"
+```
+
+Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
+`repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
+
+### Gate new checkpoints
+
+Once you have accepted a fix, check every later checkpoint for the failure's return:
+
+```bash
+faultline gate --stack my-robot --checkpoint <candidate> --store faultline-store
+```
+
+The gate reruns each fixed case and compares clean episodes with your stack's own checkpoint, or with
+the one given as `--reference`. Cases without an accepted fix are listed and do not
+block. Clean episodes are only reported, unless you set the largest loss you accept, for example
+`--clean-limit 0.1`. Raise `--clean-episodes` if the gate then cannot tell.
+
+| Answer | Exit code | Meaning |
+| --- | --- | --- |
+| passed | 0 | Every fixed failure is still fixed, and any clean loss is within your limit, if you set one |
+| blocked | 1 | A fixed failure is back, or clean episodes are worse than your limit |
+| (error) | 2 | Wrong use, or the checkpoint did not load |
+| cannot tell | 3 | A case could not run, the episodes did not decide, or no fix is accepted yet |
+
+In GitHub Actions, install your stack as usual, then use the action. Policies that need a GPU need a
+runner of your own that has one:
+
+```yaml
+jobs:
+  gate:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+      - uses: SabariIyyappan/FaultLine@main  # better: pin a commit
+        with:
+          stack: my-robot
+          checkpoint: /models/candidate
+          store: /data/faultline-store
+```
+
+It writes a table to the run's summary page and the JSON report to `faultline-gate.json`, and its
+`verdict` output is `passed`, `blocked`, `cannot_tell`, or `error`. Only `passed` is green. Keep the store on
+the runner's own disk: it holds your fixed cases and the reference's results, which later gates reuse.
+Do not run two gates on one store at the same time, and do not run untrusted pull requests on your own
+runner.
 
 ## 5. When your stack cannot do everything
 

@@ -6,6 +6,7 @@ import os
 from collections.abc import Sequence
 from functools import cached_property
 from importlib.metadata import version
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -28,6 +29,19 @@ LIBRARIES = ("lerobot", "torch", "torchvision", "diffusers", "numpy")
 
 
 class PushtPolicy:
+    def __init__(self) -> None:
+        # Read now, so two stacks in one process can hold two checkpoints.
+        self._checkpoint = os.environ.get("FAULTLINE_POLICY_CHECKPOINT") or CHECKPOINT
+        chosen = os.environ.get("FAULTLINE_POLICY_REVISION")
+        self._revision = chosen or (REVISION if self._checkpoint == CHECKPOINT else None)
+        self._content_hash = None
+        if Path(self._checkpoint).exists():
+            from faultline_pusht.repair import weights_hash
+
+            self._content_hash = weights_hash(Path(self._checkpoint))
+        elif self._revision is None:
+            raise ValueError("set FAULTLINE_POLICY_REVISION to a commit of the Hub checkpoint")
+
     @cached_property
     def _device(self) -> str:
         chosen = os.environ.get("FAULTLINE_POLICY_DEVICE")
@@ -42,9 +56,11 @@ class PushtPolicy:
     def identity(self) -> PolicyIdentity:
         return PolicyIdentity(
             name="diffusion",
-            checkpoint=CHECKPOINT,
-            revision=REVISION,  # a commit hash, so weights and processors cannot change under it
-            processor_revision=REVISION,
+            checkpoint=self._checkpoint,
+            content_hash=self._content_hash,
+            # A commit hash, so weights and processors cannot change under it.
+            revision=self._revision,
+            processor_revision=self._revision,
             config={"noise_scheduler": "DDPM", "n_obs_steps": N_OBS_STEPS, "sampler_rng": "cpu"},
             action_chunk=ActionChunkConfig(chunk_size=CHUNK_SIZE, n_action_steps=N_ACTION_STEPS),
             versions={"faultline-pusht": __version__, **{n: version(n) for n in LIBRARIES}},
@@ -119,15 +135,15 @@ class PushtPolicy:
             torch.backends.cudnn.benchmark = False
             torch.backends.cudnn.deterministic = True
             torch.use_deterministic_algorithms(True, warn_only=True)
-        policy = DiffusionPolicy.from_pretrained(CHECKPOINT, revision=REVISION)
+        policy = DiffusionPolicy.from_pretrained(self._checkpoint, revision=self._revision)
         policy.to(self._device).eval()
         config = policy.config
         if (config.n_obs_steps, config.n_action_steps) != (N_OBS_STEPS, N_ACTION_STEPS):
             raise ValueError("the checkpoint's step settings do not match this adapter")
         preprocess, postprocess = make_pre_post_processors(
             config,
-            pretrained_path=CHECKPOINT,
-            pretrained_revision=REVISION,
+            pretrained_path=self._checkpoint,
+            pretrained_revision=self._revision,
             preprocessor_overrides={"device_processor": {"device": self._device}},
         )
         return policy, preprocess, postprocess

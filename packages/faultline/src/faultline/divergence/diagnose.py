@@ -8,13 +8,13 @@ environment-state divergence there is confirmed by construction.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
 
-from faultline.adapters import EnvAdapter, Observation, PolicyAdapter
+from faultline.adapters import EnvAdapter, FailureOracle, Observation, PolicyAdapter
 from faultline.divergence.locate import locate
 from faultline.replay.engine import (
     PreparedCapsule,
@@ -28,6 +28,7 @@ from faultline.replay.evidence import (
     require_policy_rerun,
     samples_noise,
 )
+from faultline.replay.reset_check import check_capsule_reset
 from faultline.rollout import RolloutControl, rollout
 from faultline.schema import (
     Calibration,
@@ -35,6 +36,7 @@ from faultline.schema import (
     ConfirmationMethod,
     DivergenceCandidate,
     DivergenceReport,
+    ReproductionVerdict,
     VerificationMode,
 )
 from faultline.store.capsule import LoadedCapsule
@@ -69,7 +71,7 @@ def _run(
     suffix: str,
     max_steps: int | None = None,
 ) -> Trace:
-    recorder = TraceRecorder()
+    recorder = TraceRecorder(prepared.judges)
     rollout(
         env,
         policy,
@@ -139,15 +141,21 @@ def diagnose(
     tolerances: Mapping[str, float] | None = None,
     verification_mode: VerificationMode = VerificationMode.DEFAULT,
     max_substitutions: int = 8,
+    check_reset: bool = False,
+    oracles: Sequence[FailureOracle] = (),
 ) -> Diagnosis:
-    """Replay ``capsule`` on the given stack and explain any divergence from the original."""
+    """Replay ``capsule`` on the given stack and explain any divergence from the original.
+
+    ``check_reset`` also checks the environment's own reset, which the replay does not use
+    (ADR 0011). It closes and rebuilds the environment.
+    """
     if mode is DiagnoseMode.ACTION_REPLAY:
         require_action_replay(capsule)
     else:
         require_policy_rerun(capsule)
         if samples_noise(policy):
             require_captured_noise(capsule)
-    prepared = prepare(capsule)
+    prepared = prepare(capsule, oracles)
     merged = {**(calibration.tolerances() if calibration else {}), **(tolerances or {})}
     if mode is DiagnoseMode.ACTION_REPLAY:
         base = action_replay_control(prepared)
@@ -188,6 +196,12 @@ def diagnose(
                     confirmed, method = candidate, ConfirmationMethod.SUBSTITUTION
                     break
 
+    if reproduced:
+        verdict = ReproductionVerdict.REPRODUCED
+    elif confirmed is not None and method is ConfirmationMethod.SUBSTITUTION:
+        verdict = ReproductionVerdict.EXPLAINED
+    else:
+        verdict = ReproductionVerdict.UNEXPLAINED
     report = DivergenceReport(
         capsule_id=capsule.capsule_id,
         attempt_kind=mode.value,
@@ -199,6 +213,8 @@ def diagnose(
         confirmed=confirmed,
         confirmation_method=method,
         candidates=tuple(candidates),
+        verdict=verdict,
+        reset=check_capsule_reset(env, capsule) if check_reset else None,
         summary=_summary(candidates, reproduced, confirmed, method),
     )
     return Diagnosis(report=report, replay=replayed)

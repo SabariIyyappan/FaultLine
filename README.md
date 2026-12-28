@@ -15,12 +15,17 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
                                             └──── reproduction level ◄──────┘
 ```
 
-> **Status: v0.1 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
-> conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, and on Diffusion
+> **Status: v0.2 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
+> conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, on Diffusion
 > Policy with PushT, and on ManiSkill3 with GPU physics. In the [drift bench](docs/results/drift-bench.md),
 > after a change of hardware, library version, model timing, or physics backend, it reproduced or
-> explained 71 of 72 failures, against 54 for a hand-built setup of seeds and logs. Validation,
-> repair, and regression testing are planned.
+> explained 71 of 72 failures, against 54 for a hand-built setup of seeds and logs.
+>
+> FaultLine also validates and minimizes failures, prepares training data for them, compares checkpoints,
+> and gates releases on fixed failures. On PushT, with one failure we caused ourselves, a policy trained on
+> its data [failed 28 of 100 episodes, against 87 for the same amount of ordinary
+> data](docs/results/pusht-data-comparison.md). Training data can be prepared only for camera changes so far.
+>
 > APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
 
@@ -33,8 +38,20 @@ uv run faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20
 uv run faultline list
 uv run faultline replay <capsule>                         # action replay: exact?
 uv run faultline rerun <capsule> --fresh-noise -n 30 --reference-rate 0.05
+uv run faultline baseline --stack mujoco-toy              # how often do clean episodes fail?
+uv run faultline validate <capsule>                       # is this failure more than chance?
+uv run faultline minimize <capsule>                       # which perturbations does it need?
+uv run faultline promote <capsule> --name my-case         # keep it as a regression case
 uv run faultline calibrate --stack mujoco-toy             # per-channel noise floors on this machine
 uv run faultline diff <capsule>                           # where and why reproduction diverged
+```
+
+After training a new checkpoint for promoted capsules:
+
+```bash
+uv run faultline repair plan my-case --train red=0.45:1.0 --held-out blue:blue=0.5 --out plan.json
+uv run faultline verify plan.json --checkpoint <new checkpoint>   # old and new side by side
+uv run faultline gate --stack mujoco-toy --checkpoint <later checkpoint>   # is a fixed failure back?
 ```
 
 Capsule references accept a full ID, a unique prefix of at least six characters, or an alias.
@@ -49,6 +66,10 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Policy rerun | `rerun` | Captured noise, fresh noise, or a seed-only baseline, with Wilson intervals |
 | Honest reproduction levels | all | Capped by the capsule's capabilities; statistical claims need a reference failure rate |
 | Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
+| Validation | `baseline`, `validate` | Fresh-noise reruns and exact tests against the clean failure rate |
+| Minimization and promotion | `minimize`, `promote`, `retire` | Finds the perturbation a failure needs, then keeps it as a named case |
+| Repair data and comparison | `repair`, `verify`, `accept` | Prepares training data; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
+| Release gate | `gate` | Reruns accepted fixes, reports clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](docs/connect-your-stack.md#gate-new-checkpoints) ([PushT](docs/results/pusht-gate.md)) |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
 | Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 

@@ -1,0 +1,29 @@
+[
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-25T16:46:05+00:00",
+  "stack": "libero-smolvla",
+  "capsule_id": "0010028418ac8221ab4308eddb9cb2c7664a8aecc02441daa1d1f00334931233",
+  "failure_mode": "dropped_object",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "6eb0f4462665aa4097e33fd15eef6fbcf03cbed41d9118aaad5032e24510d088",
+  "baseline_rate": 0.05,
+  "threshold": 0.16503877369140962,
+  "deterministic": false,
+  "hits": 10,
+  "attempts": 40,
+  "p_value": 0.4469284160391166,
+  "candidates": 1,
+  "verdict": "flaky",
+  "summary": "failed again in 10/40 reruns (95% CI 0.14-0.40); clean rate 0.05, needed above 0.17. Neither clearly above nor below."
+}
+]

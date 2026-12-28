@@ -137,6 +137,7 @@ class CaptureSession:
         ring_chunks: int | None = None,
         persist_all: bool = False,
         actor: str = "faultline-capture",
+        parent_id: str | None = None,
     ) -> None:
         if ring_chunks is not None and ring_chunks < 1:
             raise ValueError("ring_chunks must be at least 1")
@@ -146,6 +147,9 @@ class CaptureSession:
         self.stack_name = stack_name
         self.ring_chunks = ring_chunks
         self.persist_all = persist_all
+        self.parent_id = parent_id
+        self.draft: CapsuleDraft | None = None
+        """The last episode, if it was flagged. Lets a caller decide before storing it."""
         self.results: list[CaptureResult] = []
         self._context: EpisodeContext | None = None
         self._chunks: deque[_Chunk] = deque(maxlen=ring_chunks)
@@ -237,10 +241,11 @@ class CaptureSession:
             v for o in self.oracles if (v := o.verdict(success, termination_reason)) is not None
         )
         capsule = None
-        if (verdicts or self.persist_all) and self.store is not None:
-            capsule = self.store.add(
-                self._draft(success, termination_reason, verdicts), actor=self.actor
-            )
+        self.draft = None
+        if verdicts or self.persist_all:
+            self.draft = self._draft(success, termination_reason, verdicts)
+            if self.store is not None:
+                capsule = self.store.add(self.draft, actor=self.actor)
         self.results.append(
             CaptureResult(
                 episode_id=episode_id,
@@ -330,5 +335,6 @@ class CaptureSession:
                 episode_length=steps[-1].key.step + 1 if steps else 0,
             ),
             initial_snapshot=f"{SNAPSHOTS}/{INITIAL}" if snapshot is not None else None,
+            parent_id=self.parent_id,
         )
         return CapsuleDraft(manifest=manifest, steps=steps, inference=inference, arrays=arrays)

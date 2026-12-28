@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-27T07:26:55+00:00",
+  "plan_id": "da8a33e1828010456d45a04a02d6e47e1c6ced123c376da7f94d7af523461390",
+  "backend": "faultline-pusht/lerobot-train",
+  "source_data": "lerobot/pusht",
+  "source_revision": "7628202a2180972f291ba1bc6723834921e72c19",
+  "method": "re-rendered images of human demonstrations",
+  "capsules": [
+    "64537f2ad70bf919a28dc2ee3059dcefeee5615a6d5ea15e32fa2a2f2482a863"
+  ],
+  "examples": 412,
+  "clean_fraction": 0.5,
+  "settings": {
+    "clean_episodes": 206,
+    "edited_episodes": 206,
+    "steps": 6000,
+    "batch_size": 64,
+    "seed": 0,
+    "device": "cuda"
+  },
+  "checkpoint_hash": "c8023dc1e2946a770669a684a958f4708ed49ba82e545ba8fa3f579b03223403"
+}

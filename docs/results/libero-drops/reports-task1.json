@@ -1,0 +1,56 @@
+[
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-25T05:25:16+00:00",
+  "stack": "libero-smolvla",
+  "capsule_id": "5d9c552f42961026e4c92f0147f1b5588187a9f1d84ba5fdaf27ada94699d76e",
+  "failure_mode": "dropped_object",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "342d530accb23c0b46e65541c748b7db627da569d900a73b129dfa82643ac118",
+  "baseline_rate": 0.025,
+  "threshold": 0.1288136896347409,
+  "deterministic": false,
+  "hits": 7,
+  "attempts": 40,
+  "p_value": 1.0,
+  "candidates": 2,
+  "verdict": "flaky",
+  "summary": "failed again in 7/40 reruns (95% CI 0.09-0.32); clean rate 0.03, needed above 0.13. Neither clearly above nor below."
+},
+{
+  "schema_version": "0.2.0",
+  "created_at": "2026-12-25T05:25:16+00:00",
+  "stack": "libero-smolvla",
+  "capsule_id": "31cb159c9f99b1f9b058f339af0b66bbeb6e18d923d605d1ccf39c7d864404cc",
+  "failure_mode": "dropped_object",
+  "rule": {
+    "alpha": 0.05,
+    "margin": 0.1,
+    "looks": [
+      5,
+      10,
+      20,
+      40
+    ]
+  },
+  "baseline_ref": "342d530accb23c0b46e65541c748b7db627da569d900a73b129dfa82643ac118",
+  "baseline_rate": 0.025,
+  "threshold": 0.1288136896347409,
+  "deterministic": false,
+  "hits": 6,
+  "attempts": 40,
+  "p_value": 1.0,
+  "candidates": 2,
+  "verdict": "flaky",
+  "summary": "failed again in 6/40 reruns (95% CI 0.07-0.29); clean rate 0.03, needed above 0.13. Neither clearly above nor below."
+}
+]

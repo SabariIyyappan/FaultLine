@@ -24,6 +24,7 @@ from faultline.schema import (
     PerturbationSpace,
 )
 from faultline_mujoco import __version__
+from faultline_mujoco.render import IsolatedRenderer
 from faultline_mujoco.scene import (
     BLOCK_HALF,
     BUILDER,
@@ -184,7 +185,7 @@ class ToyPushEnv:
         self.close()
         self._model = mujoco.MjModel.from_xml_string(xml)
         self._data = mujoco.MjData(self._model)
-        self._renderer = mujoco.Renderer(self._model, IMAGE_SIZE, IMAGE_SIZE)
+        self._renderer = IsolatedRenderer(self._model, IMAGE_SIZE, IMAGE_SIZE)
         self._recipe, self._params = recipe, params
 
     # ---------------------------------------------------------------- episode

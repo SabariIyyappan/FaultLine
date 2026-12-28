@@ -209,8 +209,8 @@ def _evaluate(
             pace.skip(rollouts)
             continue
         started = time.monotonic()
-        replay = action_replay(stack.env, stack.policy, capsule)
-        exact = policy_rerun(stack.env, stack.policy, capsule)
+        replay = action_replay(stack.env, stack.policy, capsule, oracles=stack.oracles)
+        exact = policy_rerun(stack.env, stack.policy, capsule, oracles=stack.oracles)
         episode_seed = capsule.manifest.episode.seed
         if episode_seed is None:  # impossible for capsules this experiment captured itself
             raise ValueError(f"capsule {capsule.capsule_id} has no seed for the seed-only arm")
@@ -223,6 +223,7 @@ def _evaluate(
             captured_noise=False,
             seed_only=True,
             base_noise_seed=noise_seed,
+            oracles=stack.oracles,
         )
         fresh = policy_rerun(
             stack.env,
@@ -232,6 +233,7 @@ def _evaluate(
             captured_noise=False,
             reference_rate=reference_rate,
             base_noise_seed=noise_seed,
+            oracles=stack.oracles,
         )
         for result in (replay.result, exact.result, seed_only.result, fresh.result):
             store.record_attempt(result)

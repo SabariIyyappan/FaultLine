@@ -68,6 +68,11 @@ def test_same_setup_every_arm_with_the_noise_seed_reproduces(
     assert report.e_closed_loop.hits == report.d_closed_loop.hits == 3
     assert report.e_open_loop.hits == report.d_open_loop.hits == 3
     assert report.e_recovered.hits == report.d_recovered.hits == 3
+    for closed, explained, unexplained in (
+        (report.e_closed_loop, report.e_explained, report.e_unexplained),
+        (report.d_closed_loop, report.d_explained, report.d_unexplained),
+    ):
+        assert closed.hits + explained + unexplained == 3
     assert report.a_seed.trials == report.b_seed_and_initial_state.trials == 6
     for capsule in report.capsules:
         assert capsule.d_diff_group is None

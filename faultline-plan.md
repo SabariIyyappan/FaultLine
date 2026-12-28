@@ -15,8 +15,8 @@ The product loop is:
 5. If reproduction differs, FaultLine locates the first divergence and identifies which layer changed.
 6. A confirmed failure can be minimized and promoted into a regression case.
 7. FaultLine prepares repair data where valid examples can be produced and hands it to the team's own trainer.
-8. The repaired policy is tested on the same capsules, clean tasks, and held-out conditions.
-9. FaultLine's paired statistics decide whether the improvement is real rather than noise.
+8. The team trains its policy as it sees fit. FaultLine tests the result on the same capsules, clean tasks, and held-out conditions.
+9. FaultLine shows both policies side by side, with paired statistics that separate a real change from noise. The team decides whether it is good enough.
 
 FaultLine is **one tool for the whole problem**. A team should not need five projects to run an evaluation, record it completely, check that the recording is complete, re-execute a failure, find where a rerun diverged, compare policy versions, and gate a release. Other open-source tools solved parts of this well; FaultLine takes in their ideas, and their code where that is better, and credits them (section 9). What no other tool does, and what FaultLine is judged on, is complete capture, verified restore, faithful re-execution, and divergence diagnosis.
 
@@ -155,7 +155,7 @@ candidate ──► validated ──► confirmed ──► minimized ──► 
 - **confirmed:** validated with a recorded reproduction level;
 - **minimized:** a smaller tested condition has been derived and linked as a child capsule;
 - **promoted:** a named regression case;
-- **repaired / verified / regressed:** a repaired checkpoint exists, passes or fails verification on this case, or a later checkpoint fails it again;
+- **repaired / verified / regressed:** a new checkpoint was compared on this case, the team accepted it as a fix (ADR 0017), or a later checkpoint fails it again;
 - **retired:** intentionally removed from active regression suites, with a reason.
 
 Every transition is recorded with time, actor, and the evidence that justified it.
@@ -218,7 +218,7 @@ After confirmation, the minimizer removes or reduces perturbations while repeate
 Every decision uses an explicit, pre-declared rule that is recorded with the result:
 
 - **Reference rate:** "elevated" is always relative to the clean failure rate of the same task, policy, and initial-state set, measured and stored as a baseline artifact.
-- **Validation:** a candidate is validated when the lower bound of a confidence interval on its failure rate (Wilson by default) exceeds the reference rate by a declared margin. It is rejected when the upper bound falls below the margin, and marked flaky when the budget runs out first.
+- **Validation (ADR 0012):** a candidate is validated when an exact binomial test shows its failure rate above the reference rate plus a declared margin. It is rejected when the test shows it below, and marked flaky when the budget runs out first. Wilson bounds were the first choice, but with several looks they confirm chance failures up to 14.5% of the time instead of 5%.
 - **Adaptive stopping:** reruns use a sequential test with a declared error rate, so stopping early does not inflate false confirmations.
 - **Many candidates:** discovery produces many candidates, so confirmations within a campaign are controlled for false discovery rate (Benjamini–Hochberg by default) and the campaign reports how many confirmations are expected to be false.
 - **Minimization:** each shrinking step is a new test, so minimization runs under a fixed per-capsule error and rollout budget, and a minimized capsule must be re-validated independently before it is promoted.
@@ -670,7 +670,7 @@ Repair has three steps: **prepare** the data, **hand off** to the team's trainer
 
 7. rerun baseline and repaired policies on matched capsules;
 8. evaluate clean and held-out conditions;
-9. give the statistical before/after verdict with FaultLine's paired statistics.
+9. report both policies side by side with FaultLine's paired statistics; the team decides, and `faultline accept` records it (ADR 0017).
 
 The main engineering claim is not that FaultLine invents a better optimizer. It is that the complete evidence chain from failure to repair is preserved and testable.
 
@@ -758,17 +758,23 @@ Result, in `docs/results/drift-bench.md`: **pass.** Under drift FaultLine reprod
 
 Follow-ups from the result, in stage 5: a reset check, separate reporting of reproduced and explained failures, and failures other than timeouts on more than one task per stack.
 
-### 5. Trust the failure
+### 5. Trust the failure (done)
 
-Add a reset check: compare the environment's own reset with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore (drift bench). Report reproduced and explained failures separately wherever a rerun is summarized.
+Done: the reset check (ADR 0011). It compares a reset on a new scene with a reset after some steps and with the capsule's saved starting state, so a faulty reset is reported instead of masked by the restore. Comparing with the saved state alone would have missed the drift bench's bug. Reproduced, explained, and unexplained failures are reported separately.
 
-Validate candidate failures with selective reruns and the statistical rules of section 4.5. Then minimize them, using established flaky-test/minimization ideas rather than claiming a novel algorithm unless evidence later supports one.
+Candidate failures are validated with fresh-noise reruns and exact tests (`faultline validate`, ADR 0012). On PushT without perturbations, two of three captured failures were rejected and one is flaky (`docs/results/pusht-validation.md`). Failures other than timeouts are detected and compared as such (ADR 0013): on two LIBERO tasks, dropped objects replayed exactly, but all three validated drops are flaky (`docs/results/libero-drops.md`).
 
-### 6. Fix it
+`faultline minimize` removes and shrinks perturbations of a confirmed failure within a rerun budget and validates the result again, and `faultline promote` names it as a regression case (ADR 0014). A test on the toy stack reduces a failure with one real cause and one irrelevant perturbation to the real cause. This uses established minimization ideas and claims no novel algorithm. The first minimization on a real stack belongs to stage 6.
 
-Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. The milestone is one complete, published story from failure to verified fix.
+### 6. Fix it (done)
 
-### 7. Keep it fixed
+Built: `faultline repair` and `faultline verify` (ADR 0015), with LeRobot training for PushT. The first real repair is not verified (`docs/results/pusht-repair.md`): the promoted PushT failure fell from 33 to 12 of 40, but clean failures rose from 17 to 23, more than the rule allows. The second and last attempt, with longer training, passed the same rule (`docs/results/pusht-repair-2.md`): 33 to 11 of 40, with clean failures at 11 of 40 for both checkpoints. A control shows that FaultLine's data made the difference in this case (`docs/results/pusht-data-comparison.md`): in new scenes with the same loss of red, the policy trained on it failed 28 of 100 episodes, and one trained on the same amount of ordinary data 87.
+
+Prepare repair data, hand it to a trainer (LeRobot first), and verify the new checkpoint against the baseline on the same capsules, clean tasks, and held-out conditions. Use FaultLine's paired statistics for the policy-level comparison. Whether a retrained policy is good enough is the team's decision, and good data does not guarantee a better policy, so this stage does not depend on our own training succeeding. The milestone is one complete, published story from failure to an honest side-by-side comparison, and a control that trains on the same amount of ordinary data, to show whether FaultLine's data makes the difference.
+
+### 7. Keep it fixed (done)
+
+Built: `faultline gate` (ADRs 0016 and 0017) and a GitHub Action. On PushT, the gate blocked the original checkpoint, whose failure came back in 10 of 10 reruns, and passed the repaired one, which failed 13 of 40 (`docs/results/pusht-gate.md`).
 
 Promote confirmed capsules into named regression cases and gate releases on them with `faultline gate`, which takes in robogate's incident-to-gate flow (section 9).
 

@@ -66,6 +66,128 @@
       ],
       "title": "DivergenceCandidate",
       "type": "object"
+    },
+    "ReproductionVerdict": {
+      "description": "What a rerun says about a captured failure (ADR 0011).",
+      "enum": [
+        "reproduced",
+        "explained",
+        "unexplained"
+      ],
+      "title": "ReproductionVerdict",
+      "type": "string"
+    },
+    "ResetCheck": {
+      "additionalProperties": false,
+      "description": "Whether the environment's own reset can be trusted, which restoring a snapshot hides.",
+      "properties": {
+        "after_use": {
+          "$ref": "#/$defs/ResetComparison",
+          "description": "A reset on a new scene against a reset after some steps."
+        },
+        "saved_start": {
+          "$ref": "#/$defs/ResetComparison",
+          "description": "A reset on a new scene against the capsule's saved starting state."
+        },
+        "setup_changes": {
+          "default": [],
+          "description": "Environment identity fields that changed since capture.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Setup Changes",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "after_use",
+        "saved_start",
+        "summary"
+      ],
+      "title": "ResetCheck",
+      "type": "object"
+    },
+    "ResetComparison": {
+      "additionalProperties": false,
+      "properties": {
+        "differences": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ResetDifference"
+          },
+          "title": "Differences",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why it was not checked.",
+          "title": "Reason"
+        },
+        "status": {
+          "$ref": "#/$defs/ResetStatus"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "ResetComparison",
+      "type": "object"
+    },
+    "ResetDifference": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Max absolute difference; null if the values cannot be subtracted.",
+          "title": "Error"
+        },
+        "name": {
+          "description": "Snapshot entry, or 'observation.<key>'.",
+          "title": "Name",
+          "type": "string"
+        },
+        "tolerance": {
+          "minimum": 0.0,
+          "title": "Tolerance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "error",
+        "tolerance"
+      ],
+      "title": "ResetDifference",
+      "type": "object"
+    },
+    "ResetStatus": {
+      "enum": [
+        "consistent",
+        "different",
+        "not_checked"
+      ],
+      "title": "ResetStatus",
+      "type": "string"
     }
   },
   "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/divergence-report.schema.json",
@@ -134,6 +256,18 @@
       "title": "Outcome Reproduced",
       "type": "boolean"
     },
+    "reset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResetCheck"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Null if the check was not run."
+    },
     "schema_version": {
       "default": "0.2.0",
       "title": "Schema Version",
@@ -142,6 +276,17 @@
     "summary": {
       "title": "Summary",
       "type": "string"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReproductionVerdict"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "verification_mode": {
       "default": "default",

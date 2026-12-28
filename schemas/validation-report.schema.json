@@ -1,0 +1,167 @@
+{
+  "$defs": {
+    "ValidationRule": {
+      "additionalProperties": false,
+      "description": "Declared before the reruns and stored with the result.",
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "description": "Error rate over all looks.",
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "looks": {
+          "default": [
+            5,
+            10,
+            20,
+            40
+          ],
+          "description": "Attempts at which to decide.",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Looks",
+          "type": "array"
+        },
+        "margin": {
+          "default": 0.1,
+          "description": "Added to the baseline rate.",
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "title": "Margin",
+          "type": "number"
+        }
+      },
+      "title": "ValidationRule",
+      "type": "object"
+    },
+    "ValidationVerdict": {
+      "enum": [
+        "validated",
+        "rejected",
+        "flaky"
+      ],
+      "title": "ValidationVerdict",
+      "type": "string"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/validation-report.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempts": {
+      "minimum": 1,
+      "title": "Attempts",
+      "type": "integer"
+    },
+    "baseline_rate": {
+      "description": "Clean rate of this failure mode.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Baseline Rate",
+      "type": "number"
+    },
+    "baseline_ref": {
+      "title": "Baseline Ref",
+      "type": "string"
+    },
+    "candidates": {
+      "default": 1,
+      "description": "Capsules validated together.",
+      "minimum": 1,
+      "title": "Candidates",
+      "type": "integer"
+    },
+    "capsule_id": {
+      "title": "Capsule Id",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "deterministic": {
+      "description": "One rerun decided, because every rerun is the same.",
+      "title": "Deterministic",
+      "type": "boolean"
+    },
+    "failure_mode": {
+      "title": "Failure Mode",
+      "type": "string"
+    },
+    "hits": {
+      "minimum": 0,
+      "title": "Hits",
+      "type": "integer"
+    },
+    "p_value": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Corrected for the looks; null if deterministic.",
+      "title": "P Value"
+    },
+    "rule": {
+      "$ref": "#/$defs/ValidationRule"
+    },
+    "schema_version": {
+      "default": "0.2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "stack": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Stack"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Threshold",
+      "type": "number"
+    },
+    "verdict": {
+      "$ref": "#/$defs/ValidationVerdict"
+    }
+  },
+  "required": [
+    "created_at",
+    "stack",
+    "capsule_id",
+    "failure_mode",
+    "rule",
+    "baseline_ref",
+    "baseline_rate",
+    "threshold",
+    "deterministic",
+    "hits",
+    "attempts",
+    "verdict",
+    "summary"
+  ],
+  "title": "ValidationReport",
+  "type": "object",
+  "x-faultline-schema-version": "0.2.0"
+}

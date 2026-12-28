@@ -32,6 +32,8 @@ from faultline.schema import (
     PerturbationSpace,
     PolicyCapabilities,
     PolicyIdentity,
+    RepairLineage,
+    RepairPlan,
 )
 
 
@@ -91,7 +93,10 @@ class EnvAdapter(Protocol):
         ...
 
     def build(self, recipe: ConstructionRecipe) -> None:
-        """(Re)build the simulator model from ``recipe``."""
+        """(Re)build the simulator model from ``recipe``.
+
+        Must also work after :meth:`close`, which is how FaultLine asks for a new scene.
+        """
         ...
 
     def reset(self, seed: int, initial_state_id: str | None = None) -> Observation: ...
@@ -146,13 +151,17 @@ class FailureSource(Protocol):
 
 
 class RepairBackend(Protocol):
-    """Exports repair data and trains a repaired checkpoint."""
+    """Makes training data for a repair plan and trains a new checkpoint (ADR 0015)."""
 
     name: str
 
-    def build_dataset(self, capsule_dirs: Sequence[Path], out_dir: Path) -> Path: ...
+    def prepare(self, plan: RepairPlan, out_dir: Path) -> RepairLineage:
+        """Write training data that stays within the plan's ranges, and say where it came from."""
+        ...
 
-    def train(self, dataset: Path, base: PolicyIdentity, out_dir: Path) -> PolicyIdentity: ...
+    def train(self, plan: RepairPlan, data_dir: Path, out_dir: Path) -> Path:
+        """Train on data from :meth:`prepare` and return the new checkpoint's directory."""
+        ...
 
 
 class Tracker(Protocol):

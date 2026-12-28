@@ -129,6 +129,8 @@ def test_calibrate_and_diff_commands(tmp_path: Path) -> None:
     )
     assert diffed.exit_code == 0, diffed.output
     assert "faithful" in diffed.output
+    assert "Verdict: reproduced" in diffed.output
+    assert "Reset check: the environment's own reset gives the saved start" in diffed.output
     assert report_path.exists()
 
 

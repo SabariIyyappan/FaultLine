@@ -24,6 +24,8 @@ Notebooks are clients of the product, not part of it:
 | --- | --- | --- |
 | [`01_libero_smolvla_quickstart`](colab/01_libero_smolvla_quickstart.ipynb) | Adapter check, calibration, capture under a camera shift, then replay, rerun, and diff of one SmolVLA failure | GPU, ~20–30 min on a T4 |
 | [`02_libero_smolvla_reproduction`](colab/02_libero_smolvla_reproduction.ipynb) | Headline experiment: capsule vs seed-only reproduction, clean and discovery pools reported separately | GPU, several hours; resumable within one runtime |
+| [`07_pusht_speed_test`](colab/07_pusht_speed_test.ipynb) | Times training and batched testing on PushT, to choose a GPU before a long run | GPU, ~10 min |
+| [`08_pusht_data_comparison`](colab/08_pusht_data_comparison.ipynb) | FaultLine's training data against the same amount of ordinary data | T4, 7–8 hours; resumable |
 
 The notebooks are generated with `nbformat`, so to change one, edit the notebook itself and let the
 pre-commit hook strip it.
