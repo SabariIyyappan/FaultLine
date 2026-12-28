@@ -9,9 +9,10 @@ from typer.testing import CliRunner
 
 from faultline.cli import app
 from faultline.store.index import CapsuleStore
+from faultline_mujoco import __version__
 
 TOY = ("--stack", "mujoco-toy")
-BUILT_IN = "faultline-mujoco@0.1.0"
+BUILT_IN = f"faultline-mujoco@{__version__}"
 
 
 @pytest.mark.skipif(

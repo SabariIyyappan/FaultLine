@@ -6,8 +6,8 @@ authors:
   - name: "FaultLine contributors"
 repository-code: "https://github.com/SabariIyyappan/FaultLine"
 license: Apache-2.0
-version: 0.1.0
-date-released: "2026-12-18"
+version: 0.2.0
+date-released: "2026-12-27"
 keywords:
   - robotics
   - robot learning

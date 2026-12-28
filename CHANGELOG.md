@@ -6,6 +6,12 @@ All notable changes to FaultLine are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+From a captured failure to a guarded fix: validate, minimize, promote, prepare training data, compare
+checkpoints, and gate releases. Shown once end to end on a real policy, Diffusion Policy on PushT, with
+a failure we caused ourselves.
+
 ### Added
 
 - `faultline accept` records that a team accepts a repair, so that `faultline gate` guards it (ADR 0017).
@@ -132,4 +138,5 @@ First usable release: plan steps A to D, end to end on a toy MuJoCo reference st
 - `faultline-mujoco`: a vision-based, chunked, stochastic toy pushing stack with camera, lighting,
   and observation-noise perturbations.
 
+[0.2.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.2.0
 [0.1.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.1.0
