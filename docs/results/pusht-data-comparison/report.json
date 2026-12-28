@@ -1,0 +1,165 @@
+{
+  "plan_id": "da8a33e1828010456d45a04a02d6e47e1c6ced123c376da7f94d7af523461390",
+  "groups": [
+    {
+      "group": "region",
+      "pairs": 100,
+      "original": {
+        "failed": 91,
+        "mean_best_coverage": 0.77643880705681
+      },
+      "ordinary": {
+        "failed": 87,
+        "mean_best_coverage": 0.7394741931264354
+      },
+      "faultline": {
+        "failed": 28,
+        "mean_best_coverage": 0.9039759142906064
+      },
+      "ordinary_to_faultline": {
+        "fixed": 62,
+        "broken": 3,
+        "change": -0.59,
+        "change_low": -0.6869130315305644,
+        "change_high": -0.46994971356747495,
+        "p_better": 1.2421162189080182e-15
+      },
+      "original_to_faultline": {
+        "fixed": 65,
+        "broken": 2,
+        "change": -0.63,
+        "change_low": -0.7212820957622841,
+        "change_high": -0.5140120218847748,
+        "p_better": 1.5443104694340404e-17
+      },
+      "original_to_ordinary": {
+        "fixed": 11,
+        "broken": 7,
+        "change": -0.04,
+        "change_low": -0.12262691619791394,
+        "change_high": 0.04419554364889433,
+        "p_better": 0.2403411865234375
+      }
+    },
+    {
+      "group": "held-out stronger",
+      "pairs": 100,
+      "original": {
+        "failed": 100,
+        "mean_best_coverage": 0.5750282422497857
+      },
+      "ordinary": {
+        "failed": 96,
+        "mean_best_coverage": 0.6078181373710474
+      },
+      "faultline": {
+        "failed": 31,
+        "mean_best_coverage": 0.9064164500338618
+      },
+      "ordinary_to_faultline": {
+        "fixed": 65,
+        "broken": 0,
+        "change": -0.65,
+        "change_low": -0.7325180656551784,
+        "change_high": -0.5419917382663901,
+        "p_better": 2.710505431213761e-20
+      },
+      "original_to_faultline": {
+        "fixed": 69,
+        "broken": 0,
+        "change": -0.69,
+        "change_low": -0.7692699639025643,
+        "change_high": -0.583671212568024,
+        "p_better": 1.6940658945086007e-21
+      },
+      "original_to_ordinary": {
+        "fixed": 4,
+        "broken": 0,
+        "change": -0.04,
+        "change_low": -0.08150311782724796,
+        "change_high": 0.0030717452782283577,
+        "p_better": 0.0625
+      }
+    },
+    {
+      "group": "clean",
+      "pairs": 100,
+      "original": {
+        "failed": 34,
+        "mean_best_coverage": 0.8972913340560451
+      },
+      "ordinary": {
+        "failed": 27,
+        "mean_best_coverage": 0.914355652963158
+      },
+      "faultline": {
+        "failed": 31,
+        "mean_best_coverage": 0.9125969459363188
+      },
+      "ordinary_to_faultline": {
+        "fixed": 15,
+        "broken": 19,
+        "change": 0.04,
+        "change_low": -0.07420872796649457,
+        "change_high": 0.1526401005155142,
+        "p_better": 0.804235847434029
+      },
+      "original_to_faultline": {
+        "fixed": 16,
+        "broken": 13,
+        "change": -0.03,
+        "change_low": -0.13450359048977287,
+        "change_high": 0.07568006107800818,
+        "p_better": 0.355535551905632
+      },
+      "original_to_ordinary": {
+        "fixed": 23,
+        "broken": 16,
+        "change": -0.07,
+        "change_low": -0.18942391798872305,
+        "change_high": 0.052169016027938706,
+        "p_better": 0.1683918175949657
+      }
+    },
+    {
+      "group": "capsule",
+      "pairs": 100,
+      "original": {
+        "failed": 90,
+        "mean_best_coverage": 0.9073350020883207
+      },
+      "ordinary": {
+        "failed": 90,
+        "mean_best_coverage": 0.906084481604061
+      },
+      "faultline": {
+        "failed": 18,
+        "mean_best_coverage": 0.9535200170921876
+      },
+      "ordinary_to_faultline": {
+        "fixed": 74,
+        "broken": 2,
+        "change": -0.72,
+        "change_low": -0.8041936586258949,
+        "change_high": -0.6075710472564582,
+        "p_better": 3.873852244708339e-20
+      },
+      "original_to_faultline": {
+        "fixed": 75,
+        "broken": 3,
+        "change": -0.72,
+        "change_low": -0.8078802494097147,
+        "change_high": -0.6038844564726383,
+        "p_better": 2.6191185171389026e-19
+      },
+      "original_to_ordinary": {
+        "fixed": 9,
+        "broken": 9,
+        "change": 0.0,
+        "change_low": -0.08375769550577854,
+        "change_high": 0.08375769550577854,
+        "p_better": 0.5927352905273438
+      }
+    }
+  ]
+}

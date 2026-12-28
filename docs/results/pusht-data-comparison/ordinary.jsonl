@@ -1,0 +1,401 @@
+{"batch": 40, "plan": "da8a33e1828010456d45a04a02d6e47e1c6ced123c376da7f94d7af523461390", "policy": "6dda9c98ab03a4c6e75cac0fdea5f5e82da405de69fa3eae3c42f0b384008067"}
+{"key": "region/0", "value": {"best": 0.956107724464493, "failed": false, "steps": 228}}
+{"key": "region/1", "value": {"best": 0.16377568066961765, "failed": true, "steps": 300}}
+{"key": "region/2", "value": {"best": 0.35262458756270393, "failed": true, "steps": 300}}
+{"key": "region/3", "value": {"best": 0.6690280392296004, "failed": true, "steps": 300}}
+{"key": "region/4", "value": {"best": 0.8193059634796029, "failed": true, "steps": 300}}
+{"key": "region/5", "value": {"best": 0.5954806035983354, "failed": true, "steps": 300}}
+{"key": "region/6", "value": {"best": 0.5395319026801499, "failed": true, "steps": 300}}
+{"key": "region/7", "value": {"best": 0.8522842444445965, "failed": true, "steps": 300}}
+{"key": "region/8", "value": {"best": 0.20238883982201603, "failed": true, "steps": 300}}
+{"key": "region/9", "value": {"best": 0.3985176249867961, "failed": true, "steps": 300}}
+{"key": "region/10", "value": {"best": 0.478824042837387, "failed": true, "steps": 300}}
+{"key": "region/11", "value": {"best": 0.691955195515022, "failed": true, "steps": 300}}
+{"key": "region/12", "value": {"best": 0.9308412616889735, "failed": true, "steps": 300}}
+{"key": "region/13", "value": {"best": 0.5207279675927259, "failed": true, "steps": 300}}
+{"key": "region/14", "value": {"best": 0.9097417792974924, "failed": true, "steps": 300}}
+{"key": "region/15", "value": {"best": 0.9162739441351748, "failed": true, "steps": 300}}
+{"key": "region/16", "value": {"best": 0.9412590041508042, "failed": true, "steps": 300}}
+{"key": "region/17", "value": {"best": 0.940594601151676, "failed": true, "steps": 300}}
+{"key": "region/18", "value": {"best": 0.5173196726607426, "failed": true, "steps": 300}}
+{"key": "region/19", "value": {"best": 0.8797212500157096, "failed": true, "steps": 300}}
+{"key": "region/20", "value": {"best": 0.9170287896702247, "failed": true, "steps": 300}}
+{"key": "region/21", "value": {"best": 0.3821193591282582, "failed": true, "steps": 300}}
+{"key": "region/22", "value": {"best": 0.5558448944857043, "failed": true, "steps": 300}}
+{"key": "region/23", "value": {"best": 0.8706984346745797, "failed": true, "steps": 300}}
+{"key": "region/24", "value": {"best": 0.355982089231261, "failed": true, "steps": 300}}
+{"key": "region/25", "value": {"best": 0.9177902132179754, "failed": true, "steps": 300}}
+{"key": "region/26", "value": {"best": 0.9500205277418939, "failed": false, "steps": 210}}
+{"key": "region/27", "value": {"best": 0.9265374357435936, "failed": true, "steps": 300}}
+{"key": "region/28", "value": {"best": 0.9540119175450352, "failed": false, "steps": 96}}
+{"key": "region/29", "value": {"best": 0.9566618355217312, "failed": false, "steps": 211}}
+{"key": "region/30", "value": {"best": 0.4701414361151197, "failed": true, "steps": 300}}
+{"key": "region/31", "value": {"best": 0.8847099119340662, "failed": true, "steps": 300}}
+{"key": "region/32", "value": {"best": 0.8762077270086146, "failed": true, "steps": 300}}
+{"key": "region/33", "value": {"best": 0.4462583751047977, "failed": true, "steps": 300}}
+{"key": "region/34", "value": {"best": 0.6537502541866871, "failed": true, "steps": 300}}
+{"key": "region/35", "value": {"best": 0.6498135529454446, "failed": true, "steps": 300}}
+{"key": "region/36", "value": {"best": 0.8902561134480498, "failed": true, "steps": 300}}
+{"key": "region/37", "value": {"best": 0.8601554031735039, "failed": true, "steps": 300}}
+{"key": "region/38", "value": {"best": 0.9652467465524267, "failed": false, "steps": 269}}
+{"key": "region/39", "value": {"best": 0.5642412519743117, "failed": true, "steps": 300}}
+{"key": "region/40", "value": {"best": 0.9273424094893449, "failed": true, "steps": 300}}
+{"key": "region/41", "value": {"best": 0.17519317321104616, "failed": true, "steps": 300}}
+{"key": "region/42", "value": {"best": 0.9089014020665553, "failed": true, "steps": 300}}
+{"key": "region/43", "value": {"best": 0.9197419788180681, "failed": true, "steps": 300}}
+{"key": "region/44", "value": {"best": 0.4226120572293212, "failed": true, "steps": 300}}
+{"key": "region/45", "value": {"best": 0.8443111472833655, "failed": true, "steps": 300}}
+{"key": "region/46", "value": {"best": 0.9048805822416921, "failed": true, "steps": 300}}
+{"key": "region/47", "value": {"best": 0.5075007469455379, "failed": true, "steps": 300}}
+{"key": "region/48", "value": {"best": 0.9144884326667602, "failed": true, "steps": 300}}
+{"key": "region/49", "value": {"best": 0.9846638510761269, "failed": false, "steps": 142}}
+{"key": "region/50", "value": {"best": 0.811554878884641, "failed": true, "steps": 300}}
+{"key": "region/51", "value": {"best": 0.9176518476341206, "failed": true, "steps": 300}}
+{"key": "region/52", "value": {"best": 0.6871418612663936, "failed": true, "steps": 300}}
+{"key": "region/53", "value": {"best": 0.9196357971833017, "failed": true, "steps": 300}}
+{"key": "region/54", "value": {"best": 0.9289170456931289, "failed": true, "steps": 300}}
+{"key": "region/55", "value": {"best": 0.9762782117952097, "failed": false, "steps": 149}}
+{"key": "region/56", "value": {"best": 0.36886477812157586, "failed": true, "steps": 300}}
+{"key": "region/57", "value": {"best": 0.5124790026838196, "failed": true, "steps": 300}}
+{"key": "region/58", "value": {"best": 0.41415687126680717, "failed": true, "steps": 300}}
+{"key": "region/59", "value": {"best": 0.8994813993533569, "failed": true, "steps": 300}}
+{"key": "region/60", "value": {"best": 0.62148606527859, "failed": true, "steps": 300}}
+{"key": "region/61", "value": {"best": 0.9368174152613999, "failed": true, "steps": 300}}
+{"key": "region/62", "value": {"best": 0.042631829677526954, "failed": true, "steps": 300}}
+{"key": "region/63", "value": {"best": 0.5446811572900244, "failed": true, "steps": 300}}
+{"key": "region/64", "value": {"best": 0.9021407238915679, "failed": true, "steps": 300}}
+{"key": "region/65", "value": {"best": 0.9537733824956476, "failed": false, "steps": 207}}
+{"key": "region/66", "value": {"best": 0.8117841154087534, "failed": true, "steps": 300}}
+{"key": "region/67", "value": {"best": 0.4678413668411285, "failed": true, "steps": 300}}
+{"key": "region/68", "value": {"best": 0.9802264152972158, "failed": false, "steps": 128}}
+{"key": "region/69", "value": {"best": 0.8738854995750511, "failed": true, "steps": 300}}
+{"key": "region/70", "value": {"best": 0.879016014938926, "failed": true, "steps": 300}}
+{"key": "region/71", "value": {"best": 0.8714191098417562, "failed": true, "steps": 300}}
+{"key": "region/72", "value": {"best": 0.32485501834505354, "failed": true, "steps": 300}}
+{"key": "region/73", "value": {"best": 0.5472761409405223, "failed": true, "steps": 300}}
+{"key": "region/74", "value": {"best": 0.8862130126301216, "failed": true, "steps": 300}}
+{"key": "region/75", "value": {"best": 0.9497815541269758, "failed": true, "steps": 300}}
+{"key": "region/76", "value": {"best": 0.5580182200583492, "failed": true, "steps": 300}}
+{"key": "region/77", "value": {"best": 0.9280223338473325, "failed": true, "steps": 300}}
+{"key": "region/78", "value": {"best": 0.7847042308257537, "failed": true, "steps": 300}}
+{"key": "region/79", "value": {"best": 0.9269625794835844, "failed": true, "steps": 300}}
+{"key": "region/80", "value": {"best": 0.9371521581250176, "failed": true, "steps": 300}}
+{"key": "region/81", "value": {"best": 0.6610479864400315, "failed": true, "steps": 300}}
+{"key": "region/82", "value": {"best": 0.8820661682718279, "failed": true, "steps": 300}}
+{"key": "region/83", "value": {"best": 0.7046281622597579, "failed": true, "steps": 300}}
+{"key": "region/84", "value": {"best": 0.8412912947022084, "failed": true, "steps": 300}}
+{"key": "region/85", "value": {"best": 0.5390204657573843, "failed": true, "steps": 300}}
+{"key": "region/86", "value": {"best": 0.5309682172806447, "failed": true, "steps": 300}}
+{"key": "region/87", "value": {"best": 0.4764260610528593, "failed": true, "steps": 300}}
+{"key": "region/88", "value": {"best": 0.9625299514534705, "failed": false, "steps": 290}}
+{"key": "region/89", "value": {"best": 0.8666463997815623, "failed": true, "steps": 300}}
+{"key": "region/90", "value": {"best": 0.9472000943957132, "failed": true, "steps": 300}}
+{"key": "region/91", "value": {"best": 0.9280860664459262, "failed": true, "steps": 300}}
+{"key": "region/92", "value": {"best": 0.8546060214609301, "failed": true, "steps": 300}}
+{"key": "region/93", "value": {"best": 0.7107518172215795, "failed": true, "steps": 300}}
+{"key": "region/94", "value": {"best": 0.6572978229942699, "failed": true, "steps": 300}}
+{"key": "region/95", "value": {"best": 0.9546649304655694, "failed": false, "steps": 187}}
+{"key": "region/96", "value": {"best": 0.5802917187062504, "failed": true, "steps": 300}}
+{"key": "region/97", "value": {"best": 0.9648667057210212, "failed": false, "steps": 282}}
+{"key": "region/98", "value": {"best": 0.9549709545068038, "failed": false, "steps": 113}}
+{"key": "region/99", "value": {"best": 0.9317924552483617, "failed": true, "steps": 300}}
+{"key": "held-out stronger/0", "value": {"best": 0.36730479283397033, "failed": true, "steps": 300}}
+{"key": "held-out stronger/1", "value": {"best": 0.4929731706253781, "failed": true, "steps": 300}}
+{"key": "held-out stronger/2", "value": {"best": 0.8239724648279756, "failed": true, "steps": 300}}
+{"key": "held-out stronger/3", "value": {"best": 0.7310463069909129, "failed": true, "steps": 300}}
+{"key": "held-out stronger/4", "value": {"best": 0.8088239941553959, "failed": true, "steps": 300}}
+{"key": "held-out stronger/5", "value": {"best": 0.60216077014517, "failed": true, "steps": 300}}
+{"key": "held-out stronger/6", "value": {"best": 0.5482309894988542, "failed": true, "steps": 300}}
+{"key": "held-out stronger/7", "value": {"best": 0.9474532819243906, "failed": true, "steps": 300}}
+{"key": "held-out stronger/8", "value": {"best": 0.548037005237694, "failed": true, "steps": 300}}
+{"key": "held-out stronger/9", "value": {"best": 0.4981852259665498, "failed": true, "steps": 300}}
+{"key": "held-out stronger/10", "value": {"best": 0.5757346824392148, "failed": true, "steps": 300}}
+{"key": "held-out stronger/11", "value": {"best": 0.4549594779150434, "failed": true, "steps": 300}}
+{"key": "held-out stronger/12", "value": {"best": 0.903131060474602, "failed": true, "steps": 300}}
+{"key": "held-out stronger/13", "value": {"best": 0.48434881664183627, "failed": true, "steps": 300}}
+{"key": "held-out stronger/14", "value": {"best": 0.6785735696689079, "failed": true, "steps": 300}}
+{"key": "held-out stronger/15", "value": {"best": 0.6626501669980579, "failed": true, "steps": 300}}
+{"key": "held-out stronger/16", "value": {"best": 0.9710296128243006, "failed": false, "steps": 281}}
+{"key": "held-out stronger/17", "value": {"best": 0.7024583666863766, "failed": true, "steps": 300}}
+{"key": "held-out stronger/18", "value": {"best": 0.5154658172514963, "failed": true, "steps": 300}}
+{"key": "held-out stronger/19", "value": {"best": 0.8383188120996045, "failed": true, "steps": 300}}
+{"key": "held-out stronger/20", "value": {"best": 0.3844541433187792, "failed": true, "steps": 300}}
+{"key": "held-out stronger/21", "value": {"best": 0.44084778273775005, "failed": true, "steps": 300}}
+{"key": "held-out stronger/22", "value": {"best": 0.5127782078491175, "failed": true, "steps": 300}}
+{"key": "held-out stronger/23", "value": {"best": 0.2983071772316597, "failed": true, "steps": 300}}
+{"key": "held-out stronger/24", "value": {"best": 0.9846071794668989, "failed": false, "steps": 281}}
+{"key": "held-out stronger/25", "value": {"best": 0.4139467986917303, "failed": true, "steps": 300}}
+{"key": "held-out stronger/26", "value": {"best": 0.34304052335121504, "failed": true, "steps": 300}}
+{"key": "held-out stronger/27", "value": {"best": 0.8640287563112528, "failed": true, "steps": 300}}
+{"key": "held-out stronger/28", "value": {"best": 0.8613566487753421, "failed": true, "steps": 300}}
+{"key": "held-out stronger/29", "value": {"best": 0.7057529844760997, "failed": true, "steps": 300}}
+{"key": "held-out stronger/30", "value": {"best": 0.4210110905428446, "failed": true, "steps": 300}}
+{"key": "held-out stronger/31", "value": {"best": 0.8166685560881529, "failed": true, "steps": 300}}
+{"key": "held-out stronger/32", "value": {"best": 0.9221738139725969, "failed": true, "steps": 300}}
+{"key": "held-out stronger/33", "value": {"best": 0.47153581646036224, "failed": true, "steps": 300}}
+{"key": "held-out stronger/34", "value": {"best": 0.39307625994969736, "failed": true, "steps": 300}}
+{"key": "held-out stronger/35", "value": {"best": 0.347580193851445, "failed": true, "steps": 300}}
+{"key": "held-out stronger/36", "value": {"best": 0.3406817817957849, "failed": true, "steps": 300}}
+{"key": "held-out stronger/37", "value": {"best": 0.5539140204148891, "failed": true, "steps": 300}}
+{"key": "held-out stronger/38", "value": {"best": 0.6224598544570057, "failed": true, "steps": 300}}
+{"key": "held-out stronger/39", "value": {"best": 0.6077089021002583, "failed": true, "steps": 300}}
+{"key": "held-out stronger/40", "value": {"best": 0.19218944685700345, "failed": true, "steps": 300}}
+{"key": "held-out stronger/41", "value": {"best": 0.4173883840884546, "failed": true, "steps": 300}}
+{"key": "held-out stronger/42", "value": {"best": 0.4039685209823559, "failed": true, "steps": 300}}
+{"key": "held-out stronger/43", "value": {"best": 0.39924419638012715, "failed": true, "steps": 300}}
+{"key": "held-out stronger/44", "value": {"best": 0.36976461946876277, "failed": true, "steps": 300}}
+{"key": "held-out stronger/45", "value": {"best": 0.39743287095779045, "failed": true, "steps": 300}}
+{"key": "held-out stronger/46", "value": {"best": 0.6053655620379305, "failed": true, "steps": 300}}
+{"key": "held-out stronger/47", "value": {"best": 0.9336637530890434, "failed": true, "steps": 300}}
+{"key": "held-out stronger/48", "value": {"best": 0.8611108480244036, "failed": true, "steps": 300}}
+{"key": "held-out stronger/49", "value": {"best": 0.8920665560561721, "failed": true, "steps": 300}}
+{"key": "held-out stronger/50", "value": {"best": 0.9283763266723397, "failed": true, "steps": 300}}
+{"key": "held-out stronger/51", "value": {"best": 0.9608871005230981, "failed": false, "steps": 57}}
+{"key": "held-out stronger/52", "value": {"best": 0.8849912633900175, "failed": true, "steps": 300}}
+{"key": "held-out stronger/53", "value": {"best": 0.4798807954469298, "failed": true, "steps": 300}}
+{"key": "held-out stronger/54", "value": {"best": 0.9324675010737119, "failed": true, "steps": 300}}
+{"key": "held-out stronger/55", "value": {"best": 0.38369281842968245, "failed": true, "steps": 300}}
+{"key": "held-out stronger/56", "value": {"best": 0.7713013592287452, "failed": true, "steps": 300}}
+{"key": "held-out stronger/57", "value": {"best": 0.39905793758004066, "failed": true, "steps": 300}}
+{"key": "held-out stronger/58", "value": {"best": 0.5408068331035198, "failed": true, "steps": 300}}
+{"key": "held-out stronger/59", "value": {"best": 0.9029917568278373, "failed": true, "steps": 300}}
+{"key": "held-out stronger/60", "value": {"best": 0.47103267651312164, "failed": true, "steps": 300}}
+{"key": "held-out stronger/61", "value": {"best": 0.8772831173100439, "failed": true, "steps": 300}}
+{"key": "held-out stronger/62", "value": {"best": 0.9020684946613108, "failed": true, "steps": 300}}
+{"key": "held-out stronger/63", "value": {"best": 0.5257748426220402, "failed": true, "steps": 300}}
+{"key": "held-out stronger/64", "value": {"best": 0.4065152839996971, "failed": true, "steps": 300}}
+{"key": "held-out stronger/65", "value": {"best": 0.4283092310679985, "failed": true, "steps": 300}}
+{"key": "held-out stronger/66", "value": {"best": 0.7058234392880629, "failed": true, "steps": 300}}
+{"key": "held-out stronger/67", "value": {"best": 0.3540445776082545, "failed": true, "steps": 300}}
+{"key": "held-out stronger/68", "value": {"best": 0.4367609446520428, "failed": true, "steps": 300}}
+{"key": "held-out stronger/69", "value": {"best": 0.38659799663104283, "failed": true, "steps": 300}}
+{"key": "held-out stronger/70", "value": {"best": 0.7266545931517264, "failed": true, "steps": 300}}
+{"key": "held-out stronger/71", "value": {"best": 0.9592227023052092, "failed": false, "steps": 208}}
+{"key": "held-out stronger/72", "value": {"best": 0.16997975476935645, "failed": true, "steps": 300}}
+{"key": "held-out stronger/73", "value": {"best": 0.6493929204641617, "failed": true, "steps": 300}}
+{"key": "held-out stronger/74", "value": {"best": 0.48184742961891, "failed": true, "steps": 300}}
+{"key": "held-out stronger/75", "value": {"best": 0.542966794551174, "failed": true, "steps": 300}}
+{"key": "held-out stronger/76", "value": {"best": 0.6973983468510678, "failed": true, "steps": 300}}
+{"key": "held-out stronger/77", "value": {"best": 0.6749189068348764, "failed": true, "steps": 300}}
+{"key": "held-out stronger/78", "value": {"best": 0.3946421187063093, "failed": true, "steps": 300}}
+{"key": "held-out stronger/79", "value": {"best": 0.2698810019725301, "failed": true, "steps": 300}}
+{"key": "held-out stronger/80", "value": {"best": 0.9116352474796531, "failed": true, "steps": 300}}
+{"key": "held-out stronger/81", "value": {"best": 0.5999862105811019, "failed": true, "steps": 300}}
+{"key": "held-out stronger/82", "value": {"best": 0.2540038915392312, "failed": true, "steps": 300}}
+{"key": "held-out stronger/83", "value": {"best": 0.6527953990017158, "failed": true, "steps": 300}}
+{"key": "held-out stronger/84", "value": {"best": 0.3651710966363364, "failed": true, "steps": 300}}
+{"key": "held-out stronger/85", "value": {"best": 0.5936995707767131, "failed": true, "steps": 300}}
+{"key": "held-out stronger/86", "value": {"best": 0.23654544526413473, "failed": true, "steps": 300}}
+{"key": "held-out stronger/87", "value": {"best": 0.4399751893171262, "failed": true, "steps": 300}}
+{"key": "held-out stronger/88", "value": {"best": 0.8166371961429575, "failed": true, "steps": 300}}
+{"key": "held-out stronger/89", "value": {"best": 0.5398051455678435, "failed": true, "steps": 300}}
+{"key": "held-out stronger/90", "value": {"best": 0.8843725437938211, "failed": true, "steps": 300}}
+{"key": "held-out stronger/91", "value": {"best": 0.8541280845899694, "failed": true, "steps": 300}}
+{"key": "held-out stronger/92", "value": {"best": 0.7569903858157849, "failed": true, "steps": 300}}
+{"key": "held-out stronger/93", "value": {"best": 0.8722191871918471, "failed": true, "steps": 300}}
+{"key": "held-out stronger/94", "value": {"best": 0.8421970527217533, "failed": true, "steps": 300}}
+{"key": "held-out stronger/95", "value": {"best": 0.39021588217871983, "failed": true, "steps": 300}}
+{"key": "held-out stronger/96", "value": {"best": 0.9189564521779374, "failed": true, "steps": 300}}
+{"key": "held-out stronger/97", "value": {"best": 0.392532833578567, "failed": true, "steps": 300}}
+{"key": "held-out stronger/98", "value": {"best": 0.8323525660392626, "failed": true, "steps": 300}}
+{"key": "held-out stronger/99", "value": {"best": 0.4490418558647471, "failed": true, "steps": 300}}
+{"key": "clean/0", "value": {"best": 0.9596233673418879, "failed": false, "steps": 209}}
+{"key": "clean/1", "value": {"best": 0.9503617438550078, "failed": false, "steps": 124}}
+{"key": "clean/2", "value": {"best": 0.9683677177238743, "failed": false, "steps": 240}}
+{"key": "clean/3", "value": {"best": 0.95881179949324, "failed": false, "steps": 182}}
+{"key": "clean/4", "value": {"best": 0.955626501122748, "failed": false, "steps": 143}}
+{"key": "clean/5", "value": {"best": 0.4955243559920585, "failed": true, "steps": 300}}
+{"key": "clean/6", "value": {"best": 0.9520157521980027, "failed": false, "steps": 224}}
+{"key": "clean/7", "value": {"best": 0.9576260472413368, "failed": false, "steps": 138}}
+{"key": "clean/8", "value": {"best": 0.9610667085614865, "failed": false, "steps": 272}}
+{"key": "clean/9", "value": {"best": 0.9518290950972467, "failed": false, "steps": 223}}
+{"key": "clean/10", "value": {"best": 0.9825733440772447, "failed": false, "steps": 248}}
+{"key": "clean/11", "value": {"best": 0.9524550910414255, "failed": false, "steps": 191}}
+{"key": "clean/12", "value": {"best": 0.950546844796058, "failed": false, "steps": 273}}
+{"key": "clean/13", "value": {"best": 0.9573320412118356, "failed": false, "steps": 77}}
+{"key": "clean/14", "value": {"best": 0.9350942322290686, "failed": true, "steps": 300}}
+{"key": "clean/15", "value": {"best": 0.9596685123665647, "failed": false, "steps": 192}}
+{"key": "clean/16", "value": {"best": 0.9567791404399278, "failed": false, "steps": 237}}
+{"key": "clean/17", "value": {"best": 0.9300232552910153, "failed": true, "steps": 300}}
+{"key": "clean/18", "value": {"best": 0.9367068445957834, "failed": true, "steps": 300}}
+{"key": "clean/19", "value": {"best": 0.975223110750922, "failed": false, "steps": 147}}
+{"key": "clean/20", "value": {"best": 0.9523289827723259, "failed": false, "steps": 161}}
+{"key": "clean/21", "value": {"best": 0.9579069692804408, "failed": false, "steps": 216}}
+{"key": "clean/22", "value": {"best": 0.9630004188522742, "failed": false, "steps": 205}}
+{"key": "clean/23", "value": {"best": 0.9053821303837483, "failed": true, "steps": 300}}
+{"key": "clean/24", "value": {"best": 0.9542717617979035, "failed": false, "steps": 280}}
+{"key": "clean/25", "value": {"best": 0.9605126492942931, "failed": false, "steps": 113}}
+{"key": "clean/26", "value": {"best": 0.568757528746778, "failed": true, "steps": 300}}
+{"key": "clean/27", "value": {"best": 0.9571314751190574, "failed": false, "steps": 224}}
+{"key": "clean/28", "value": {"best": 0.9558036033466305, "failed": false, "steps": 224}}
+{"key": "clean/29", "value": {"best": 0.9467942770667421, "failed": true, "steps": 300}}
+{"key": "clean/30", "value": {"best": 0.9527156232403564, "failed": false, "steps": 230}}
+{"key": "clean/31", "value": {"best": 0.958869063266342, "failed": false, "steps": 199}}
+{"key": "clean/32", "value": {"best": 0.9581275993365921, "failed": false, "steps": 128}}
+{"key": "clean/33", "value": {"best": 0.9573902649995043, "failed": false, "steps": 200}}
+{"key": "clean/34", "value": {"best": 0.9569271291790803, "failed": false, "steps": 179}}
+{"key": "clean/35", "value": {"best": 0.6542798342477429, "failed": true, "steps": 300}}
+{"key": "clean/36", "value": {"best": 0.9782194753795385, "failed": false, "steps": 256}}
+{"key": "clean/37", "value": {"best": 0.9440909289053077, "failed": true, "steps": 300}}
+{"key": "clean/38", "value": {"best": 0.9535119412458208, "failed": false, "steps": 189}}
+{"key": "clean/39", "value": {"best": 0.9535074186312565, "failed": false, "steps": 191}}
+{"key": "clean/40", "value": {"best": 0.43445991750823926, "failed": true, "steps": 300}}
+{"key": "clean/41", "value": {"best": 0.8849021933451144, "failed": true, "steps": 300}}
+{"key": "clean/42", "value": {"best": 0.9265534368091555, "failed": true, "steps": 300}}
+{"key": "clean/43", "value": {"best": 0.9542829421263315, "failed": false, "steps": 193}}
+{"key": "clean/44", "value": {"best": 0.9690322252836133, "failed": false, "steps": 296}}
+{"key": "clean/45", "value": {"best": 0.937122599906469, "failed": true, "steps": 300}}
+{"key": "clean/46", "value": {"best": 0.9164070472106179, "failed": true, "steps": 300}}
+{"key": "clean/47", "value": {"best": 0.9510512245752833, "failed": false, "steps": 158}}
+{"key": "clean/48", "value": {"best": 0.9492415561257153, "failed": true, "steps": 300}}
+{"key": "clean/49", "value": {"best": 0.9384545714208123, "failed": true, "steps": 300}}
+{"key": "clean/50", "value": {"best": 0.9507137978025227, "failed": false, "steps": 193}}
+{"key": "clean/51", "value": {"best": 0.9513957943022341, "failed": false, "steps": 152}}
+{"key": "clean/52", "value": {"best": 0.9565328304069478, "failed": false, "steps": 183}}
+{"key": "clean/53", "value": {"best": 0.9115603453997868, "failed": true, "steps": 300}}
+{"key": "clean/54", "value": {"best": 0.9823569776396319, "failed": false, "steps": 273}}
+{"key": "clean/55", "value": {"best": 0.6846663448872515, "failed": true, "steps": 300}}
+{"key": "clean/56", "value": {"best": 0.9597747373007232, "failed": false, "steps": 152}}
+{"key": "clean/57", "value": {"best": 0.8849281415584065, "failed": true, "steps": 300}}
+{"key": "clean/58", "value": {"best": 0.9602518310297086, "failed": false, "steps": 289}}
+{"key": "clean/59", "value": {"best": 0.9597934654896714, "failed": false, "steps": 104}}
+{"key": "clean/60", "value": {"best": 0.6268865064506497, "failed": true, "steps": 300}}
+{"key": "clean/61", "value": {"best": 0.6658692306681788, "failed": true, "steps": 300}}
+{"key": "clean/62", "value": {"best": 0.9368925875067173, "failed": true, "steps": 300}}
+{"key": "clean/63", "value": {"best": 0.9531488107205264, "failed": false, "steps": 266}}
+{"key": "clean/64", "value": {"best": 0.6608832177216686, "failed": true, "steps": 300}}
+{"key": "clean/65", "value": {"best": 0.9851233822359838, "failed": false, "steps": 117}}
+{"key": "clean/66", "value": {"best": 0.9596719714093603, "failed": false, "steps": 130}}
+{"key": "clean/67", "value": {"best": 0.9678999101205642, "failed": false, "steps": 168}}
+{"key": "clean/68", "value": {"best": 0.9422394385387192, "failed": true, "steps": 300}}
+{"key": "clean/69", "value": {"best": 0.9544675863295548, "failed": false, "steps": 136}}
+{"key": "clean/70", "value": {"best": 0.951087960075804, "failed": false, "steps": 233}}
+{"key": "clean/71", "value": {"best": 0.966600949723528, "failed": false, "steps": 223}}
+{"key": "clean/72", "value": {"best": 0.9522845103713361, "failed": false, "steps": 279}}
+{"key": "clean/73", "value": {"best": 0.9512969637632791, "failed": false, "steps": 217}}
+{"key": "clean/74", "value": {"best": 0.9576565040237204, "failed": false, "steps": 106}}
+{"key": "clean/75", "value": {"best": 0.9564948913456874, "failed": false, "steps": 137}}
+{"key": "clean/76", "value": {"best": 0.9563603962054548, "failed": false, "steps": 95}}
+{"key": "clean/77", "value": {"best": 0.9530181513722688, "failed": false, "steps": 136}}
+{"key": "clean/78", "value": {"best": 0.9567488113253243, "failed": false, "steps": 161}}
+{"key": "clean/79", "value": {"best": 0.9538506663458699, "failed": false, "steps": 226}}
+{"key": "clean/80", "value": {"best": 0.9564193996618149, "failed": false, "steps": 245}}
+{"key": "clean/81", "value": {"best": 0.955165792683863, "failed": false, "steps": 184}}
+{"key": "clean/82", "value": {"best": 0.9528882877091571, "failed": false, "steps": 136}}
+{"key": "clean/83", "value": {"best": 0.968446251468924, "failed": false, "steps": 128}}
+{"key": "clean/84", "value": {"best": 0.9702687490375153, "failed": false, "steps": 128}}
+{"key": "clean/85", "value": {"best": 0.9586378915314585, "failed": false, "steps": 181}}
+{"key": "clean/86", "value": {"best": 0.8899386929284732, "failed": true, "steps": 300}}
+{"key": "clean/87", "value": {"best": 0.00443159067035601, "failed": true, "steps": 300}}
+{"key": "clean/88", "value": {"best": 0.9563301549144455, "failed": false, "steps": 278}}
+{"key": "clean/89", "value": {"best": 0.9540704799683851, "failed": false, "steps": 280}}
+{"key": "clean/90", "value": {"best": 0.9527427947818085, "failed": false, "steps": 233}}
+{"key": "clean/91", "value": {"best": 0.957007726081115, "failed": false, "steps": 93}}
+{"key": "clean/92", "value": {"best": 0.9527997303000361, "failed": false, "steps": 163}}
+{"key": "clean/93", "value": {"best": 0.9520531971957787, "failed": false, "steps": 128}}
+{"key": "clean/94", "value": {"best": 0.9567002697130853, "failed": false, "steps": 135}}
+{"key": "clean/95", "value": {"best": 0.9799698775007142, "failed": false, "steps": 121}}
+{"key": "clean/96", "value": {"best": 0.9297057669404405, "failed": true, "steps": 300}}
+{"key": "clean/97", "value": {"best": 0.9578504528475016, "failed": false, "steps": 257}}
+{"key": "clean/98", "value": {"best": 0.9644427965101164, "failed": false, "steps": 63}}
+{"key": "clean/99", "value": {"best": 0.9569463869699228, "failed": false, "steps": 223}}
+{"key": "capsule/0", "value": {"best": 0.8275111142586595, "failed": true, "steps": 300}}
+{"key": "capsule/1", "value": {"best": 0.9063992961163495, "failed": true, "steps": 300}}
+{"key": "capsule/2", "value": {"best": 0.9315383229916427, "failed": true, "steps": 300}}
+{"key": "capsule/3", "value": {"best": 0.9405026927913832, "failed": true, "steps": 300}}
+{"key": "capsule/4", "value": {"best": 0.8343752259323609, "failed": true, "steps": 300}}
+{"key": "capsule/5", "value": {"best": 0.9332171278394303, "failed": true, "steps": 300}}
+{"key": "capsule/6", "value": {"best": 0.9234015308862811, "failed": true, "steps": 300}}
+{"key": "capsule/7", "value": {"best": 0.9102670521729717, "failed": true, "steps": 300}}
+{"key": "capsule/8", "value": {"best": 0.9447266182603428, "failed": true, "steps": 300}}
+{"key": "capsule/9", "value": {"best": 0.8746165599605483, "failed": true, "steps": 300}}
+{"key": "capsule/10", "value": {"best": 0.9167491481751466, "failed": true, "steps": 300}}
+{"key": "capsule/11", "value": {"best": 0.9188171980432905, "failed": true, "steps": 300}}
+{"key": "capsule/12", "value": {"best": 0.9001616785089842, "failed": true, "steps": 300}}
+{"key": "capsule/13", "value": {"best": 0.960076682905313, "failed": false, "steps": 197}}
+{"key": "capsule/14", "value": {"best": 0.8727183227766766, "failed": true, "steps": 300}}
+{"key": "capsule/15", "value": {"best": 0.9095698649777761, "failed": true, "steps": 300}}
+{"key": "capsule/16", "value": {"best": 0.9407485632817892, "failed": true, "steps": 300}}
+{"key": "capsule/17", "value": {"best": 0.9178067989334521, "failed": true, "steps": 300}}
+{"key": "capsule/18", "value": {"best": 0.904706474431611, "failed": true, "steps": 300}}
+{"key": "capsule/19", "value": {"best": 0.9537102895417168, "failed": false, "steps": 124}}
+{"key": "capsule/20", "value": {"best": 0.8903327597604006, "failed": true, "steps": 300}}
+{"key": "capsule/21", "value": {"best": 0.9291163977871348, "failed": true, "steps": 300}}
+{"key": "capsule/22", "value": {"best": 0.9237606218547575, "failed": true, "steps": 300}}
+{"key": "capsule/23", "value": {"best": 0.9418185421452516, "failed": true, "steps": 300}}
+{"key": "capsule/24", "value": {"best": 0.9117686672814505, "failed": true, "steps": 300}}
+{"key": "capsule/25", "value": {"best": 0.8856853713183159, "failed": true, "steps": 300}}
+{"key": "capsule/26", "value": {"best": 0.9540600539492224, "failed": false, "steps": 155}}
+{"key": "capsule/27", "value": {"best": 0.9128624225423353, "failed": true, "steps": 300}}
+{"key": "capsule/28", "value": {"best": 0.888083568889965, "failed": true, "steps": 300}}
+{"key": "capsule/29", "value": {"best": 0.884484038147675, "failed": true, "steps": 300}}
+{"key": "capsule/30", "value": {"best": 0.8534344447562112, "failed": true, "steps": 300}}
+{"key": "capsule/31", "value": {"best": 0.8814017307885507, "failed": true, "steps": 300}}
+{"key": "capsule/32", "value": {"best": 0.8900622738602211, "failed": true, "steps": 300}}
+{"key": "capsule/33", "value": {"best": 0.8850159966847277, "failed": true, "steps": 300}}
+{"key": "capsule/34", "value": {"best": 0.9220767469783328, "failed": true, "steps": 300}}
+{"key": "capsule/35", "value": {"best": 0.8849482360088856, "failed": true, "steps": 300}}
+{"key": "capsule/36", "value": {"best": 0.8859151897301273, "failed": true, "steps": 300}}
+{"key": "capsule/37", "value": {"best": 0.9380217874950052, "failed": true, "steps": 300}}
+{"key": "capsule/38", "value": {"best": 0.8910325210862886, "failed": true, "steps": 300}}
+{"key": "capsule/39", "value": {"best": 0.8629493243538494, "failed": true, "steps": 300}}
+{"key": "capsule/40", "value": {"best": 0.9042958284777195, "failed": true, "steps": 300}}
+{"key": "capsule/41", "value": {"best": 0.9535877834197072, "failed": false, "steps": 250}}
+{"key": "capsule/42", "value": {"best": 0.925585498256773, "failed": true, "steps": 300}}
+{"key": "capsule/43", "value": {"best": 0.9011392577634688, "failed": true, "steps": 300}}
+{"key": "capsule/44", "value": {"best": 0.9268192127529713, "failed": true, "steps": 300}}
+{"key": "capsule/45", "value": {"best": 0.9289332323473243, "failed": true, "steps": 300}}
+{"key": "capsule/46", "value": {"best": 0.9179386208746295, "failed": true, "steps": 300}}
+{"key": "capsule/47", "value": {"best": 0.9156763929727816, "failed": true, "steps": 300}}
+{"key": "capsule/48", "value": {"best": 0.8701283024453828, "failed": true, "steps": 300}}
+{"key": "capsule/49", "value": {"best": 0.9766945295433124, "failed": false, "steps": 283}}
+{"key": "capsule/50", "value": {"best": 0.8551319530596292, "failed": true, "steps": 300}}
+{"key": "capsule/51", "value": {"best": 0.8715662341873613, "failed": true, "steps": 300}}
+{"key": "capsule/52", "value": {"best": 0.9298755179759174, "failed": true, "steps": 300}}
+{"key": "capsule/53", "value": {"best": 0.925119450174238, "failed": true, "steps": 300}}
+{"key": "capsule/54", "value": {"best": 0.9694436777533574, "failed": false, "steps": 158}}
+{"key": "capsule/55", "value": {"best": 0.8966763400060219, "failed": true, "steps": 300}}
+{"key": "capsule/56", "value": {"best": 0.8734640193971542, "failed": true, "steps": 300}}
+{"key": "capsule/57", "value": {"best": 0.8904530111824032, "failed": true, "steps": 300}}
+{"key": "capsule/58", "value": {"best": 0.9570372992781245, "failed": false, "steps": 100}}
+{"key": "capsule/59", "value": {"best": 0.9412627620537397, "failed": true, "steps": 300}}
+{"key": "capsule/60", "value": {"best": 0.8802690526037479, "failed": true, "steps": 300}}
+{"key": "capsule/61", "value": {"best": 0.877302443556993, "failed": true, "steps": 300}}
+{"key": "capsule/62", "value": {"best": 0.8985585508484977, "failed": true, "steps": 300}}
+{"key": "capsule/63", "value": {"best": 0.9196997093790096, "failed": true, "steps": 300}}
+{"key": "capsule/64", "value": {"best": 0.9558144399433139, "failed": false, "steps": 147}}
+{"key": "capsule/65", "value": {"best": 0.8864839376735716, "failed": true, "steps": 300}}
+{"key": "capsule/66", "value": {"best": 0.8652494658504241, "failed": true, "steps": 300}}
+{"key": "capsule/67", "value": {"best": 0.9557644218254746, "failed": false, "steps": 282}}
+{"key": "capsule/68", "value": {"best": 0.9037319229661226, "failed": true, "steps": 300}}
+{"key": "capsule/69", "value": {"best": 0.8503805533786728, "failed": true, "steps": 300}}
+{"key": "capsule/70", "value": {"best": 0.8405060374690327, "failed": true, "steps": 300}}
+{"key": "capsule/71", "value": {"best": 0.8709552508107341, "failed": true, "steps": 300}}
+{"key": "capsule/72", "value": {"best": 0.9192832733344944, "failed": true, "steps": 300}}
+{"key": "capsule/73", "value": {"best": 0.9331346664860116, "failed": true, "steps": 300}}
+{"key": "capsule/74", "value": {"best": 0.8383436811875047, "failed": true, "steps": 300}}
+{"key": "capsule/75", "value": {"best": 0.8738187168895818, "failed": true, "steps": 300}}
+{"key": "capsule/76", "value": {"best": 0.9155105259744584, "failed": true, "steps": 300}}
+{"key": "capsule/77", "value": {"best": 0.8979471544272003, "failed": true, "steps": 300}}
+{"key": "capsule/78", "value": {"best": 0.8870066927290224, "failed": true, "steps": 300}}
+{"key": "capsule/79", "value": {"best": 0.899722111623455, "failed": true, "steps": 300}}
+{"key": "capsule/80", "value": {"best": 0.9276950333720222, "failed": true, "steps": 300}}
+{"key": "capsule/81", "value": {"best": 0.9194551109741447, "failed": true, "steps": 300}}
+{"key": "capsule/82", "value": {"best": 0.8165161046469125, "failed": true, "steps": 300}}
+{"key": "capsule/83", "value": {"best": 0.8583365942959992, "failed": true, "steps": 300}}
+{"key": "capsule/84", "value": {"best": 0.9349068268105152, "failed": true, "steps": 300}}
+{"key": "capsule/85", "value": {"best": 0.9058986423820551, "failed": true, "steps": 300}}
+{"key": "capsule/86", "value": {"best": 0.8880720037359802, "failed": true, "steps": 300}}
+{"key": "capsule/87", "value": {"best": 0.9096435656847524, "failed": true, "steps": 300}}
+{"key": "capsule/88", "value": {"best": 0.8995498994835706, "failed": true, "steps": 300}}
+{"key": "capsule/89", "value": {"best": 0.9494229872393244, "failed": true, "steps": 300}}
+{"key": "capsule/90", "value": {"best": 0.9189903639213886, "failed": true, "steps": 300}}
+{"key": "capsule/91", "value": {"best": 0.9257815331254756, "failed": true, "steps": 300}}
+{"key": "capsule/92", "value": {"best": 0.931952576557823, "failed": true, "steps": 300}}
+{"key": "capsule/93", "value": {"best": 0.9249832863454738, "failed": true, "steps": 300}}
+{"key": "capsule/94", "value": {"best": 0.896864868000106, "failed": true, "steps": 300}}
+{"key": "capsule/95", "value": {"best": 0.8588216754054425, "failed": true, "steps": 300}}
+{"key": "capsule/96", "value": {"best": 0.9503602494281197, "failed": false, "steps": 161}}
+{"key": "capsule/97", "value": {"best": 0.8992230309657818, "failed": true, "steps": 300}}
+{"key": "capsule/98", "value": {"best": 0.9052586489131714, "failed": true, "steps": 300}}
+{"key": "capsule/99", "value": {"best": 0.9479523680342572, "failed": true, "steps": 300}}
