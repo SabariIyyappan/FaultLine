@@ -87,7 +87,11 @@ def _confirmed(
 def test_only_the_cause_is_left(store: CapsuleStore) -> None:
     stack = _stack()
     capsule, baseline, ref = _confirmed(stack, store, wind=1.0, paint=0.7, brand="b")
-    report, report_id = minimize_capsule(stack, store, capsule, baseline=baseline, baseline_ref=ref)
+    # Reruns draw new noise on every run of this test. One halving ends at wind 0.5, which fails 95% of
+    # the time. More can end near 0.375, which fails 74% and is not always confirmed.
+    report, report_id = minimize_capsule(
+        stack, store, capsule, baseline=baseline, baseline_ref=ref, halvings=1
+    )
     assert report.status is MinimizationStatus.MINIMIZED
     assert report.minimized.values["paint"] == 0.0
     assert report.minimized.values["brand"] == "a"

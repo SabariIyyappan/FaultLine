@@ -1,4 +1,4 @@
-"""Repair backend: edit PushT demonstrations as a plan allows, then fine-tune with LeRobot.
+"""Training data from the PushT demonstrations, and fine-tuning with LeRobot.
 
 The perturbations only change the image, so a demonstration's actions stay correct when its images are
 edited with the same function that the simulator adapter uses. Needs ``lerobot[training]``.
@@ -10,14 +10,16 @@ import hashlib
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from faultline.adapters import DemoCopy
 from faultline.ids import content_id, sha256_file
-from faultline.schema import AxisKind, RepairLineage, RepairPlan
+from faultline.schema import RepairLineage, RepairPlan
 from faultline_pusht.perturbations import perturb_image
 
 DATASET = "lerobot/pusht"
@@ -33,33 +35,20 @@ def _setting(name: str, default: int) -> int:
     return int(os.environ.get(f"FAULTLINE_REPAIR_{name}") or default)
 
 
-def sample_values(plan: RepairPlan, rng: np.random.Generator) -> dict[str, float | int]:
-    """One perturbation from the plan's training ranges."""
-    values: dict[str, float | int] = {}
-    for item in plan.training_ranges:
-        if plan.space.axis(item.axis).kind is AxisKind.DISCRETE:
-            values[item.axis] = int(rng.integers(int(item.low), int(item.high) + 1))
-        else:
-            values[item.axis] = float(rng.uniform(item.low, item.high))
-    return values
+class PushtDemonstrations:
+    source = DATASET
+    revision: str | None = DATASET_REVISION
 
+    def count(self) -> int:
+        from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
 
-def edited_copies(episodes: int, clean_fraction: float) -> int:
-    """How many edited episodes to add to ``episodes`` clean ones."""
-    if clean_fraction <= 0:
-        raise ValueError("this backend keeps every clean demonstration; use a clean share above 0")
-    return round(episodes * (1 - clean_fraction) / clean_fraction)
+        total = int(LeRobotDatasetMetadata(DATASET, revision=DATASET_REVISION).total_episodes)
+        return min(total, _setting("EPISODES", total))
 
-
-class PushtRepair:
-    name = "faultline-pusht/lerobot-train"
-
-    def prepare(self, plan: RepairPlan, out_dir: Path) -> RepairLineage:
+    def write(self, copies: Sequence[DemoCopy], out_dir: Path) -> None:
         from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
         source: Any = LeRobotDataset(DATASET, revision=DATASET_REVISION)
-        total = int(source.meta.total_episodes)
-        count = min(total, _setting("EPISODES", total))
         features = {
             CAMERA: {**source.meta.features[CAMERA], "dtype": "image"},
             **{name: source.meta.features[name] for name in COPIED},
@@ -74,24 +63,15 @@ class PushtRepair:
             use_videos=False,
             image_writer_threads=8,
         )
-        plan_id = content_id(plan)
-        rng = np.random.default_rng(int(plan_id[:12], 16))
-        extra = edited_copies(count, plan.clean_fraction)
-        jobs: list[tuple[int, dict[str, float | int]]] = [(e, {}) for e in range(count)]
-        jobs += [(e % count, sample_values(plan, rng)) for e in range(extra)]
-        starts = [int(source.meta.episodes[e]["dataset_from_index"]) for e in range(count)]
-        ends = [int(source.meta.episodes[e]["dataset_to_index"]) for e in range(count)]
-
-        by_episode: dict[int, list[dict[str, float | int]]] = {}
-        for episode, values in jobs:
-            by_episode.setdefault(episode, []).append(values)
-        for episode, variants in sorted(by_episode.items()):
-            frames = [source[i] for i in range(starts[episode], ends[episode])]
+        for demo, group in groupby(copies, key=lambda copy: copy.demo):
+            episode = source.meta.episodes[demo]
+            first, end = int(episode["dataset_from_index"]), int(episode["dataset_to_index"])
+            frames = [source[i] for i in range(first, end)]
             pictures = np.stack(
                 [np.rint(f[CAMERA].permute(1, 2, 0).numpy() * 255).astype(np.uint8) for f in frames]
             )
-            for values in variants:
-                edited = perturb_image(pictures, values)
+            for copy in group:
+                edited = perturb_image(pictures, copy.changes)
                 for frame, picture in zip(frames, edited, strict=True):
                     target.add_frame(
                         {
@@ -102,18 +82,10 @@ class PushtRepair:
                     )
                 target.save_episode()
         target.finalize()
-        return RepairLineage(
-            created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            plan_id=plan_id,
-            backend=self.name,
-            source_data=DATASET,
-            source_revision=DATASET_REVISION,
-            method="re-rendered images of human demonstrations",
-            capsules=tuple(t.capsule_id for t in plan.targets),
-            examples=len(jobs),
-            clean_fraction=count / len(jobs),
-            settings={"clean_episodes": count, "edited_episodes": extra},
-        )
+
+
+class PushtTrainer:
+    """Used for FaultLine's own experiments. Teams train as they like."""
 
     def train(self, plan: RepairPlan, data_dir: Path, out_dir: Path) -> Path:
         from huggingface_hub import snapshot_download

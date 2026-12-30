@@ -15,7 +15,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 
-from faultline.adapters import EnvAdapter, FailureOracle, PolicyAdapter, RepairBackend
+from faultline.adapters import (
+    Demonstrations,
+    EnvAdapter,
+    FailureOracle,
+    PolicyAdapter,
+    RepairBackend,
+)
 from faultline.oracles import TaskOutcomeOracle
 
 ENTRY_POINT_GROUP = "faultline.stacks"
@@ -35,8 +41,10 @@ class Stack:
     oracles: list[FailureOracle] = field(default_factory=_default_oracles)
     max_steps: int = 200
     initial_state_ids: Sequence[str] = ()
+    demonstrations: Demonstrations | None = None
+    """Recordings that `faultline repair prepare` turns into training data."""
     repair: RepairBackend | None = None
-    """How to train a repaired checkpoint, if this stack knows."""
+    """Optional: how to start a trainer from `faultline repair train`."""
 
     def close(self) -> None:
         self.env.close()
