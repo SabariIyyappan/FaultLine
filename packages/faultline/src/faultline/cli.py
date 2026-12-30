@@ -17,7 +17,6 @@ import typer
 from faultline import __version__
 
 if TYPE_CHECKING:
-    from faultline.adapters import RepairBackend
     from faultline.stacks import Stack
 
 app = typer.Typer(
@@ -696,12 +695,28 @@ def repair_prepare(
     out: Annotated[Path, typer.Option(help="Directory for the training data.")],
 ) -> None:
     """Make training data that stays within the plan."""
+    from faultline.repair import PrepareError, prepare_data
     from faultline.schema import RepairPlan
 
     plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
-    lineage = _repair_backend(plan.stack).prepare(plan, out)
-    (out / "lineage.json").write_text(lineage.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    typer.echo(f"{lineage.examples} examples by {lineage.method}, from {lineage.source_data}")
+    stack = _load_stack(plan.stack)
+    try:
+        if stack.demonstrations is None:
+            raise PrepareError(
+                f"Stack {plan.stack!r} does not say where its demonstrations are. Set "
+                "`demonstrations` in its Stack; see 'Prepare training data' in "
+                "docs/connect-your-stack.md."
+            )
+        lineage = prepare_data(plan, stack.demonstrations, out)
+    except PrepareError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    finally:
+        stack.close()
+    typer.echo(
+        f"{lineage.examples} examples in {out}: {lineage.settings['clean_episodes']} originals and "
+        f"{lineage.settings['edited_episodes']} changed copies, from {lineage.source_data}"
+    )
 
 
 @repair_app.command("train")
@@ -714,19 +729,15 @@ def repair_train(
     from faultline.schema import RepairPlan
 
     plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
-    typer.echo(f"checkpoint: {_repair_backend(plan.stack).train(plan, data, out)}")
-
-
-def _repair_backend(stack: str) -> RepairBackend:
-    backend = _load_stack(stack).repair
+    backend = _load_stack(plan.stack).repair
     if backend is None:
         typer.echo(
-            f"Stack {stack!r} has no repair backend. Train a checkpoint yourself, within the plan's "
-            "ranges, and check it with `faultline verify`.",
+            f"Stack {plan.stack!r} has no trainer. Train a checkpoint yourself on the prepared data "
+            "and compare it with `faultline verify`.",
             err=True,
         )
         raise typer.Exit(code=2)
-    return backend
+    typer.echo(f"checkpoint: {backend.train(plan, data, out)}")
 
 
 @app.command()

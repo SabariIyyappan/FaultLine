@@ -19,4 +19,6 @@ def make_stack() -> Stack:
         oracles=[TaskOutcomeOracle()],  # what counts as a failure; add your own rules here
         max_steps=40,  # step budget per episode
         initial_state_ids=(),  # names of fixed starting scenes, if your benchmark has them
+        # To prepare training data from your own recordings, see "Prepare training data" in the guide:
+        #   demonstrations=MyDemonstrations(),
     )

@@ -6,6 +6,17 @@ All notable changes to FaultLine are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `faultline repair prepare` works for any stack that supplies `Demonstrations`: how many recordings it has, and
+  how to write one with a change applied. FaultLine chooses the copies and records their origin
+  (ADR 0018, [guide](docs/connect-your-stack.md#prepare-training-data)). The toy stack has them too.
+
+### Changed
+
+- `RepairBackend` only trains, and is optional. Code from its `prepare` moves to `Demonstrations.write`.
+- `faultline repair prepare` refuses an output directory that is not empty.
+
 ## [0.2.0] - 2026-12-27
 
 From a captured failure to a guarded fix: validate, minimize, promote, prepare training data, compare

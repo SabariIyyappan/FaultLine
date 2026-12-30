@@ -21,9 +21,10 @@ from typing import Any
 
 import numpy as np
 
-from faultline.adapters import Observation
+from faultline.adapters import DemoCopy, Observation
 from faultline.experiments.journal import Journal
 from faultline.ids import content_id
+from faultline.repair import prepare_data
 from faultline.repair.verify import _groups  # pyright: ignore[reportPrivateUsage]
 from faultline.rollout import POLICY_NOISE_STREAM
 from faultline.schema import PerturbationPoint, RepairPlan
@@ -39,12 +40,16 @@ def read_plan(path: str) -> RepairPlan:
 
 
 def prepare(plan_file: str, arm: str, out: str) -> None:
-    from faultline_pusht import repair
+    from faultline_pusht.repair import PushtDemonstrations
 
-    if arm == "ordinary":
-        # The same episodes in the same order, but the copies stay unedited.
-        repair.sample_values = lambda plan, rng: {}
-    lineage = repair.PushtRepair().prepare(read_plan(plan_file), Path(out))
+    class Unedited(PushtDemonstrations):
+        """The same episodes in the same order, but the copies stay unedited."""
+
+        def write(self, copies: Sequence[DemoCopy], out_dir: Path) -> None:
+            super().write([DemoCopy(copy.demo, {}) for copy in copies], out_dir)
+
+    demonstrations = Unedited() if arm == "ordinary" else PushtDemonstrations()
+    lineage = prepare_data(read_plan(plan_file), demonstrations, Path(out))
     if arm == "ordinary":
         lineage = lineage.model_copy(
             update={

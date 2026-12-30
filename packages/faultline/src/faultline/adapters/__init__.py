@@ -2,6 +2,7 @@
 
 from faultline.adapters.protocols import (
     ArtifactStore,
+    Demonstrations,
     EnvAdapter,
     FailureOracle,
     FailureSource,
@@ -13,6 +14,7 @@ from faultline.adapters.protocols import (
 )
 from faultline.adapters.types import (
     Array,
+    DemoCopy,
     EpisodeContext,
     EpisodeSpec,
     InferenceOutput,
@@ -25,6 +27,8 @@ from faultline.adapters.types import (
 __all__ = [
     "Array",
     "ArtifactStore",
+    "DemoCopy",
+    "Demonstrations",
     "EnvAdapter",
     "EpisodeContext",
     "EpisodeSpec",

@@ -83,6 +83,16 @@ class EpisodeContext:
 
 
 @dataclass(frozen=True)
+class DemoCopy:
+    """One example of training data: a demonstration, and the changes to make to it."""
+
+    demo: int
+    """Which demonstration, from 0 to ``count() - 1``."""
+    changes: Mapping[str, float | int]
+    """Perturbation values, such as ``{"light": 0.4}``. Empty for the unchanged original."""
+
+
+@dataclass(frozen=True)
 class OracleVerdict:
     """An oracle's decision that a rollout is worth keeping."""
 

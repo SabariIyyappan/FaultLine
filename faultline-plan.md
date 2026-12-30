@@ -227,7 +227,7 @@ Statistics use established, published methods (Wilson intervals, exact McNemar a
 
 ### 4.6 Repair and verification layer
 
-FaultLine converts confirmed failures into targeted repair examples, stores the lineage from each example back to its capsule, and hands the data to the team's trainer through the `RepairBackend` contract. LeRobot fine-tuning is the reference backend. FaultLine does not train models itself.
+FaultLine converts confirmed failures into targeted repair examples, stores the lineage from each example back to its capsule, and hands the data to the team's trainer. The team's `Demonstrations` say how to write its own recordings (ADR 0018); a `RepairBackend` can start the trainer, with LeRobot fine-tuning as the reference. FaultLine does not train models itself.
 
 The repaired checkpoint is then evaluated against:
 
@@ -467,7 +467,7 @@ Level 2: model adapter + sim adapter ──┘                                  
 | --- | --- | --- | --- |
 | **1. Record** (built) | A few calls in its own loop: episode start, inference, step, episode end | Failure capsules with evidence and provenance, and inspection | No replay, reruns, or verified fixes |
 | **2. Connect** (built) | A `PolicyAdapter` and an `EnvAdapter` that pass `faultline adapter check` | Replay, reruns, and divergence; later validation, minimization, and verification | Capped by measured capabilities (section 12.4) |
-| **Repair** (planned, optional) | A `RepairBackend` around its trainer, on top of Level 2 | Repair data, a training hand-off, and before/after evidence | Needs a source of valid example data (section 15) |
+| **Training data** (optional) | `Demonstrations`: how to write its own recordings with a change applied, on top of Level 2 | Training data for a failure, and before/after evidence | Needs a source of valid example data (section 15) |
 
 Level 1 shows value before anyone writes an adapter. A capsule recorded with identities alone stays evidence-only, even after the team adds adapters: it claims no replay capability, and state that was not recorded cannot be recovered. Once the adapters exist, the same recorder can use them (`Recorder.for_stack`) in the team's own loop. New capsules can then be replayed as far as their own evidence permits: a simulator snapshot, the policy noise, and a seed (ADR 0008).
 
@@ -531,7 +531,8 @@ The FaultLine core never imports SmolVLA, LIBERO, LeRobot, W&B, or any other int
 - **Recorder:** the Level 1 contract. The team's own test loop reports episode start, inference, step, and episode end, so FaultLine captures without owning the loop. It shares one capture path with Level 2 (ADR 0008).
 - **FailureSource:** anything that produces candidate failures (FaultLine's own discovery search, external red-teaming or robustness tools, real-robot logs, user bug reports).
 - **FailureOracle:** decides whether a rollout is a failure or an interesting event. Benchmark task success is the default; companies add their own predicates.
-- **RepairBackend:** exports repair data and triggers training. LeRobotDataset v3 plus LeRobot fine-tuning is the reference; a company trainer or data pipeline plugs in through the same contract.
+- **Demonstrations:** writes a team's recordings, with the changes FaultLine asks for, in the team's own format (ADR 0018).
+- **RepairBackend:** optional; starts a trainer. LeRobot fine-tuning is the reference.
 - **ArtifactStore** and **Tracker:** backend-neutral storage (local, S3, GCS, internal) and experiment tracking (W&B, MLflow, internal).
 
 ### 12.3 Out-of-process and language-neutral adapters

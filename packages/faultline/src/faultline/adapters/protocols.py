@@ -14,6 +14,7 @@ import numpy as np
 
 from faultline.adapters.types import (
     Array,
+    DemoCopy,
     EpisodeContext,
     EpisodeSpec,
     InferenceOutput,
@@ -32,7 +33,6 @@ from faultline.schema import (
     PerturbationSpace,
     PolicyCapabilities,
     PolicyIdentity,
-    RepairLineage,
     RepairPlan,
 )
 
@@ -150,17 +150,30 @@ class FailureSource(Protocol):
     def candidates(self) -> Iterable[EpisodeSpec]: ...
 
 
-class RepairBackend(Protocol):
-    """Makes training data for a repair plan and trains a new checkpoint (ADR 0015)."""
+class Demonstrations(Protocol):
+    """A team's recordings of the task done correctly, for training data (ADR 0018).
 
-    name: str
+    FaultLine chooses which ones to copy and what to change. The stack knows how to read, change, and
+    write them, in whatever format its trainer uses.
+    """
 
-    def prepare(self, plan: RepairPlan, out_dir: Path) -> RepairLineage:
-        """Write training data that stays within the plan's ranges, and say where it came from."""
+    source: str
+    """Where they come from, such as a dataset name or path."""
+    revision: str | None
+    """The exact version of the source, if it has one."""
+
+    def count(self) -> int: ...
+
+    def write(self, copies: Sequence[DemoCopy], out_dir: Path) -> None:
+        """Write one training example per copy. The recorded actions must stay correct."""
         ...
 
+
+class RepairBackend(Protocol):
+    """Optional: starts a trainer for `faultline repair train` (ADR 0018)."""
+
     def train(self, plan: RepairPlan, data_dir: Path, out_dir: Path) -> Path:
-        """Train on data from :meth:`prepare` and return the new checkpoint's directory."""
+        """Train on data from `faultline repair prepare` and return the new checkpoint's directory."""
         ...
 
 

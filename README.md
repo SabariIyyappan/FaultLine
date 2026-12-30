@@ -22,7 +22,8 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 > FaultLine also validates and minimizes failures, prepares training data for them, compares checkpoints,
 > and gates releases on fixed failures. On PushT, with one failure we caused ourselves, a policy trained on
 > its data [failed 28 of 100 episodes, against 87 for the same amount of ordinary
-> data](docs/results/pusht-data-comparison.md). Training data can be prepared only for camera changes so far.
+> data](docs/results/pusht-data-comparison.md). Training data can be prepared only for changes
+> that keep the right actions the same, such as camera, colour, or light.
 >
 > APIs and the capsule schema may change before `v1.0`.
 > See the [project plan](faultline-plan.md) for the full design.
@@ -66,7 +67,7 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
 | Validation | `baseline`, `validate` | Fresh-noise reruns and exact tests against the clean failure rate |
 | Minimization and promotion | `minimize`, `promote`, `retire` | Finds the perturbation a failure needs, then keeps it as a named case |
-| Repair data and comparison | `repair`, `verify`, `accept` | Prepares training data; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
+| Training data and comparison | `repair`, `verify`, `accept` | [Prepares training data](docs/connect-your-stack.md#prepare-training-data) from your demonstrations; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
 | Release gate | `gate` | Reruns accepted fixes, reports clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](docs/connect-your-stack.md#gate-new-checkpoints) ([PushT](docs/results/pusht-gate.md)) |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
 | Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
