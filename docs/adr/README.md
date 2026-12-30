@@ -22,3 +22,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0015](0015-repair-plan-and-verification.md) | A repair plan fixed before training, and paired verification | Accepted |
 | [0016](0016-gate.md) | Gate a checkpoint on fixed failures | Accepted |
 | [0017](0017-report-and-accept.md) | Verification reports, and the team decides | Accepted |
+| [0018](0018-demonstrations.md) | The team writes its demonstrations, FaultLine chooses the copies | Accepted |
