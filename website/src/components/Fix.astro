@@ -20,8 +20,9 @@ const others = [
   <div class="wrap">
     <h2>From a failure to a guarded fix</h2>
     <p class="lead">
-      FaultLine finds what a failure needs, prepares training data for it, and shows the old and new policy side by
-      side. How you train, and whether the result is good enough, is up to your team.
+      FaultLine finds which of the conditions you changed cause a failure, prepares training data from your own
+      demonstrations, and shows the old and new policy side by side. What the data covers, how you train, and whether
+      the result is good enough are up to your team.
     </p>
 
     <div class="columns">
@@ -92,7 +93,8 @@ const others = [
 
     <p class="limits">
       <strong>Limits:</strong> this is one failure that we caused ourselves, on one task, with one training run per data
-      set. General colour augmentation was not tested. So far, FaultLine can prepare data only for camera changes.
+      set. General colour augmentation was not tested. FaultLine can prepare data only when the
+      recorded actions stay right after the change, such as a change of camera, colour or light.
       Read the <a href={site.comparison}>data comparison</a> and the <a href={site.gate}>gate test</a>.
     </p>
   </div>
