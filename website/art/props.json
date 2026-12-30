@@ -1,0 +1,11 @@
+{
+  "style": "Cosy 16-bit pixel art game prop, chunky visible pixels, clean dark plum outline, flat shading with three tones, warm late-afternoon light from the left, limited palette of moss green, cream, tan and coral orange. Side view, centered, whole object visible, plain flat pure white background, no ground, no text, no shadow.",
+  "directions": {
+    "tree-round": { "seeds": [41, 42], "prompt": "One small rounded leafy tree with a fluffy cloud-shaped moss green crown and a short brown trunk." },
+    "tree-pine": { "seeds": [51, 52], "prompt": "One tall slim pine tree with four soft drooping layers of dark moss green branches and a short brown trunk." },
+    "bush": { "seeds": [61, 62], "prompt": "One low wide round moss green bush dotted with small coral orange flowers." },
+    "rock": { "seeds": [71, 72], "prompt": "One wide low boulder, warm tan and cream stone, with a patch of green moss on top." },
+    "cabin": { "seeds": [81, 82], "prompt": "One tiny cosy robot workshop cabin with cream walls, a coral orange tiled roof, a round window glowing warm yellow, a wooden door, and a small radio antenna on the roof." },
+    "sign": { "seeds": [91, 92], "prompt": "One small wooden signpost with a single blank arrow board pointing right, a little moss on the post." }
+  }
+}

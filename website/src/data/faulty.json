@@ -1,0 +1,31 @@
+{
+  "width": 64,
+  "height": 80,
+  "frames": 16,
+  "states": {
+    "idle": {
+      "start": 0,
+      "count": 3
+    },
+    "walk": {
+      "start": 3,
+      "count": 4
+    },
+    "drop": {
+      "start": 7,
+      "count": 3
+    },
+    "confused": {
+      "start": 10,
+      "count": 2
+    },
+    "cheer": {
+      "start": 12,
+      "count": 2
+    },
+    "poked": {
+      "start": 14,
+      "count": 2
+    }
+  }
+}

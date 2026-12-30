@@ -1,0 +1,214 @@
+---
+import capsule from "../assets/capsule.png";
+import clouds from "../assets/clouds.png";
+import cube from "../assets/cube.png";
+import faulty from "../assets/faulty.png";
+import ground from "../assets/ground.png";
+import hills from "../assets/hills.png";
+import meadow from "../assets/meadow.png";
+import mountains from "../assets/mountains.png";
+import sun from "../assets/sun.png";
+import layout from "../data/faulty.json";
+
+const layers = [
+  { name: "mountains", image: mountains, bottom: 40 },
+  { name: "hills", image: hills, bottom: 30 },
+  { name: "meadow", image: meadow, bottom: 14 },
+  { name: "ground", image: ground, bottom: -22 },
+];
+const url = (image: ImageMetadata) => `url("${image.src}")`;
+---
+
+<figure>
+<div class="valley" data-valley>
+  <div class="sun" style={{ backgroundImage: url(sun) }}></div>
+  <div class="clouds" style={{ backgroundImage: url(clouds) }}></div>
+  {
+    layers.map(({ name, image, bottom }) => (
+      <div
+        class={`layer ${name}`}
+        style={{
+          backgroundImage: url(image),
+          "--height": image.height,
+          "--bottom": bottom,
+        }}
+      />
+    ))
+  }
+  <slot />
+  <div class="stage">
+    <button
+      type="button"
+      class="faulty"
+      aria-label="Poke Faulty the robot"
+      data-faulty
+      style={{ backgroundImage: url(faulty), "--w": layout.width, "--h": layout.height, "--n": layout.frames }}
+    ></button>
+    <div class="cube" data-cube hidden style={{ backgroundImage: url(cube) }}></div>
+    <button
+      type="button"
+      class="capsule"
+      aria-label="Replay the captured drop"
+      data-capsule
+      style={{ backgroundImage: url(capsule) }}
+    >
+      <span aria-hidden="true">Replay</span>
+    </button>
+  </div>
+</div>
+<figcaption>
+  Faulty drops a cube, and the failure is sealed in a capsule. Click the capsule to replay it.
+</figcaption>
+</figure>
+
+<script>
+  import "../scripts/valley";
+</script>
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .valley {
+    /* Screen pixels per art pixel. Every sprite and layer uses it, so the grid always matches. */
+    --px: 2px;
+    /* Art pixels of ground hidden below the frame, so phones can use a shorter one. */
+    --sink: 0;
+
+    position: relative;
+    height: clamp(290px, 38vw, 325px);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(#bfe6ea 0 22%, #d3eee6 22% 42%, #e8f3dc 42% 60%, #fbeecb 60%);
+  }
+
+  .valley * {
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+  }
+
+  .layer {
+    position: absolute;
+    inset: auto 0 calc((var(--bottom) - var(--sink)) * var(--px));
+    height: calc(var(--height) * var(--px));
+    background-position: 50% 0;
+    background-size: calc(640 * var(--px)) auto;
+    background-repeat: repeat-x;
+  }
+
+  .sun {
+    position: absolute;
+    right: 15%;
+    bottom: calc(104 * var(--px));
+    width: calc(44 * var(--px));
+    height: calc(44 * var(--px));
+    background-size: 100%;
+  }
+
+  .clouds {
+    position: absolute;
+    inset: -10px 0 auto;
+    height: calc(80 * var(--px));
+    background-size: calc(640 * var(--px)) auto;
+    background-repeat: repeat-x;
+  }
+
+  /* A zero-size point in the middle of the grass line. Everything on it is placed in art pixels. */
+  .stage {
+    position: absolute;
+    left: 50%;
+    bottom: calc((32 - var(--sink)) * var(--px));
+  }
+
+  .stage > * {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .faulty {
+    left: calc(-70 * var(--px));
+    bottom: calc(-4 * var(--px));
+    width: calc(var(--w) * var(--px));
+    height: calc(var(--h) * var(--px));
+    background-size: calc(var(--n) * 100%) 100%;
+    background-position: calc(var(--frame, 0) * var(--w) * var(--px) * -1) 0;
+    cursor: pointer;
+  }
+
+  .cube {
+    left: calc(-46 * var(--px));
+    bottom: calc(58 * var(--px));
+    width: calc(16 * var(--px));
+    height: calc(16 * var(--px));
+    background-size: 100%;
+  }
+
+  .capsule {
+    left: calc(10 * var(--px));
+    bottom: calc(18 * var(--px));
+    width: calc(28 * var(--px));
+    height: calc(40 * var(--px));
+    background-size: 100%;
+    cursor: pointer;
+  }
+
+  /* Night: the same art, dimmed. Faulty, the capsule and the wordmark stay bright. */
+  :global([data-theme="dark"]) .valley {
+    background: linear-gradient(#1d2140 0 22%, #282d52 22% 42%, #363a62 42% 60%, #4a4870 60%);
+  }
+
+  :global([data-theme="dark"]) .layer {
+    filter: brightness(0.45) saturate(0.75) hue-rotate(20deg);
+  }
+
+  :global([data-theme="dark"]) .clouds {
+    opacity: 0.12;
+  }
+
+  :global([data-theme="dark"]) .sun {
+    filter: grayscale(1) brightness(1.15);
+  }
+
+  .capsule span {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-top: 6px;
+    padding: 0.05rem 0.5rem;
+    translate: -50%;
+    border-radius: 4px;
+    background: #231f2b;
+    color: #fbf8f2;
+    font: 600 0.75rem/1.5 var(--font-mono);
+  }
+
+  .capsule[data-busy] {
+    /* Not hidden outright, so keyboard users keep their place. */
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (max-width: 699px) {
+    .valley {
+      --sink: 14;
+
+      height: 240px;
+    }
+
+    /* No room beside the wordmark, and the capsule is labelled. */
+    .sun,
+    figcaption {
+      display: none;
+    }
+  }
+</style>

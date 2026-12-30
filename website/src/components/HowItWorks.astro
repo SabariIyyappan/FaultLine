@@ -1,0 +1,110 @@
+---
+import { site } from "../data/site";
+import terminal from "../data/terminal.json";
+import Terminal from "./Terminal.astro";
+
+const { show, replay, rerun } = terminal.runs;
+const steps = [
+  {
+    title: "Capture the failure",
+    text: "When a rollout fails, FaultLine saves a capsule: the policy, the environment, the scene state, and the randomness needed to reproduce it.",
+    run: { ...show, lines: [2, 3, 4, 5, 6] },
+  },
+  {
+    title: "Replay the actions",
+    text: "It restores the scene and feeds back the recorded actions, then checks each step against the original.",
+    run: { ...replay, lines: [0, 1, 2, 3, 4, 5] },
+  },
+  {
+    title: "Rerun the policy",
+    text: "The policy acts again from the same state with the noise it originally drew, not a new draw from the same seed.",
+    run: rerun,
+  },
+  {
+    title: "Find the first divergence",
+    text: "When a rerun drifts, FaultLine finds the first value that differs, then puts the original back to confirm the cause.",
+    run: { output: [terminal.diagnosis.summary] },
+    note: true,
+  },
+];
+---
+
+<section class="how" id="how-it-works">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol>
+      {
+        steps.map(({ title, text, run, note }) => (
+          <li>
+            <div>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              {note && (
+                <p class="note">
+                  Run it with <code>faultline diff</code>.
+                  A saved diagnosis from the <a href={site.results}>drift bench</a>: a Diffusion Policy failure on PushT,
+                  rerun after moving the model from a Mac GPU to an NVIDIA GPU.
+                </p>
+              )}
+            </div>
+            <Terminal label={`${title}: example output`} runs={[run]} wrap={note} />
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .how {
+    padding-block: 4rem 5rem;
+    border-top: 1px solid var(--line);
+    background: var(--raised);
+  }
+
+  ol {
+    display: grid;
+    gap: 2.5rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem 3rem;
+    counter-increment: step;
+  }
+
+  h3 {
+    display: flex;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  h3::before {
+    content: counter(step);
+    color: var(--coral);
+    font-family: var(--font-mono);
+  }
+
+  p {
+    max-width: 48ch;
+    margin-top: 0.5rem;
+    color: var(--muted);
+  }
+
+  .note {
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 900px) {
+    li {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+</style>

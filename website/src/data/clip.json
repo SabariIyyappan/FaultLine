@@ -1,0 +1,9 @@
+{
+  "capsule": "ed5fd15c789f",
+  "seed": 2,
+  "instruction": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+  "passedOver": 1,
+  "attempts": 5,
+  "vanished": 1,
+  "rerunLevel": "exact_execution_replay"
+}

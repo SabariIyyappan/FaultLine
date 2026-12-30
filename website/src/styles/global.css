@@ -1,0 +1,135 @@
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+
+:root {
+  /* Follows the system until the visitor picks a theme, which sets data-theme. */
+  color-scheme: light dark;
+
+  --paper: light-dark(#fbf8f2, #1b1820);
+  --raised: light-dark(#ffffff, #221e29);
+  --ink: light-dark(#231f2b, #f3eee6);
+  --muted: light-dark(#625c6b, #b3abbd);
+  --line: light-dark(#ddd6ca, #3b3545);
+  --coral: light-dark(#b3452c, #f0906f);
+  --green: light-dark(#35703a, #9fdcb4);
+  --terminal: light-dark(#231f2b, #121016);
+  --reproduced: #2f7f56;
+  --explained: #c98a1b;
+  --radius: 8px;
+
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Things that need a separate version for each theme. */
+.dark-only,
+[data-theme="dark"] .light-only {
+  display: none;
+}
+
+[data-theme="dark"] .dark-only {
+  display: block;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+section h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  max-width: 68ch;
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+.lead strong {
+  color: var(--ink);
+}
+
+/* Browsers give code its own font, which would override the one set on its block. */
+pre code {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 1200px);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

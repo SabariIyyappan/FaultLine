@@ -1,0 +1,122 @@
+---
+import { site } from "../data/site";
+import terminal from "../data/terminal.json";
+import Quickstart from "./Quickstart.astro";
+import Terminal from "./Terminal.astro";
+import Valley from "./Valley.astro";
+import Wordmark from "./Wordmark.astro";
+
+const { capture, seed, replay, rerun } = terminal.runs;
+const runs = [
+  { ...capture, lines: [21, 22] },
+  { ...seed, lines: [1] },
+  { ...replay, lines: [0, 1] },
+  rerun,
+];
+---
+
+<section class="wrap hero">
+  <div class="scene"><Valley><Wordmark /></Valley></div>
+  <div class="words">
+    <h1>{site.headline}</h1>
+    <p class="intro">{site.intro}</p>
+    <div class="actions">
+      <a class="button primary" href={site.repo}>View on GitHub</a>
+      <a class="button" href={site.docs}>Read the guide</a>
+    </div>
+    <Quickstart />
+    <p class="meta">{site.status} · {site.license}</p>
+  </div>
+  <div class="demo">
+    <Terminal label="FaultLine capturing and replaying a failure" runs={runs} />
+    <p class="note">
+      Real output on the built-in toy stack, for the first failure captured. “…” marks lines left out.
+    </p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem 3rem;
+    padding-block: 1.5rem 4rem;
+  }
+
+  .words {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 3.4vw, 2.625rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+
+  .intro {
+    max-width: 60ch;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .button {
+    padding: 0.6rem 1.1rem;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .button:hover {
+    background: var(--raised);
+    border-color: var(--coral);
+    color: var(--coral);
+  }
+
+  .primary {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .primary:hover {
+    background: var(--coral);
+    color: var(--paper);
+  }
+
+  .meta,
+  .note {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+  }
+
+  .demo {
+    min-width: 0;
+  }
+
+  .note {
+    margin-top: 0.75rem;
+  }
+
+  @media (min-width: 1000px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    }
+
+    .scene {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

@@ -1,0 +1,163 @@
+---
+import results from "../data/results.json";
+import { site } from "../data/site";
+
+const { total, arms, bugs } = results;
+const kinds = [
+  { key: "reproduced", label: "Reproduced", text: "the failure came back" },
+  { key: "explained", label: "Explained", text: "it did not, and the cause was confirmed" },
+  { key: "unexplained", label: "Unexplained", text: "neither" },
+] as const;
+const recovered = arms.map((arm) => arm.reproduced + arm.explained);
+---
+
+<section class="results" id="results">
+  <div class="wrap">
+    <h2>Does it hold up when the setup changes?</h2>
+    <p class="lead">
+      We changed the hardware or library versions, or ran the physics on a GPU, then tried to bring back{" "}
+      {`${total} failures. FaultLine reproduced or explained `}<strong>{recovered[0]} of {total}</strong>{", against "}<strong>{recovered[1]}</strong>{" "}
+      for a hand-built setup of seeds and logs.
+    </p>
+
+    <table>
+      <caption class="sr-only">Outcome of {total} failures for each setup</caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Setup</span></th>
+          {
+            kinds.map(({ key, label, text }) => (
+              <th scope="col">
+                <i class={key} aria-hidden="true" />
+                {`${label}: `}<small>{text}</small>
+              </th>
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody>
+        {
+          arms.map((arm) => (
+            <tr>
+              <th scope="row">{arm.name}</th>
+              {kinds.map(({ key, label }) => (
+                <td class={key} style={{ "--share": arm[key] }} title={`${arm.name}: ${arm[key]} of ${total} ${label.toLowerCase()}`}>
+                  {arm[key]}
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+
+    <p class="bugs">
+      It also named the cause of <strong>{bugs.faultline} of {bugs.planted}</strong> bugs we planted. A plain diff of the
+      logs named {bugs.logDiff}.
+    </p>
+    <p class="limits">
+      <strong>Limits:</strong> every failure was a timeout, on one task per stack, and we wrote the hand-built
+      setup ourselves. Counting only reproduced failures, the lead is smaller: {arms[0].reproduced} against {arms[1].reproduced}.{" "}
+      <a href={site.results}>Read the method and all the limits</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .results {
+    padding-block: 4rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* A table laid out as stacked bars, so the numbers and the picture are the same thing. */
+  table,
+  thead,
+  tbody {
+    display: block;
+  }
+
+  table {
+    margin-top: 2rem;
+  }
+
+  thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+  }
+
+  thead th {
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  thead th:first-child {
+    display: none;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  i {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.25rem;
+    border-radius: 3px;
+  }
+
+  tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 1.25rem;
+  }
+
+  tbody th {
+    flex: 0 0 100%;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td {
+    flex: var(--share) 1 0;
+    min-width: 1.25rem;
+    padding: 0.35rem 0;
+    font: 600 0.9375rem/1.4 var(--font-mono);
+    text-align: center;
+  }
+
+  td:last-child {
+    border-radius: 0 4px 4px 0;
+  }
+
+  .reproduced {
+    background: var(--reproduced);
+    color: #fff;
+  }
+
+  .explained {
+    background: var(--explained);
+    color: #1b1820;
+  }
+
+  .unexplained {
+    background: var(--line);
+    color: var(--ink);
+  }
+
+  .bugs {
+    margin-top: 1.75rem;
+  }
+
+  .limits {
+    max-width: 80ch;
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+</style>
