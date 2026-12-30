@@ -7,13 +7,13 @@ license = "Apache-2.0"
 requires-python = ">=3.10"
 authors = [{ name = "FaultLine contributors" }]
 dependencies = [
-  "faultline>=0.2.0",
+  "faultline>=0.3.0",
   "hf-libero>=0.1.6,<0.2",
   "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
-smolvla = ["faultline-lerobot[smolvla]>=0.2.0"]
+smolvla = ["faultline-lerobot[smolvla]>=0.3.0"]
 
 [project.entry-points."faultline.stacks"]
 libero-smolvla = "faultline_libero.stack:make_smolvla_stack"
