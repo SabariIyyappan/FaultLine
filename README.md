@@ -13,7 +13,7 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
                                             └──── reproduction level ◄──────┘
 ```
 
-> **Status: v0.2 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
+> **Status: v0.3 (alpha).** Capture, replay, rerun, divergence diagnosis, and the adapter
 > conformance kit work end to end on a toy MuJoCo stack, on SmolVLA with LIBERO, on Diffusion
 > Policy with PushT, and on ManiSkill3 with GPU physics. In the [drift bench](docs/results/drift-bench.md),
 > after a change of hardware, library version, model timing, or physics backend, it reproduced or

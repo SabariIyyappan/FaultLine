@@ -6,6 +6,10 @@ All notable changes to FaultLine are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+Any connected stack can now prepare training data from its own recordings.
+
 ### Added
 
 - `faultline repair prepare` works for any stack that supplies `Demonstrations`: how many recordings it has, and
@@ -149,5 +153,6 @@ First usable release: plan steps A to D, end to end on a toy MuJoCo reference st
 - `faultline-mujoco`: a vision-based, chunked, stochastic toy pushing stack with camera, lighting,
   and observation-noise perturbations.
 
+[0.3.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.3.0
 [0.2.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.2.0
 [0.1.0]: https://github.com/SabariIyyappan/FaultLine/releases/tag/v0.1.0

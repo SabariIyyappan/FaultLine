@@ -7,7 +7,7 @@ Settings come from the environment:
 ``FAULTLINE_POLICY_DEVICE``       device for the policy network (default: CUDA if present, else CPU)
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 TASK = "PushCube-v1"
 CONTROL_MODE = "pd_joint_delta_pos"
