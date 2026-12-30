@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from faultline.adapters import Observation
+from faultline.adapters import DemoCopy, Demonstrations, Observation
 from faultline.conformance import HINTS, check_adapters
 from faultline.recorder import Recorder
 from faultline.replay import policy_rerun
@@ -72,6 +72,7 @@ def test_every_example_is_tested() -> None:
         "model-server",
         "random-policy",
         "for-stack",
+        "demonstrations",
     }
 
 
@@ -135,6 +136,20 @@ def test_for_stack_example_gives_a_replayable_capsule() -> None:
     (capsule,) = _capsules()
     rerun = policy_rerun(stack.env, stack.policy, capsule)
     assert rerun.result.level is ReproductionLevel.EXACT_EXECUTION_REPLAY
+
+
+def test_demonstrations_example() -> None:
+    saved: dict[str, Any] = {}
+    names = _run(
+        "demonstrations",
+        my_recordings=[{"image": 1.0, "actions": "left"}, {"image": 2.0, "actions": "right"}],
+        render_again=lambda recording, changes: recording["image"] * changes.get("light", 1.0),
+        save_recording=lambda path, images, actions: saved.update({path.name: (images, actions)}),
+    )
+    demonstrations: Demonstrations = names["MyDemonstrations"]()
+    assert demonstrations.count() == 2
+    demonstrations.write([DemoCopy(1, {}), DemoCopy(1, {"light": 0.5})], Path())
+    assert saved == {"00000": (2.0, "right"), "00001": (1.0, "right")}
 
 
 def test_guide_explains_every_check() -> None:
