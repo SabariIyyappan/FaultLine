@@ -309,14 +309,69 @@ To get replayable capsules, also pass:
 - `reason` to `end`, with the same words your adapters use. FaultLine uses `"timeout"` when the step
   budget runs out.
 
-### Repair and verify
+### Prepare training data
 
-Once a failure is promoted, fix the rules of the repair before you train:
+A failed run shows what goes wrong, not what the robot should have done. The right actions come from your
+**demonstrations**: recordings of the task done correctly, usually the ones you trained on. FaultLine
+keeps them all and adds copies that look like the failure.
+
+First, choose what to cover. The range must include the value that fails:
 
 ```bash
-faultline repair plan <name> --train <axis>=<low>:<high> --held-out <label>:<axis>=<value> --out plan.json
+faultline repair plan <name> --train light=0.3:1.0 --out plan.json
+```
+
+Then tell FaultLine how to write your demonstrations. It decides which one to copy and with which
+change; you apply the change and save the result in the format your trainer reads:
+
+<!-- example: demonstrations -->
+```python
+class MyDemonstrations:
+    source = "my-team/cup-demos"
+    revision = "v1"  # or None
+
+    def count(self):
+        return len(my_recordings)
+
+    def write(self, copies, out_dir):
+        for i, copy in enumerate(copies):
+            recording = my_recordings[copy.demo]
+            # copy.changes is {} for the original, or for example {"light": 0.4}
+            images = render_again(recording, copy.changes)
+            save_recording(out_dir / f"{i:05d}", images, recording["actions"])
+```
+
+`render_again` stands for your own code. Edit the images if the change is a simple one, such as colour
+([PushT](../packages/faultline-pusht/src/faultline_pusht/repair.py)), or repeat the actions in your
+simulator with the change applied
+([toy stack](../packages/faultline-mujoco/src/faultline_mujoco/demonstrations.py)).
+
+Add `demonstrations=MyDemonstrations()` to the `Stack` in `stack.py`, and make the data:
+
+```bash
+faultline repair prepare plan.json --out training-data
+```
+
+By default half of the examples are unchanged originals; `repair plan --clean-fraction` sets another share.
+`lineage.json` records the plan, the failure, and the source.
+
+Two limits:
+
+- The cause must be one of the settings in your `perturbation_space`. A failure in the unchanged scene
+  needs new demonstrations of that scene.
+- The recorded actions must stay correct. That holds for camera, colour, and light. If the change moves
+  an object, record new demonstrations instead.
+
+### Compare checkpoints
+
+Train however you like, then compare:
+
+```bash
 faultline verify plan.json --checkpoint <new checkpoint>
 ```
+
+To also test conditions that you keep out of training, add them to `repair plan`, for example
+`--held-out dimmer:light=0.2`.
 
 `verify` runs the old and the new checkpoint on the same episodes: the capsules, their region, the
 held-out conditions, and clean scenes. It shows both side by side, with intervals and the episodes that were
@@ -328,9 +383,6 @@ If you are satisfied, record it. From then on the gate guards this fix:
 ```bash
 faultline accept <name> --note "why it is good enough"
 ```
-
-Train with your own trainer, within the plan's ranges. To let FaultLine start it, give your stack a
-`repair` backend with `prepare` and `train`; `faultline_pusht.repair` is an example.
 
 ### Gate new checkpoints
 
