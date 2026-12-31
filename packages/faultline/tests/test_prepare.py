@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from faultline import cli
 from faultline.adapters import DemoCopy
+from faultline.cli import app, repair
 from faultline.ids import content_id
 from faultline.repair.prepare import PrepareError, changed_copies, choose_copies, prepare_data
 from faultline.schema import (
@@ -118,15 +118,15 @@ def test_lineage_says_where_the_data_came_from(tmp_path: Path) -> None:
 
 def test_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     stack = Stack(name="fake", env=FakeEnv(), policy=FakePolicy())
-    monkeypatch.setattr(cli, "_load_stack", lambda name: stack)
+    monkeypatch.setattr(repair, "installed_stack", lambda name: stack)
     plan, out = tmp_path / "plan.json", tmp_path / "data"
     plan.write_text(_plan().model_dump_json(), encoding="utf-8")
     command = ["repair", "prepare", str(plan), "--out", str(out)]
-    result = CliRunner().invoke(cli.app, command)
+    result = CliRunner().invoke(app, command)
     assert result.exit_code == 2
     assert "guides/prepare-training-data" in result.output
     assert not out.exists()
     stack.demonstrations = Recordings()
-    result = CliRunner().invoke(cli.app, command)
+    result = CliRunner().invoke(app, command)
     assert result.exit_code == 0, result.output
     assert "10 originals and 10 changed copies, from my-demos" in " ".join(result.output.split())
