@@ -14,7 +14,7 @@ Use at least 64 steps for the check: the robot first touches the block after abo
 on a GPU if there is one; set `FAULTLINE_POLICY_DEVICE` to choose. It also runs on a Mac.
 
 This adapter was first written by an AI agent that had only the
-[guide](../../docs/connect-your-stack.md), the starter template, and public documentation, as a test
+[guide](https://sabariiyyappan.github.io/FaultLine/docs/guides/connect-your-stack/), the starter template, and public documentation, as a test
 of the guide. See the [results](../../docs/results/pusht-diffusion.md).
 
 - **Snapshot:** the seed and every action since the reset. Restoring repeats them and raises an error

@@ -1,0 +1,49 @@
+/* The documentation theme, in the home page's colours and fonts (global.css). */
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+
+:root {
+  --sl-font: "IBM Plex Sans";
+  --sl-font-mono: "IBM Plex Mono";
+
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #f3eee6;
+  --sl-color-gray-2: #d8d1dd;
+  --sl-color-gray-3: #b3abbd;
+  --sl-color-gray-4: #6f6779;
+  --sl-color-gray-5: #3b3545;
+  --sl-color-gray-6: #221e29;
+  --sl-color-black: #1b1820;
+
+  --sl-color-accent-low: #4a2318;
+  --sl-color-accent: #c9593c;
+  --sl-color-accent-high: #f0906f;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #231f2b;
+  --sl-color-gray-1: #2f2a38;
+  --sl-color-gray-2: #3f3948;
+  --sl-color-gray-3: #625c6b;
+  --sl-color-gray-4: #8b8494;
+  --sl-color-gray-5: #ddd6ca;
+  --sl-color-gray-6: #f1ebe0;
+  --sl-color-gray-7: #f7f2e9;
+  --sl-color-black: #fbf8f2;
+
+  --sl-color-accent-low: #f6ddd4;
+  --sl-color-accent: #b3452c;
+  --sl-color-accent-high: #8f3421;
+}
+
+/* Wide tables scroll inside themselves on a phone. */
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}

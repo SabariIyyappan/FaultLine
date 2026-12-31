@@ -41,9 +41,13 @@ from faultline.schema import (
 class PolicyAdapter(Protocol):
     """A policy that maps observations to action chunks."""
 
-    def identity(self) -> PolicyIdentity: ...
+    def identity(self) -> PolicyIdentity:
+        """Which policy this is: checkpoint, version, device. Must not change between calls."""
+        ...
 
-    def capabilities(self) -> PolicyCapabilities: ...
+    def capabilities(self) -> PolicyCapabilities:
+        """What the policy supports. `faultline adapter check` measures whether it is true."""
+        ...
 
     def channels(self) -> Sequence[ChannelSpec]:
         """Policy-side comparison channels emitted in :attr:`InferenceOutput.channels`."""
@@ -78,15 +82,21 @@ class NativeRandomness(Protocol):
 class EnvAdapter(Protocol):
     """A simulator or robot environment."""
 
-    def identity(self) -> EnvIdentity: ...
+    def identity(self) -> EnvIdentity:
+        """Which benchmark, task, and versions these are. Must not change between calls."""
+        ...
 
-    def capabilities(self) -> EnvCapabilities: ...
+    def capabilities(self) -> EnvCapabilities:
+        """What the environment supports. `faultline adapter check` measures whether it is true."""
+        ...
 
     def channels(self) -> Sequence[ChannelSpec]:
         """Env-side comparison channels emitted in :attr:`StepOutput.channels`."""
         ...
 
-    def perturbation_space(self) -> PerturbationSpace | None: ...
+    def perturbation_space(self) -> PerturbationSpace | None:
+        """The settings FaultLine may change, or ``None`` if there are none."""
+        ...
 
     def recipe(self, point: PerturbationPoint | None) -> ConstructionRecipe:
         """Construction recipe for the nominal scene with ``point`` applied."""
@@ -99,7 +109,9 @@ class EnvAdapter(Protocol):
         """
         ...
 
-    def reset(self, seed: int, initial_state_id: str | None = None) -> Observation: ...
+    def reset(self, seed: int, initial_state_id: str | None = None) -> Observation:
+        """Start an episode. The same arguments must always give the same start."""
+        ...
 
     def step(self, action: Array, perturbation_draws: Array | None = None) -> StepOutput:
         """Advance one step. If ``perturbation_draws`` is given it must be used verbatim."""
@@ -113,7 +125,9 @@ class EnvAdapter(Protocol):
         """Restore a snapshot taken from a model built with the same recipe."""
         ...
 
-    def close(self) -> None: ...
+    def close(self) -> None:
+        """Free the simulator. ``build`` must work again afterwards."""
+        ...
 
 
 class RolloutObserver(Protocol):
@@ -135,11 +149,17 @@ class FailureOracle(Protocol):
 
     name: str
 
-    def reset(self) -> None: ...
+    def reset(self) -> None:
+        """Forget the last episode."""
+        ...
 
-    def observe(self, step: int, output: StepOutput) -> None: ...
+    def observe(self, step: int, output: StepOutput) -> None:
+        """Look at one step."""
+        ...
 
-    def verdict(self, success: bool, termination_reason: str) -> OracleVerdict | None: ...
+    def verdict(self, success: bool, termination_reason: str) -> OracleVerdict | None:
+        """Decide at the end of the episode. ``None`` means nothing worth keeping."""
+        ...
 
 
 class FailureSource(Protocol):
@@ -162,7 +182,9 @@ class Demonstrations(Protocol):
     revision: str | None
     """The exact version of the source, if it has one."""
 
-    def count(self) -> int: ...
+    def count(self) -> int:
+        """How many demonstrations there are."""
+        ...
 
     def write(self, copies: Sequence[DemoCopy], out_dir: Path) -> None:
         """Write one training example per copy. The recorded actions must stay correct."""

@@ -24,14 +24,16 @@ class ChannelLayer(str, Enum):
 class ChannelSpec(Contract):
     """One adapter-declared comparison channel, in causal order."""
 
-    name: str
+    name: str = Field(description="Name used in the recorded channels.")
     layer: ChannelLayer | None = Field(
         default=None, description="Causal layer; channels without one cannot be substituted."
     )
     order: int = Field(ge=0, description="Causal position; lower is earlier in the step.")
     side: str = Field(description="'env' or 'policy': which capture point produces it.")
-    units: str | None = None
-    default_tolerance: float = Field(ge=0.0)
+    units: str | None = Field(default=None, description="Unit of the values, for display.")
+    default_tolerance: float = Field(
+        ge=0.0, description="Largest difference that still counts as equal without a calibration."
+    )
     trajectory_tolerance: float | None = Field(
         default=None,
         ge=0.0,

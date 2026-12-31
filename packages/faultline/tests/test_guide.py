@@ -1,4 +1,4 @@
-"""Run the code in docs/connect-your-stack.md so the guide cannot go stale."""
+"""Run the Python examples in the documentation so the guides cannot go stale."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ from faultline.store.index import CapsuleStore
 from .fakes import FakeEnv, FakePolicy
 from .test_recorder import ENV, POLICY
 
-GUIDE = (Path(__file__).parents[3] / "docs/connect-your-stack.md").read_text(encoding="utf-8")
+DOCS = Path(__file__).parents[3] / "website/src/content/docs/docs"
+GUIDE = "\n".join(p.read_text(encoding="utf-8") for p in sorted(DOCS.glob("guides/*.md")))
 EXAMPLES: dict[str, str] = dict(
     re.findall(r"<!-- example: (\S+) -->\n```python\n(.*?)```", GUIDE, flags=re.DOTALL)
 )
@@ -73,6 +74,7 @@ def test_every_example_is_tested() -> None:
         "random-policy",
         "for-stack",
         "demonstrations",
+        "perturbation-space",
     }
 
 
@@ -150,6 +152,11 @@ def test_demonstrations_example() -> None:
     assert demonstrations.count() == 2
     demonstrations.write([DemoCopy(1, {}), DemoCopy(1, {"light": 0.5})], Path())
     assert saved == {"00000": (2.0, "right"), "00001": (1.0, "right")}
+
+
+def test_perturbation_space_example() -> None:
+    space = _run("perturbation-space")["SPACE"]
+    assert space.nominal_point().values == {"light": 1.0, "camera_dx": 0.0}
 
 
 def test_guide_explains_every_check() -> None:

@@ -9,7 +9,7 @@ export const site = {
   repo: "https://github.com/SabariIyyappan/FaultLine",
   status: "v0.3 alpha",
   license: "Apache-2.0",
-  docs: "https://github.com/SabariIyyappan/FaultLine/blob/main/docs/connect-your-stack.md",
+  docs: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/docs/`,
   results: "https://github.com/SabariIyyappan/FaultLine/blob/main/docs/results/drift-bench.md",
   comparison: "https://github.com/SabariIyyappan/FaultLine/blob/main/docs/results/pusht-data-comparison.md",
   gate: "https://github.com/SabariIyyappan/FaultLine/blob/main/docs/results/pusht-gate.md",

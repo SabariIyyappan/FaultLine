@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "astro dev",
     "check": "astro check",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-links.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/pixelify-sans": "^5.3.1",

@@ -2,6 +2,8 @@
 
 **Replayable failure capsules for learned robot policies.**
 
+**[Documentation](https://sabariiyyappan.github.io/FaultLine/docs/)** · [Install](https://sabariiyyappan.github.io/FaultLine/docs/install/) · [Quickstart](https://sabariiyyappan.github.io/FaultLine/docs/quickstart/) · [Tutorial](https://sabariiyyappan.github.io/FaultLine/docs/tutorial/) · [Commands](https://sabariiyyappan.github.io/FaultLine/docs/reference/commands/)
+
 ![Three robot-arm runs side by side. The original failure times out, a rerun from the seed succeeds, and a rerun from the capsule times out exactly as the original did.](docs/assets/faultline-clip.gif)
 
 A robot policy fails during evaluation. Someone saves the seed. Later the same seed passes, and the
@@ -32,30 +34,19 @@ rollout fails ─► capture capsule ─► action replay ─► policy rerun �
 
 ## Quickstart
 
+With [uv](https://docs.astral.sh/uv/), from a clone of this repository. No GPU needed:
+
 ```bash
 uv sync
-uv run faultline adapter check --stack mujoco-toy          # measure what the stack really supports
-uv run faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20
+uv run faultline capture --stack mujoco-toy -p camera_dx=0.03 --episodes 20   # catch some failures
 uv run faultline list
-uv run faultline replay <capsule>                         # action replay: exact?
-uv run faultline rerun <capsule> --fresh-noise -n 30 --reference-rate 0.05
-uv run faultline baseline --stack mujoco-toy              # how often do clean episodes fail?
-uv run faultline validate <capsule>                       # is this failure more than chance?
-uv run faultline minimize <capsule>                       # which perturbations does it need?
-uv run faultline promote <capsule> --name my-case         # keep it as a regression case
-uv run faultline calibrate --stack mujoco-toy             # per-channel noise floors on this machine
-uv run faultline diff <capsule>                           # where and why reproduction diverged
+uv run faultline rerun <capsule> --seed-only -n 10                            # the seed often loses it
+uv run faultline rerun <capsule>                                              # the capsule brings it back
 ```
 
-After training a new checkpoint for promoted capsules:
-
-```bash
-uv run faultline repair plan my-case --train red=0.45:1.0 --held-out blue:blue=0.5 --out plan.json
-uv run faultline verify plan.json --checkpoint <new checkpoint>   # old and new side by side
-uv run faultline gate --stack mujoco-toy --checkpoint <later checkpoint>   # is a fixed failure back?
-```
-
-Capsule references accept a full ID, a unique prefix of at least six characters, or an alias.
+The [quickstart](https://sabariiyyappan.github.io/FaultLine/docs/quickstart/) explains each step and how to install without cloning. The
+[tutorial](https://sabariiyyappan.github.io/FaultLine/docs/tutorial/) takes one failure all the way: is it more than chance, what causes it, training data, old and
+new policy side by side, and a gate that keeps it fixed.
 
 ## What works today
 
@@ -69,8 +60,8 @@ Capsule references accept a full ID, a unique prefix of at least six characters,
 | Divergence diagnosis | `calibrate`, `diff` | Causal-order first divergence, confirmed by substituting the original values |
 | Validation | `baseline`, `validate` | Fresh-noise reruns and exact tests against the clean failure rate |
 | Minimization and promotion | `minimize`, `promote`, `retire` | Finds the perturbation a failure needs, then keeps it as a named case |
-| Training data and comparison | `repair`, `verify`, `accept` | [Prepares training data](docs/connect-your-stack.md#prepare-training-data) from your demonstrations; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
-| Release gate | `gate` | Reruns accepted fixes, reports clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](docs/connect-your-stack.md#gate-new-checkpoints) ([PushT](docs/results/pusht-gate.md)) |
+| Training data and comparison | `repair`, `verify`, `accept` | [Prepares training data](https://sabariiyyappan.github.io/FaultLine/docs/guides/prepare-training-data/) from your demonstrations; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
+| Release gate | `gate` | Reruns accepted fixes, reports clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](https://sabariiyyappan.github.io/FaultLine/docs/guides/gate-in-ci/) ([PushT](docs/results/pusht-gate.md)) |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
 | Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 
@@ -90,19 +81,12 @@ with recorder.episode(observation=obs, seed=7) as episode:
     episode.end(success=success)
 ```
 
-**Start here: [Connect your own stack](docs/connect-your-stack.md).** `faultline adapter new my-robot`
+**Start here: [Record failures from your test loop](https://sabariiyyappan.github.io/FaultLine/docs/guides/record-failures/).** `faultline adapter new my-robot`
 creates a working adapter package to edit.
 
-FaultLine's core never imports a simulator or model library. A stack is an `EnvAdapter`, a
-`PolicyAdapter`, and optional `FailureOracle`s, registered under the `faultline.stacks` entry point:
-
-```toml
-[project.entry-points."faultline.stacks"]
-my-robot = "my_company.faultline_stack:make_stack"
-```
-
-Run `faultline adapter check --stack my-robot` to see which reproduction levels your stack can
-honestly reach. [`packages/faultline-mujoco`](packages/faultline-mujoco) is a complete example.
+To get replays and everything after them, [connect your stack](https://sabariiyyappan.github.io/FaultLine/docs/guides/connect-your-stack/) with two small adapters.
+FaultLine's core never imports a simulator or model library, and `faultline adapter check` measures what your stack can
+honestly reproduce.
 
 ## Principles
 
@@ -142,7 +126,7 @@ check that a restore really works, or find where a rerun first diverged.
 | `packages/faultline-lerobot` | Adapter for LeRobot policies such as SmolVLA |
 | `packages/faultline-libero` | Adapter for LIBERO, and the SmolVLA + LIBERO stack |
 | `packages/faultline-pusht` | Adapter for PushT, and the Diffusion Policy + PushT stack |
-| `docs/connect-your-stack.md` | Guide for connecting your own policy and simulator |
+| `website` | The website and the documentation (`src/content/docs`) |
 | `docs/results` | Published experiment results with raw JSON |
 | `docs/adr` | Architecture decision records |
 | `schemas` | Generated JSON Schemas for the public contracts |

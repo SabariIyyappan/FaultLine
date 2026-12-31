@@ -95,6 +95,7 @@
       "properties": {
         "build_time_perturbations": {
           "default": false,
+          "description": "Perturbations are applied when the scene is built.",
           "title": "Build Time Perturbations",
           "type": "boolean"
         },
@@ -115,6 +116,7 @@
         },
         "step_perturbations": {
           "default": false,
+          "description": "Perturbations draw random numbers during steps.",
           "title": "Step Perturbations",
           "type": "boolean"
         }
@@ -132,6 +134,7 @@
       "description": "Everything needed to know which environment and task a rollout ran in.",
       "properties": {
         "benchmark": {
+          "description": "Benchmark or simulator name.",
           "title": "Benchmark",
           "type": "string"
         },
@@ -145,6 +148,7 @@
             }
           ],
           "default": null,
+          "description": "Seed of the environment, if fixed.",
           "title": "Env Seed"
         },
         "image_digest": {
@@ -170,6 +174,7 @@
             }
           ],
           "default": null,
+          "description": "Fixed starting scene, if any.",
           "title": "Initial State Id"
         },
         "reset_mode": {
@@ -195,9 +200,11 @@
             }
           ],
           "default": null,
+          "description": "Group of tasks within the benchmark.",
           "title": "Suite"
         },
         "task": {
+          "description": "Task name.",
           "title": "Task",
           "type": "string"
         },
@@ -211,6 +218,7 @@
             }
           ],
           "default": null,
+          "description": "Version of the task, if any.",
           "title": "Task Version"
         },
         "versions": {
@@ -270,7 +278,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "How many actions are predicted and executed at a time."
         },
         "checkpoint": {
           "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
@@ -281,6 +290,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/JsonValue"
           },
+          "description": "Settings that change what the policy does.",
           "title": "Config",
           "type": "object"
         },

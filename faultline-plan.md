@@ -480,7 +480,7 @@ Level 1 shows value before anyone writes an adapter. A capsule recorded with ide
 5. Replay and rerun captured failures.
 6. Optionally connect the trainer.
 
-`docs/connect-your-stack.md` walks through steps 1 to 5.
+The [documentation](https://sabariiyyappan.github.io/FaultLine/docs/) walks through these steps.
 
 ### What stays private
 
@@ -743,7 +743,7 @@ Capture, capsule store, action replay, policy rerun, divergence, calibration, an
 
 ### 2. Connect (done)
 
-The Level 1 recorder, a starter template (`faultline adapter new`), and the guide `docs/connect-your-stack.md`.
+The Level 1 recorder, a starter template (`faultline adapter new`), and a guide, now part of the [documentation](https://sabariiyyappan.github.io/FaultLine/docs/).
 
 ### 3. Prove it on a second stack (done)
 

@@ -27,6 +27,8 @@ uv run pytest
 - **Contracts are reviewed changes.** Changes to the capsule schema, adapter protocols, reproduction
   levels, divergence reports, or lifecycle states need an ADR or RFC and regenerated JSON Schemas.
 - **Capsules are untrusted input.** Never add a format that can execute code when loaded.
+- **Documentation with every feature.** Pages are in `website/src/content/docs/docs`. A test fails if a command is in no
+  guide. After changing a command or a public class, run `uv run python scripts/docs_reference.py`.
 - **Evidence with every feature.** Each change ships with tests or a reproducible fixture.
 - **Upstream first.** If a hook belongs in an open-source dependency such as LeRobot or LIBERO,
   propose it there and keep only a thin shim here.
