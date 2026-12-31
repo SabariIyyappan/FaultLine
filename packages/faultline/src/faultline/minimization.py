@@ -10,8 +10,8 @@ from pydantic import JsonValue
 
 from faultline.adapters import EpisodeSpec
 from faultline.capture import CaptureSession, describe_adapters
-from faultline.experiments.journal import Journal
 from faultline.ids import content_id, short_id
+from faultline.journal import Journal
 from faultline.replay.evidence import capsule_oracle
 from faultline.rollout import RolloutControl, rollout
 from faultline.schema import (

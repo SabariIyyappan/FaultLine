@@ -13,7 +13,7 @@ from faultline.cli import app
 ROOT = Path(__file__).parents[3]
 DOCS = ROOT / "website/src/content/docs/docs"
 PAGES = {str(p.relative_to(DOCS)): p.read_text(encoding="utf-8") for p in DOCS.rglob("*.md")}
-DEVELOPMENT = ("version", "schema ", "bench ", "experiment ")
+DEVELOPMENT = ("version", "schema ")
 """Commands for FaultLine's own development. The reference is enough for them."""
 
 

@@ -1,4 +1,4 @@
-"""Compare two traces channel by channel and classify the reproduction level (plan section 6)."""
+"""Compare two traces channel by channel and classify the reproduction level."""
 
 from __future__ import annotations
 

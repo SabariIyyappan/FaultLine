@@ -1,7 +1,7 @@
-"""The local capsule store: capsule directories plus a SQLite index (plan section 13).
+"""The local capsule store: capsule directories plus a SQLite index.
 
 Capsule evidence is immutable and lives on disk. Mutable facts about capsules (lifecycle state,
-aliases, links, reproduction attempts) live in SQLite and reference capsules by ID.
+aliases, reproduction attempts) live in SQLite and reference capsules by ID.
 
 Keep the database on a local filesystem. Do not place it on network or sync drives such as
 Google Drive; copy committed capsule directories there instead.
@@ -354,26 +354,7 @@ class CapsuleStore:
             for row in rows
         ]
 
-    # ------------------------------------------------------------------ links and attempts
-    def link(self, src_ref: str, dst: str, kind: str) -> None:
-        """Link a capsule to another capsule, checkpoint, dataset, or run (by opaque ID)."""
-        with self._tx():
-            self._db.execute(
-                "INSERT OR IGNORE INTO links (src, dst, kind, created_at) VALUES (?, ?, ?, ?)",
-                (self.resolve(src_ref), dst, kind, _now()),
-            )
-
-    def links(self, ref: str, kind: str | None = None) -> list[tuple[str, str]]:
-        query = "SELECT dst, kind FROM links WHERE src = ?"
-        params: tuple[str, ...] = (self.resolve(ref),)
-        if kind is not None:
-            query += " AND kind = ?"
-            params = (*params, kind)
-        return [
-            (row["dst"], row["kind"])
-            for row in self._db.execute(query + " ORDER BY created_at", params)
-        ]
-
+    # ------------------------------------------------------------------ attempts
     def record_attempt(self, result: ReproductionResult) -> int:
         capsule_id = self.resolve(result.capsule_id)
         with self._tx():

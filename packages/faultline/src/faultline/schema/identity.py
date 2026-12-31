@@ -1,4 +1,4 @@
-"""Policy and environment identity (plan section 5.1 and 5.2)."""
+"""Policy and environment identity."""
 
 from __future__ import annotations
 

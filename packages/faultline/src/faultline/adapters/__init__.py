@@ -1,16 +1,12 @@
-"""Adapter contracts and runtime types (plan section 12)."""
+"""Adapter contracts and runtime types."""
 
 from faultline.adapters.protocols import (
-    ArtifactStore,
     Demonstrations,
     EnvAdapter,
     FailureOracle,
-    FailureSource,
-    NativeRandomness,
     PolicyAdapter,
     RepairBackend,
     RolloutObserver,
-    Tracker,
 )
 from faultline.adapters.types import (
     Array,
@@ -26,16 +22,13 @@ from faultline.adapters.types import (
 
 __all__ = [
     "Array",
-    "ArtifactStore",
     "DemoCopy",
     "Demonstrations",
     "EnvAdapter",
     "EpisodeContext",
     "EpisodeSpec",
     "FailureOracle",
-    "FailureSource",
     "InferenceOutput",
-    "NativeRandomness",
     "Observation",
     "OracleVerdict",
     "PolicyAdapter",
@@ -43,5 +36,4 @@ __all__ = [
     "RolloutObserver",
     "Snapshot",
     "StepOutput",
-    "Tracker",
 ]

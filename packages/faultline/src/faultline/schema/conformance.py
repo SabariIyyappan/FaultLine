@@ -1,4 +1,4 @@
-"""Adapter conformance report (plan section 12.6)."""
+"""Adapter conformance report."""
 
 from __future__ import annotations
 

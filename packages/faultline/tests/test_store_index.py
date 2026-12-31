@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from faultline.adapters import ArtifactStore
 from faultline.schema import (
     AttemptKind,
     CapsuleManifest,
@@ -14,7 +13,6 @@ from faultline.schema import (
     ReproductionLevel,
     ReproductionResult,
 )
-from faultline.store.artifacts import LocalArtifactStore
 from faultline.store.capsule import CapsuleDraft, write_capsule
 from faultline.store.errors import AmbiguousCapsuleRefError, CapsuleNotFoundError
 from faultline.store.index import CapsuleStore
@@ -94,9 +92,6 @@ def test_attempts_and_links(store: CapsuleStore, manifest: CapsuleManifest) -> N
     )
     store.record_attempt(result)
     assert store.attempts(capsule_id) == [result]
-    store.link(capsule_id, "hf://org/repaired-ckpt", "repaired_by")
-    store.link(capsule_id, "hf://org/repaired-ckpt", "repaired_by")
-    assert store.links(capsule_id) == [("hf://org/repaired-ckpt", "repaired_by")]
 
 
 def test_store_survives_reopen(tmp_path: Path, manifest: CapsuleManifest) -> None:
@@ -117,16 +112,3 @@ def test_import_external_capsule(
     assert imported.capsule_id == external.capsule_id
     assert store.import_capsule(external.path).capsule_id == imported.capsule_id
     assert store.state(imported.capsule_id) is S.CANDIDATE
-
-
-def test_local_artifact_store(tmp_path: Path) -> None:
-    artifacts: ArtifactStore = LocalArtifactStore(tmp_path / "artifacts")  # structural check
-    source = tmp_path / "video.mp4"
-    source.write_bytes(b"mp4")
-    uri = artifacts.put(source, "runs/r1/video.mp4")
-    assert uri.startswith("file://")
-    assert artifacts.exists("runs/r1/video.mp4")
-    out = artifacts.get("runs/r1/video.mp4", tmp_path / "out.mp4")
-    assert out.read_bytes() == b"mp4"
-    with pytest.raises(ValueError, match="invalid"):
-        artifacts.put(source, "../escape")

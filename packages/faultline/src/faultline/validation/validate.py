@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pydantic import JsonValue
 
 from faultline.capabilities import cap_level
-from faultline.experiments.journal import Journal
 from faultline.ids import content_id, short_id
+from faultline.journal import Journal
 from faultline.oracles import TaskOutcomeOracle
 from faultline.replay import policy_rerun, prepare, require_policy_rerun
 from faultline.replay.evidence import samples_noise

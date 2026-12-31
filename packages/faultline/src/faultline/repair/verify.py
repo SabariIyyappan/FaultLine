@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pydantic import JsonValue
 
 from faultline.adapters import EpisodeSpec
-from faultline.experiments.journal import Journal
 from faultline.ids import content_id, short_id
+from faultline.journal import Journal
 from faultline.repair.plan import READY
 from faultline.rollout import NullObserver, RolloutControl, rollout
 from faultline.schema import (

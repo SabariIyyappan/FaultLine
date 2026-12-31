@@ -421,7 +421,7 @@ faultline adapter check --stack TEXT [options]
 
 ## For FaultLine's own development
 
-You will rarely need these. They measure FaultLine itself and publish its file formats.
+You will rarely need these.
 
 ### `faultline version`
 
@@ -443,91 +443,3 @@ faultline schema export [options]
 | --- | --- | --- |
 | `--out` PATH | Directory to write schemas to. | `schemas` |
 | `--check` | Fail if checked-in schemas are stale. | off |
-
-### `faultline bench capture`
-
-Report capture overhead and bytes per capsule for a stack.
-
-```bash
-faultline bench capture --stack TEXT [options]
-```
-
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `--stack` TEXT | Installed stack name. | required |
-| `--episodes` NUMBER | Number of episodes. | `20` |
-| `--seed` NUMBER | Seed of the first episode. | `0` |
-| `--recorder` | Measure the recorder in a plain test loop. | off |
-
-### `faultline experiment reproduction`
-
-Compare reproduction from capsules with reproduction from seeds.
-
-```bash
-faultline experiment reproduction --stack TEXT [options]
-```
-
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `--stack` TEXT | Installed stack name. | required |
-| `--store` PATH | Capsule store directory (env: FAULTLINE_STORE). | `.faultline` |
-| `--clean-episodes` NUMBER | Clean episodes for the reference failure rate. | `100` |
-| `--discovery-episodes` NUMBER | Episodes with random perturbations. | `100` |
-| `--attempts` NUMBER | Reruns per arm per capsule. | `10` |
-| `--max-capsules` NUMBER | Capsules evaluated per pool. | `20` |
-| `--seed` NUMBER | Seed of the first episode. | `0` |
-| `--resume` | Continue an interrupted run with the same settings. | off |
-| `--out` PATH | Write the JSON report here. |  |
-
-### `faultline experiment drift-capture`
-
-Capture the drift bench's failures on the reference setup, with native noise.
-
-```bash
-faultline experiment drift-capture --stack TEXT [options]
-```
-
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `--stack` TEXT | Installed stack name. | required |
-| `--store` PATH | Capsule store directory (env: FAULTLINE_STORE). | `.faultline` |
-| `--failures` NUMBER | Failures to capture. | `12` |
-| `--max-episodes` NUMBER | Stop after this many episodes. | `200` |
-| `--seed` NUMBER | Seed of the first episode. | `0` |
-| `--async-delays` TEXT | Async inference with arrival delays LOW-HIGH, in steps. |  |
-| `--resume` | Continue an interrupted capture. | off |
-
-### `faultline experiment drift`
-
-Rerun the captured failures on this setup, for every arm of the drift bench.
-
-```bash
-faultline experiment drift --stack TEXT --condition TEXT [options]
-```
-
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `--stack` TEXT | Installed stack name. | required |
-| `--condition` TEXT | Label of the setup this run is on. | required |
-| `--store` PATH | Capsule store directory (env: FAULTLINE_STORE). | `.faultline` |
-| `--attempts` NUMBER | Fresh-noise reruns in arms A and B; 0 skips both arms. | `3` |
-| `--async-delays` TEXT | Use the async capture with delays LOW-HIGH, in steps. |  |
-| `--resume` | Continue an interrupted run. | off |
-| `--out` PATH | Write the JSON report here. |  |
-
-### `faultline experiment drift-bugs`
-
-Plant each known bug and check who names its layer: FaultLine or a plain diff.
-
-```bash
-faultline experiment drift-bugs --stack TEXT [options]
-```
-
-| Option | Meaning | Default |
-| --- | --- | --- |
-| `--stack` TEXT | Installed stack name. | required |
-| `--store` PATH | Capsule store directory (env: FAULTLINE_STORE). | `.faultline` |
-| `--bug` TEXT | Only this bug; repeatable. |  |
-| `--per-bug` NUMBER | Failures per bug. | `3` |
-| `--resume` | Continue an interrupted run. | off |
-| `--out` PATH | Write the JSON report here. |  |

@@ -7,11 +7,11 @@ from typing import Any
 
 import numpy as np
 import pytest
+from plain_loop import run_plain_loop
 from typer.testing import CliRunner
 
 import faultline
 from faultline.adapters import EpisodeSpec
-from faultline.bench import run_plain_loop
 from faultline.cli import app
 from faultline.recorder import EpisodeRecorder, Recorder, RecorderError
 from faultline.replay import UnsupportedReplayError, action_replay, policy_rerun

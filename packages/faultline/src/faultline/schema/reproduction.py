@@ -1,4 +1,4 @@
-"""Reproduction levels and results (plan section 6)."""
+"""Reproduction levels and results."""
 
 from __future__ import annotations
 

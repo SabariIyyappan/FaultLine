@@ -1,4 +1,4 @@
-"""Per-step records produced by the two capture points (plan section 4.1)."""
+"""Per-step records produced by the two capture points."""
 
 from __future__ import annotations
 

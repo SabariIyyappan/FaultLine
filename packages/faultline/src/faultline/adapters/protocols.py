@@ -1,4 +1,4 @@
-"""Adapter contracts (plan section 12.2).
+"""Adapter contracts.
 
 FaultLine's core talks to every policy, environment, runner, and backend only through these
 protocols. First-party adapters receive no private APIs.
@@ -6,7 +6,7 @@ protocols. First-party adapters receive no private APIs.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -16,7 +16,6 @@ from faultline.adapters.types import (
     Array,
     DemoCopy,
     EpisodeContext,
-    EpisodeSpec,
     InferenceOutput,
     Observation,
     OracleVerdict,
@@ -64,18 +63,6 @@ class PolicyAdapter(Protocol):
     def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
         """Predict an action chunk. If ``stochastic_input`` is given it must be used verbatim."""
         ...
-
-
-@runtime_checkable
-class NativeRandomness(Protocol):
-    """Optional: draw noise the way the policy's own library does, without FaultLine's generator.
-
-    Used to measure what a team gets from saving only a seed. After ``seed_native(seed)``,
-    ``infer(observation, None)`` draws its noise from the library's own generator, on the device
-    the model runs on, and reports what it drew in :attr:`InferenceOutput.stochastic_input`.
-    """
-
-    def seed_native(self, seed: int) -> None: ...
 
 
 @runtime_checkable
@@ -162,14 +149,6 @@ class FailureOracle(Protocol):
         ...
 
 
-class FailureSource(Protocol):
-    """Produces candidate rollouts: discovery search, external tools, logs, bug reports."""
-
-    name: str
-
-    def candidates(self) -> Iterable[EpisodeSpec]: ...
-
-
 class Demonstrations(Protocol):
     """A team's recordings of the task done correctly, for training data (ADR 0018).
 
@@ -197,23 +176,3 @@ class RepairBackend(Protocol):
     def train(self, plan: RepairPlan, data_dir: Path, out_dir: Path) -> Path:
         """Train on data from `faultline repair prepare` and return the new checkpoint's directory."""
         ...
-
-
-class Tracker(Protocol):
-    """Backend-neutral experiment tracking (W&B, MLflow, internal)."""
-
-    def log_metrics(self, metrics: Mapping[str, float], step: int | None = None) -> None: ...
-
-    def log_artifact(self, path: Path, name: str) -> None: ...
-
-    def close(self) -> None: ...
-
-
-class ArtifactStore(Protocol):
-    """Backend-neutral storage for large artifacts (local disk, S3, GCS, internal)."""
-
-    def put(self, local_path: Path, key: str) -> str: ...
-
-    def get(self, key: str, destination: Path) -> Path: ...
-
-    def exists(self, key: str) -> bool: ...

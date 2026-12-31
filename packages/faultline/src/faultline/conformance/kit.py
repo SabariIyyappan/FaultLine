@@ -1,4 +1,4 @@
-"""Adapter conformance kit (plan section 12.6).
+"""Adapter conformance kit.
 
 Declared capabilities are verified, not trusted. Each check exercises one promise an adapter makes
 and the kit reports the *measured* capability set: a declared capability whose check fails is

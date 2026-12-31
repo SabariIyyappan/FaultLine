@@ -1,4 +1,4 @@
-"""Measure per-channel noise floors and derive tolerances (plan section 4.4)."""
+"""Measure per-channel noise floors and derive tolerances."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Action replay, policy rerun, and seed-only reruns of a capsule (plan sections 4.3 and 6)."""
+"""Action replay, policy rerun, and seed-only reruns of a capsule."""
 
 from __future__ import annotations
 

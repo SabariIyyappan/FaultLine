@@ -1,4 +1,4 @@
-"""Content addressing for capsules and artifacts (plan section 4.2, ADR 0003).
+"""Content addressing for capsules and artifacts (ADR 0003).
 
 A capsule ID is the SHA-256 of the canonical JSON encoding of its manifest. Because the manifest
 references every artifact by SHA-256, identical evidence always yields the same ID and any change

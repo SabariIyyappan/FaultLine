@@ -11,6 +11,13 @@ All notable changes to FaultLine are documented here. The format follows
 - [Documentation](https://sabariiyyappan.github.io/FaultLine/docs/): install, quickstart, a tutorial from a failure to a guarded fix, task guides, concepts, and a
   reference that is generated from the code. It replaces `docs/connect-your-stack.md`.
 
+### Removed
+
+- The `experiment` and `bench` commands, which only produced FaultLine's own evidence. Install v0.3.0 to repeat a
+  published experiment (ADR 0019).
+- From the Python API: `NativeRandomness`, `FailureSource`, `Tracker`, `ArtifactStore`, `LocalArtifactStore`, and the
+  store's `link` and `links`. No command used them. File formats are unchanged.
+
 ### Fixed
 
 - A wrong capsule ID, plan file, `list --state`, or `capture -p` setting now gives a one-line message and exit code 2.

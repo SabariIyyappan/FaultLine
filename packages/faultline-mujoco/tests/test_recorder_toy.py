@@ -6,9 +6,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from plain_loop import run_plain_loop
 
 from faultline.adapters import EpisodeSpec
-from faultline.bench import run_plain_loop
 from faultline.capture import CaptureSession, describe_adapters
 from faultline.recorder import Recorder
 from faultline.replay import action_replay, policy_rerun

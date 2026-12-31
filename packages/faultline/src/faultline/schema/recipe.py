@@ -1,4 +1,4 @@
-"""Construction recipe: how to rebuild the simulator model (plan section 5.3)."""
+"""Construction recipe: how to rebuild the simulator model."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Capture sessions: observe rollouts and persist failures as capsules (plan section 4.1)."""
+"""Capture sessions: observe rollouts and persist failures as capsules."""
 
 from __future__ import annotations
 

@@ -112,7 +112,7 @@
       "type": "object"
     },
     "ChannelLayer": {
-      "description": "Causal layer of a channel (plan section 4.4), used to localise and confirm divergence.",
+      "description": "Causal layer of a channel, used to localise and confirm divergence.",
       "enum": [
         "scene_state",
         "robot_object_state",

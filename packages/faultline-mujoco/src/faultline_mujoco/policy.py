@@ -64,7 +64,6 @@ class ToyVisionPolicy:
             self.min_contrast = float(weights["min_contrast"])
             self._checkpoint = chosen
             self._content_hash = hashlib.sha256(data).hexdigest()
-        self._native: np.random.Generator | None = None
         self._scale = meters_per_pixel()
 
     def identity(self) -> PolicyIdentity:
@@ -111,13 +110,10 @@ class ToyVisionPolicy:
         ]
 
     def reset(self) -> None:
-        self._native = None
+        pass
 
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array:
         return rng.standard_normal((CHUNK_SIZE, 2))
-
-    def seed_native(self, seed: int) -> None:
-        self._native = np.random.default_rng(seed)
 
     def perceive(self, image: NDArray[np.uint8]) -> NDArray[np.float64]:
         """Return ``[detected, u, v, x, y]`` from the image using nominal calibration."""
@@ -136,8 +132,6 @@ class ToyVisionPolicy:
     def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
         if stochastic_input is not None:
             noise = np.asarray(stochastic_input)
-        elif self._native is not None:
-            noise = self._native.standard_normal((CHUNK_SIZE, 2))
         else:
             noise = np.zeros((CHUNK_SIZE, 2))
         percept = self.perceive(np.asarray(observation.arrays["image"]))

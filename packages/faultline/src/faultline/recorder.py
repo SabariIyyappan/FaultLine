@@ -1,4 +1,4 @@
-"""Record failures from a test loop you already have (plan section 10, ADR 0008).
+"""Record failures from a test loop you already have (ADR 0008).
 
 The loop keeps control. It tells a :class:`Recorder` when an episode starts, when the policy is
 asked for actions, after each environment step, and how the episode ended::

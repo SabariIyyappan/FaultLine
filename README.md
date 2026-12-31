@@ -63,7 +63,6 @@ new policy side by side, and a gate that keeps it fixed.
 | Training data and comparison | `repair`, `verify`, `accept` | [Prepares training data](https://sabariiyyappan.github.io/FaultLine/docs/guides/prepare-training-data/) from your demonstrations; you train; old and new checkpoint side by side on the same episodes; your team decides ([does the data help?](docs/results/pusht-data-comparison.md)) |
 | Release gate | `gate` | Reruns accepted fixes, reports clean episodes; passed, blocked, or cannot tell; also a [GitHub Action](https://sabariiyyappan.github.io/FaultLine/docs/guides/gate-in-ci/) ([PushT](docs/results/pusht-gate.md)) |
 | Adapter conformance | `adapter check` | Measures capabilities instead of trusting declarations; gates CI |
-| Evidence | `experiment reproduction` | Capsule vs seed-only reproduction ([toy](docs/results/toy-reproduction-v0.1.md), [SmolVLA on LIBERO](docs/results/libero-smolvla-reproduction-seed0.md), [Diffusion Policy on PushT](docs/results/pusht-diffusion.md)) |
 
 ## Bring your own stack
 

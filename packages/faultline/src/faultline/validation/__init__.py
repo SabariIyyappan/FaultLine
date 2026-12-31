@@ -1,4 +1,4 @@
-"""Decide which captured failures are more than chance (plan section 4.5, ADR 0012)."""
+"""Decide which captured failures are more than chance (ADR 0012)."""
 
 from faultline.validation.baseline import baseline_mismatch, measure_baseline
 from faultline.validation.rule import decide, false_verdict_rates, sequential_p_value, threshold

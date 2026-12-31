@@ -1,4 +1,4 @@
-"""Adapter conformance kit: verify what adapters declare (plan section 12.6)."""
+"""Adapter conformance kit: verify what adapters declare."""
 
 from faultline.conformance.hints import HINTS
 from faultline.conformance.kit import (

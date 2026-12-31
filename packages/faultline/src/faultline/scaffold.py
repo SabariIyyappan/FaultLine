@@ -1,4 +1,4 @@
-"""Create a starter adapter package that runs as generated (plan section 10)."""
+"""Create a starter adapter package that runs as generated."""
 
 from __future__ import annotations
 

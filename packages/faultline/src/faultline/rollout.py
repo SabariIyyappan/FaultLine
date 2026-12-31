@@ -1,6 +1,6 @@
 """The single rollout loop shared by capture, replay, rerun, and divergence substitution.
 
-FaultLine does not own evaluation for stacks that have a runner (plan section 10). This loop is
+FaultLine does not own evaluation for stacks that have a runner. This loop is
 the minimal reference loop for stacks without one, and the engine behind replay: every replay mode
 is the same loop with different overrides, so replay can never drift from capture.
 """
@@ -55,9 +55,6 @@ class RolloutControl:
     robot keeps executing the previous chunk meanwhile (holding its last action if it runs out),
     and skips the new chunk's actions for the steps that passed. The first chunk arrives at
     once. ``None`` means synchronous inference."""
-    native_noise_seed: int | None = None
-    """Seed the policy's own generator instead (:class:`NativeRandomness`), and let it draw noise
-    itself wherever ``stochastic_input`` supplies none."""
 
 
 @dataclass(frozen=True)
@@ -82,13 +79,6 @@ def rollout(
     recipe = control.recipe or env.recipe(spec.perturbation_point)
     env.build(recipe)
     policy.reset()
-    native = control.native_noise_seed is not None
-    if native:
-        # getattr rather than isinstance, so wrappers that delegate attributes also qualify.
-        seed_native = getattr(policy, "seed_native", None)
-        if not callable(seed_native):
-            raise TypeError("the policy adapter cannot seed its own generator (seed_native)")
-        seed_native(int(control.native_noise_seed or 0))
     observation = env.reset(spec.seed, spec.initial_state_id)
     if control.initial_snapshot is not None:
         observation = env.restore(control.initial_snapshot)
@@ -115,7 +105,7 @@ def rollout(
 
     def draw_noise(chunk_index: int) -> Array | None:
         supplied = control.stochastic_input(chunk_index) if control.stochastic_input else None
-        if supplied is not None or native:
+        if supplied is not None:
             return supplied
         return policy.sample_stochastic_input(noise_rng)
 

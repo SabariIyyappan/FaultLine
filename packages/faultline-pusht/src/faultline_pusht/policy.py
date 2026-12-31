@@ -95,32 +95,11 @@ class PushtPolicy:
         ]
 
     def reset(self) -> None:
-        """`infer` bypasses LeRobot's observation and action queues; only native noise is reset."""
-        self._native: Any = None
+        """Nothing to do: `infer` bypasses LeRobot's observation and action queues."""
 
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array | None:
         """A seed, because DDPM draws new noise at every one of its 100 denoising steps."""
         return rng.integers(0, 2**31, size=1)
-
-    def plant_bug(self, name: str) -> bool:
-        """Planted bugs for `faultline experiment drift-bugs`."""
-        if name != "bfloat16":
-            return False
-        import torch
-
-        self._autocast = torch.bfloat16
-        return True
-
-    def seed_native(self, seed: int) -> None:
-        """Draw noise as a team would without FaultLine: a torch generator on the model's device.
-
-        `infer` then reports every draw (the starting noise and one per denoising step), so a
-        capsule can replay them on any device. The same seed gives other noise on another device.
-        """
-        import torch
-
-        self._model  # noqa: B018 - load first, so the device is settled
-        self._native = torch.Generator(device=self._device).manual_seed(seed)
 
     @cached_property
     def _model(self) -> tuple[Any, Any, Any]:
@@ -151,8 +130,7 @@ class PushtPolicy:
     def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
         import torch
 
-        native = getattr(self, "_native", None)
-        if stochastic_input is None and native is None:
+        if stochastic_input is None:
             raise ValueError("this policy needs a sampler seed")
         policy, preprocess, postprocess = self._model
 
@@ -168,21 +146,15 @@ class PushtPolicy:
         image, state = batch["observation.image"], batch["observation.state"]
 
         model = policy.diffusion
-        precision = getattr(self, "_autocast", None)  # planted bug: lower precision
-        autocast = torch.autocast(
-            device_type=str(self._device).split(":")[0],
-            dtype=precision or torch.float32,
-            enabled=precision is not None,
-        )
-        with torch.no_grad(), autocast:
+        with torch.no_grad():
             condition = model._prepare_global_conditioning(
                 {
                     "observation.state": state[None],  # (batch, steps, 2)
                     "observation.images": image[None, :, None],  # (batch, steps, cameras, C, H, W)
                 }
             )
-            supplied = None if stochastic_input is None else np.asarray(stochastic_input)
-            if supplied is not None and supplied.size == 1:
+            supplied = np.asarray(stochastic_input)
+            if supplied.size == 1:
                 # LeRobot's `predict_action_chunk` accepts the first noise but not a generator for
                 # the noise DDPM adds later, so call the sampler below it. A private CPU generator
                 # drives all draws.
@@ -192,8 +164,7 @@ class PushtPolicy:
                     1, global_cond=condition, generator=generator, noise=noise
                 )
             else:
-                actions, draws = _sample_with_draws(model, condition, supplied, native)
-                stochastic_input = draws
+                actions = _sample_with_draws(model, condition, supplied)
         first = N_OBS_STEPS - 1  # the horizon starts at the oldest observation
         executed = actions[0, first : first + CHUNK_SIZE].float()
         chunk = postprocess(executed).cpu().numpy().astype(np.float64)
@@ -207,15 +178,12 @@ class PushtPolicy:
         )
 
 
-def _sample_with_draws(
-    model: Any, condition: Any, supplied: np.ndarray | None, generator: Any
-) -> tuple[Any, np.ndarray]:
-    """DDPM sampling where every random draw is either given or recorded.
+def _sample_with_draws(model: Any, condition: Any, draws: np.ndarray) -> Any:
+    """DDPM sampling where every random draw is given, for capsules that recorded them all.
 
-    Draw 0 is the starting noise and draw k the noise added at the k-th denoising step. Missing
-    draws come from ``generator``, on the model's device. Diffusers draws the step noise itself, so
-    each step runs with a fixed CPU generator and that known draw is swapped for ours: the result
-    depends only on the inputs and the draws, as replay needs.
+    Draw 0 is the starting noise and draw k the noise added at the k-th denoising step. Diffusers
+    draws the step noise itself, so each step runs with a fixed CPU generator and that known draw is
+    swapped for the recorded one: the result depends only on the inputs and the draws.
     """
     import torch
 
@@ -226,18 +194,11 @@ def _sample_with_draws(
     shape = (1, model.config.horizon, 2)
     scheduler.set_timesteps(model.num_inference_steps)
     timesteps = list(scheduler.timesteps)
-    if supplied is not None and supplied.shape != (len(timesteps), *shape[1:]):
+    if draws.shape != (len(timesteps), *shape[1:]):
         raise ValueError(f"expected draws of shape {(len(timesteps), *shape[1:])}")
+    recorded = torch.from_numpy(np.ascontiguousarray(draws, dtype=np.float32)).to(device)
 
-    def draw(index: int) -> Any:
-        if supplied is not None:
-            return torch.from_numpy(np.ascontiguousarray(supplied[index], dtype=np.float32))[
-                None
-            ].to(device)
-        return torch.randn(shape, generator=generator, device=device, dtype=torch.float32)
-
-    draws = [draw(0)]
-    sample = draws[0]
+    sample = recorded[0][None]
     for index, t in enumerate(timesteps):
         output = model.unet(
             sample, torch.full((1,), t, dtype=torch.long, device=device), global_cond=condition
@@ -246,11 +207,8 @@ def _sample_with_draws(
         stepped = scheduler.step(output, t, sample, generator=known).prev_sample
         if t > 0:
             known_draw = torch.randn(shape, generator=torch.Generator(device="cpu").manual_seed(0))
-            ours = draw(index + 1)
-            draws.append(ours)
             std = scheduler._get_variance(t) ** 0.5
-            sample = stepped.float() + std * (ours - known_draw.to(device))
+            sample = stepped.float() + std * (recorded[index + 1][None] - known_draw.to(device))
         else:
             sample = stepped
-    recorded = torch.cat(draws).cpu().numpy().astype(np.float32)
-    return sample, recorded
+    return sample

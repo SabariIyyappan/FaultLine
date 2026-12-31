@@ -61,13 +61,15 @@ exclude = [
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
 strict = ["packages/faultline/src"]
+extraPaths = ["packages/faultline/tests/support"]
 reportMissingTypeStubs = false
 
 # --------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["packages"]
-# Pure helpers of the adapters outside the workspace lock (ADR 0005).
+# Test helpers, and pure helpers of the adapters outside the workspace lock (ADR 0005).
 pythonpath = [
+  "packages/faultline/tests/support",
   "packages/faultline-lerobot/src",
   "packages/faultline-libero/src",
   "packages/faultline-maniskill/src",
