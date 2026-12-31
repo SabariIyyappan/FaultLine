@@ -28,7 +28,7 @@ const canonical = new URL(root, Astro.site);
       (() => {
         let saved = null;
         try {
-          saved = localStorage.getItem("theme");
+          saved = localStorage.getItem("starlight-theme");
         } catch {}
         const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         const theme = saved === "dark" || saved === "light" ? saved : system;

@@ -13,10 +13,11 @@ function apply(theme: string) {
   dispatchEvent(new Event("themechange"));
 }
 
+// The documentation uses the same key, so one choice holds for the whole site.
 // Storage can be blocked. The choice then lasts only for this visit.
 function saved() {
   try {
-    return localStorage.getItem("theme");
+    return localStorage.getItem("starlight-theme");
   } catch {
     return null;
   }
@@ -26,7 +27,7 @@ toggle.addEventListener("click", () => {
   const theme = root.dataset.theme === "dark" ? "light" : "dark";
   apply(theme);
   try {
-    localStorage.setItem("theme", theme);
+    localStorage.setItem("starlight-theme", theme);
   } catch {}
 });
 
