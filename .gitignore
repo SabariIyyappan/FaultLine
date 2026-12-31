@@ -26,6 +26,7 @@ node_modules/
 .astro/
 
 # OS / editors
+.claude/
 .DS_Store
 .idea/
 .vscode/

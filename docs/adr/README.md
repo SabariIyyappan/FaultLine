@@ -3,6 +3,10 @@
 Each ADR records one significant decision: its context, the decision, alternatives considered, and
 consequences. ADRs are immutable once accepted; a later ADR supersedes an earlier one explicitly.
 
+"Plan section" in an older ADR means the original
+[project plan](https://github.com/SabariIyyappan/FaultLine/blob/v0.3.0/faultline-plan.md), which the short
+[roadmap](../../ROADMAP.md) replaced.
+
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-workspace-layout-and-core-boundary.md) | Workspace layout and core/adapter boundary | Accepted |
