@@ -11,6 +11,11 @@ All notable changes to FaultLine are documented here. The format follows
 - [Documentation](https://sabariiyyappan.github.io/FaultLine/docs/): install, quickstart, a tutorial from a failure to a guarded fix, task guides, concepts, and a
   reference that is generated from the code. It replaces `docs/connect-your-stack.md`.
 
+### Fixed
+
+- A wrong capsule ID, plan file, `list --state`, or `capture -p` setting now gives a one-line message and exit code 2.
+  It printed a Python traceback and ended with 1.
+
 ## [0.3.0] - 2026-12-30
 
 Any connected stack can now prepare training data from its own recordings.

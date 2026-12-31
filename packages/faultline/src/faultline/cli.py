@@ -10,17 +10,38 @@ import uuid
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any, TypeVar
 
 import typer
+from pydantic import BaseModel, ValidationError
+from typer.core import TyperGroup
 
 from faultline import __version__
 
 if TYPE_CHECKING:
+    from faultline.schema import PerturbationPoint
     from faultline.stacks import Stack
+
+_M = TypeVar("_M", bound=BaseModel)
+
+
+class _Commands(TyperGroup):
+    """Say in one line what is wrong with a capsule, in every command, instead of a traceback."""
+
+    def invoke(self, ctx: Any) -> Any:
+        from faultline.store.errors import CapsuleError
+
+        try:
+            return super().invoke(ctx)
+        except CapsuleError as error:
+            # Two of these are KeyErrors, whose str() adds quotes.
+            typer.echo(error.args[0] if error.args else str(error), err=True)
+            raise typer.Exit(code=2) from error
+
 
 app = typer.Typer(
     name="faultline",
+    cls=_Commands,
     help="Capture, replay, and diagnose robot-policy failures as capsules.",
     no_args_is_help=True,
     add_completion=False,
@@ -64,6 +85,37 @@ PerturbOption = Annotated[
     list[str] | None,
     typer.Option("--perturb", "-p", help="Perturbation NAME=VALUE; repeatable."),
 ]
+
+
+def _read_file(path: Path, model: type[_M], source: str) -> _M:
+    """Read a JSON file that ``source`` wrote, or explain why that is not possible."""
+    try:
+        return model.model_validate_json(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        reason = f"cannot read {path}: {error.strerror}"
+    except ValueError as error:
+        reason = f"{path} is not a file from `{source}`"
+        if isinstance(error, ValidationError):
+            first = error.errors()[0]
+            place = ".".join(str(part) for part in first["loc"])
+            reason += f" ({place}: {first['msg']})" if place else f" ({first['msg']})"
+    typer.echo(reason, err=True)
+    raise typer.Exit(code=2)
+
+
+def _perturbation_point(stack: Stack, items: list[str]) -> PerturbationPoint | None:
+    """The ``-p`` options as a point that the stack accepts."""
+    from faultline.campaign import parse_perturbations
+
+    try:
+        point = parse_perturbations(items)
+        space = stack.env.perturbation_space()
+        if point is not None and space is not None:
+            space.validate_point(point)
+    except ValueError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(code=2) from error
+    return point
 
 
 @app.callback()
@@ -133,7 +185,7 @@ def capture(
     eval_id: Annotated[str | None, typer.Option(help="Evaluation id; default random.")] = None,
 ) -> None:
     """Run episodes on a stack and capture flagged rollouts as capsules."""
-    from faultline.campaign import episode_specs, parse_perturbations
+    from faultline.campaign import episode_specs
     from faultline.capture import CaptureSession, describe_adapters
     from faultline.conformance import report_applies
     from faultline.ids import short_id
@@ -141,7 +193,7 @@ def capture(
     from faultline.store.index import CapsuleStore
 
     loaded = _load_stack(stack)
-    point = parse_perturbations(perturb or [])
+    point = _perturbation_point(loaded, perturb or [])
     specs = episode_specs(
         count=episodes,
         base_seed=seed,
@@ -201,8 +253,14 @@ def list_capsules(
     from faultline.schema import LifecycleState
     from faultline.store.index import CapsuleStore
 
+    try:
+        wanted = LifecycleState(state) if state else None
+    except ValueError as error:
+        known = ", ".join(s.value for s in LifecycleState)
+        typer.echo(f"no state {state!r}. The states are: {known}", err=True)
+        raise typer.Exit(code=2) from error
     with CapsuleStore(store) as capsule_store:
-        rows = capsule_store.list(state=LifecycleState(state) if state else None, limit=limit)
+        rows = capsule_store.list(state=wanted, limit=limit)
     for row in rows:
         typer.echo(
             f"{short_id(row.capsule_id)}  {row.state.value:<10} {row.task:<14} "
@@ -654,7 +712,6 @@ def repair_plan(
     from faultline.campaign import parse_perturbations
     from faultline.ids import content_id
     from faultline.repair import RepairPlanError, make_plan
-    from faultline.schema import PerturbationPoint
     from faultline.store.index import CapsuleStore
 
     loaded: Stack | None = None
@@ -700,7 +757,7 @@ def repair_prepare(
     from faultline.repair import PrepareError, prepare_data
     from faultline.schema import RepairPlan
 
-    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    plan = _read_file(plan_file, RepairPlan, "faultline repair plan")
     stack = _load_stack(plan.stack)
     try:
         if stack.demonstrations is None:
@@ -730,7 +787,7 @@ def repair_train(
     """Hand the data to the stack's trainer. Any other trainer works too; see `faultline verify`."""
     from faultline.schema import RepairPlan
 
-    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+    plan = _read_file(plan_file, RepairPlan, "faultline repair plan")
     backend = _load_stack(plan.stack).repair
     if backend is None:
         typer.echo(
@@ -759,10 +816,8 @@ def verify(
     from faultline.schema import RepairLineage, RepairPlan
     from faultline.store.index import CapsuleStore
 
-    plan = RepairPlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
-    source = (
-        RepairLineage.model_validate_json(lineage.read_text(encoding="utf-8")) if lineage else None
-    )
+    plan = _read_file(plan_file, RepairPlan, "faultline repair plan")
+    source = _read_file(lineage, RepairLineage, "faultline repair prepare") if lineage else None
     stacks: list[Stack] = []
     try:
         stacks.append(_load_stack(plan.stack))

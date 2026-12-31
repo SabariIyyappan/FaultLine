@@ -224,8 +224,13 @@ class CapsuleStore:
             if len(rows) == 1:
                 return str(rows[0]["id"])
             if len(rows) > 1:
-                raise AmbiguousCapsuleRefError(ref)
-        raise CapsuleNotFoundError(ref)
+                raise AmbiguousCapsuleRefError(
+                    f"{ref!r} fits more than one capsule; use more characters of the ID"
+                )
+        raise CapsuleNotFoundError(
+            f"no capsule {ref!r} in {self.root}. `faultline list` shows what is there, and --store "
+            f"chooses another folder. A shortened ID needs at least {MIN_PREFIX} characters"
+        )
 
     def get(self, ref: str) -> LoadedCapsule:
         return read_capsule(self.capsules_dir / self.resolve(ref))
@@ -465,7 +470,7 @@ class CapsuleStore:
         directory = self.root / kind
         matches = sorted(directory.glob(f"{ref}*.json")) if len(ref) >= MIN_PREFIX else []
         if len(matches) != 1:
-            raise CapsuleNotFoundError(f"{kind} record {ref!r}")
+            raise CapsuleNotFoundError(f"no single {kind} record fits {ref!r}")
         text = matches[0].read_text(encoding="utf-8")
         if stored_id(text) != matches[0].stem:
             raise ValueError(f"{kind} record {matches[0].stem} does not match its content")
