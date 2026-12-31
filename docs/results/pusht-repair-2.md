@@ -7,9 +7,9 @@ often (33 to 11 of 40) and fails as many clean episodes as the old one (11 of 40
 Read it as a second try at the same claim, after a [first attempt](pusht-repair.md) that did not pass. It
 does not prove that the new checkpoint is as good as the old one on clean episodes: 40 pairs still allow
 for a loss of up to about 19 points. It also does not show that FaultLine's data made the difference; the
-[data comparison](pusht-data-comparison-protocol.md) tests that.
+[data comparison](pusht-data-comparison/protocol.md) tests that.
 
-The rules were committed first, in the [second protocol](pusht-repair-2-protocol.md).
+The rules were committed first, in the [second protocol](pusht-repair-2/protocol.md).
 
 - **Stack:** `pusht`, policy `lerobot/diffusion_pusht` at `046fc28`, simulator `gym_pusht/PushT-v0`
 - **Date:** 2026-12-25 to 2026-12-26 · **Hardware:** Apple M5 Mac, model on `mps` · **Code:** commit `1567fe1`

@@ -5,7 +5,7 @@ failure is back (10 of 10 reruns failed), and passed the repaired one (13 of 40,
 
 A first run tested nothing because of a bug in FaultLine. It is reported below.
 
-The rules were committed first, in the [protocol](pusht-gate-protocol.md), and amended once, before the
+The rules were committed first, in the [protocol](pusht-gate/protocol.md), and amended once, before the
 case had any result.
 
 - **Case:** `lost-red`, from the [second PushT repair](pusht-repair-2.md)

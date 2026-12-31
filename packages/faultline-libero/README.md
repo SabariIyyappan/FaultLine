@@ -10,7 +10,7 @@ MUJOCO_GL=egl faultline adapter check --stack libero-smolvla
 ```
 
 Linux with EGL rendering and a GPU is expected; see the
-[Colab notebooks](../../notebooks/README.md). This package lives outside the development
+[Colab notebook](../../notebooks/README.md). This package lives outside the development
 workspace lock ([ADR 0005](../../docs/adr/0005-heavy-adapters-outside-the-workspace-lock.md)).
 
 ## What it matches

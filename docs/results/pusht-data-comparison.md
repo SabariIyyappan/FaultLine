@@ -6,11 +6,11 @@ about as many as the original's 91 (exact one-sided McNemar, p = 1e-15; the comm
 
 This is one failure that we caused ourselves, on one task, with one training run per data set.
 
-The rules were committed before any training, in the [protocol](pusht-data-comparison-protocol.md).
+The rules were committed before any training, in the [protocol](pusht-data-comparison/protocol.md).
 
 - **Policy:** `lerobot/diffusion_pusht` at `046fc28` · **Simulator:** `gym_pusht/PushT-v0`
 - **Date:** 2026-12-26 to 2026-12-27 · **Hardware:** Google Colab, T4 · **Code:** commit `82a993d`
-- **Raw results:** every episode, the training logs, and the versions are in [`pusht-data-comparison/`](pusht-data-comparison)
+- **Raw results:** every episode and the versions are in [`pusht-data-comparison/`](pusht-data-comparison)
 
 ## Result
 

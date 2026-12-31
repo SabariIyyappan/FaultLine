@@ -4,7 +4,7 @@ Committed before any training or test episode it describes.
 
 - **Question:** a policy trained on FaultLine's data fails the saved case less often. Is that because of the
   data, or would the same amount of training on ordinary data do as well?
-- **Why it is open:** the [first repair attempt](pusht-repair.md) and the [second](pusht-repair-2-protocol.md)
+- **Why it is open:** the [first repair attempt](../pusht-repair.md) and the [second](../pusht-repair-2/protocol.md)
   compare a retrained policy with the original one. Neither has a control.
 
 ## Three policies
@@ -34,9 +34,9 @@ Whether an episode failed is what counts. The best coverage of the target is rep
 
 ## Machine
 
-Training and testing run on Google Colab with [`pusht_data_comparison.py`](../../scripts/pusht_data_comparison.py)
-and the plan in [`pusht-data-comparison/plan.json`](pusht-data-comparison/plan.json). Speed alone chooses the
-GPU, from a [speed test](../../notebooks/colab/07_pusht_speed_test.ipynb) that shows no outcomes: the first of
+Training and testing run on Google Colab with [`pusht_data_comparison.py`](https://github.com/SabariIyyappan/FaultLine/blob/v0.3.0/scripts/pusht_data_comparison.py)
+and the plan in [`pusht-data-comparison/plan.json`](plan.json). Speed alone chooses the
+GPU, from a [speed test](https://github.com/SabariIyyappan/FaultLine/blob/v0.3.0/notebooks/colab/07_pusht_speed_test.ipynb) that shows no outcomes: the first of
 T4, L4, and A100 on which all training and testing is expected to take at most 8 hours. Both trainings
 and all tests use that GPU type.
 

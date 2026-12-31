@@ -1,7 +1,7 @@
 # Validating PushT failures: results
 
 **None of the three captured failures was confirmed.** Two were rejected and one is flaky. The rule,
-capsules, and sample sizes were committed first, in the [protocol](pusht-validation-protocol.md) and
+capsules, and sample sizes were committed first, in the [protocol](pusht-validation/protocol.md) and
 [ADR 0012](../adr/0012-validation-rule.md).
 
 - **Stack:** `pusht`, policy `lerobot/diffusion_pusht` at `046fc28`, simulator `gym_pusht/PushT-v0`

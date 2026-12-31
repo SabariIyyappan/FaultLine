@@ -1,4 +1,4 @@
-"""Summarize the drift bench's JSON reports, by the rules in ../drift-bench-protocol.md.
+"""Summarize the drift bench's JSON reports, by the rules in protocol.md.
 
 Run from the repository root: ``python3 docs/results/drift-bench/analyze.py``. Standard library only.
 """
