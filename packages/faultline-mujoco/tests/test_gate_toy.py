@@ -56,10 +56,10 @@ def test_a_returned_failure_blocks_the_gate(
 def test_a_stack_that_ignores_the_checkpoint_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from faultline import cli
+    from faultline.cli import compare
     from faultline_mujoco.stack import make_stack
 
-    monkeypatch.setattr(cli, "_load_with_checkpoint", lambda name, checkpoint: make_stack())
+    monkeypatch.setattr(compare, "stack_with_checkpoint", lambda name, checkpoint: make_stack())
     result = CliRunner().invoke(
         app, ["gate", *TOY, "--checkpoint", "new", "--store", str(tmp_path / "store")]
     )
