@@ -63,6 +63,7 @@
       "description": "Everything needed to know which environment and task a rollout ran in.",
       "properties": {
         "benchmark": {
+          "description": "Benchmark or simulator name.",
           "title": "Benchmark",
           "type": "string"
         },
@@ -76,6 +77,7 @@
             }
           ],
           "default": null,
+          "description": "Seed of the environment, if fixed.",
           "title": "Env Seed"
         },
         "image_digest": {
@@ -101,6 +103,7 @@
             }
           ],
           "default": null,
+          "description": "Fixed starting scene, if any.",
           "title": "Initial State Id"
         },
         "reset_mode": {
@@ -126,9 +129,11 @@
             }
           ],
           "default": null,
+          "description": "Group of tasks within the benchmark.",
           "title": "Suite"
         },
         "task": {
+          "description": "Task name.",
           "title": "Task",
           "type": "string"
         },
@@ -142,6 +147,7 @@
             }
           ],
           "default": null,
+          "description": "Version of the task, if any.",
           "title": "Task Version"
         },
         "versions": {
@@ -333,6 +339,7 @@
             }
           ],
           "default": null,
+          "description": "Allowed values, for a categorical axis.",
           "title": "Choices"
         },
         "high": {
@@ -345,10 +352,12 @@
             }
           ],
           "default": null,
+          "description": "Largest value, for numbers.",
           "title": "High"
         },
         "kind": {
-          "$ref": "#/$defs/AxisKind"
+          "$ref": "#/$defs/AxisKind",
+          "description": "Continuous, discrete (whole numbers), or categorical."
         },
         "low": {
           "anyOf": [
@@ -360,9 +369,11 @@
             }
           ],
           "default": null,
+          "description": "Smallest value, for numbers.",
           "title": "Low"
         },
         "name": {
+          "description": "Name used with `--perturb`.",
           "title": "Name",
           "type": "string"
         },
@@ -378,6 +389,7 @@
               "type": "string"
             }
           ],
+          "description": "The value in the normal, unchanged scene.",
           "title": "Nominal"
         },
         "units": {
@@ -390,6 +402,7 @@
             }
           ],
           "default": null,
+          "description": "Unit of the value, for display.",
           "title": "Units"
         }
       },
@@ -467,7 +480,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "How many actions are predicted and executed at a time."
         },
         "checkpoint": {
           "description": "Checkpoint identifier, e.g. a Hub repo id or a path.",
@@ -478,6 +492,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/JsonValue"
           },
+          "description": "Settings that change what the policy does.",
           "title": "Config",
           "type": "object"
         },

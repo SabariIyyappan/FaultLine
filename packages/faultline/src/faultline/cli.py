@@ -194,7 +194,7 @@ def capture(
 def list_capsules(
     store: StoreOption = DEFAULT_STORE,
     state: Annotated[str | None, typer.Option(help="Filter by lifecycle state.")] = None,
-    limit: Annotated[int, typer.Option(min=1)] = 50,
+    limit: Annotated[int, typer.Option(min=1, help="Most capsules to list.")] = 50,
 ) -> None:
     """List capsules in the store."""
     from faultline.ids import short_id
@@ -364,11 +364,13 @@ def calibrate(
     stack: StackOption,
     store: StoreOption = DEFAULT_STORE,
     episodes: Annotated[int, typer.Option(min=1, help="Known episodes to replay.")] = 5,
-    seed: int = 0,
+    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
     margin: Annotated[
         float, typer.Option(min=1.0, help="Tolerance = noise floor x margin.")
     ] = 10.0,
-    min_tolerance: Annotated[float, typer.Option(min=0.0)] = 0.0,
+    min_tolerance: Annotated[
+        float, typer.Option(min=0.0, help="Smallest tolerance for any channel.")
+    ] = 0.0,
     verification_mode: Annotated[
         str, typer.Option(help="default, deterministic, or cpu.")
     ] = "default",
@@ -648,7 +650,7 @@ def repair_plan(
     store: StoreOption = DEFAULT_STORE,
     stack: Annotated[str | None, typer.Option(help="Override the capsules' stack.")] = None,
 ) -> None:
-    """Fix what a repair may train on and how it will be judged, before training."""
+    """Choose the failures to fix and the range of conditions the training data may cover."""
     from faultline.campaign import parse_perturbations
     from faultline.ids import content_id
     from faultline.repair import RepairPlanError, make_plan
@@ -704,8 +706,8 @@ def repair_prepare(
         if stack.demonstrations is None:
             raise PrepareError(
                 f"Stack {plan.stack!r} does not say where its demonstrations are. Set "
-                "`demonstrations` in its Stack; see 'Prepare training data' in "
-                "docs/connect-your-stack.md."
+                "`demonstrations` in its Stack; see "
+                "https://sabariiyyappan.github.io/FaultLine/docs/guides/prepare-training-data/"
             )
         lineage = prepare_data(plan, stack.demonstrations, out)
     except PrepareError as error:
@@ -980,14 +982,14 @@ def adapter_new(
     typer.echo(f"  pip install -e {target}")
     typer.echo(f"  faultline adapter check --stack {name}")
     typer.echo("then replace env.py and policy.py; see")
-    typer.echo("https://github.com/SabariIyyappan/FaultLine/blob/main/docs/connect-your-stack.md")
+    typer.echo("https://sabariiyyappan.github.io/FaultLine/docs/guides/connect-your-stack/")
 
 
 @adapter_app.command("check")
 def adapter_check(
     stack: StackOption,
     store: StoreOption = DEFAULT_STORE,
-    seed: int = 7,
+    seed: Annotated[int, typer.Option(help="Seed of the probe rollouts.")] = 7,
     init: Annotated[str | None, typer.Option(help="Initial state id; default the first.")] = None,
     steps: Annotated[int, typer.Option(min=2, help="Steps per probe rollout.")] = 24,
     calibration: Annotated[
@@ -1049,8 +1051,8 @@ def adapter_check(
 @bench_app.command("capture")
 def bench_capture(
     stack: StackOption,
-    episodes: Annotated[int, typer.Option(min=1)] = 20,
-    seed: int = 0,
+    episodes: Annotated[int, typer.Option(min=1, help="Number of episodes.")] = 20,
+    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
     recorder: Annotated[
         bool, typer.Option("--recorder", help="Measure the recorder in a plain test loop.")
     ] = False,
@@ -1093,7 +1095,7 @@ def experiment_drift_capture(
     store: StoreOption = DEFAULT_STORE,
     failures: Annotated[int, typer.Option(min=1, help="Failures to capture.")] = 12,
     max_episodes: Annotated[int, typer.Option(min=1, help="Stop after this many episodes.")] = 200,
-    seed: int = 0,
+    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
     async_delays: Annotated[
         str | None, typer.Option(help="Async inference with arrival delays LOW-HIGH, in steps.")
     ] = None,
@@ -1237,17 +1239,21 @@ def experiment_drift_bugs(
 def experiment_reproduction(
     stack: StackOption,
     store: StoreOption = DEFAULT_STORE,
-    clean_episodes: Annotated[int, typer.Option(min=1)] = 100,
-    discovery_episodes: Annotated[int, typer.Option(min=0)] = 100,
+    clean_episodes: Annotated[
+        int, typer.Option(min=1, help="Clean episodes for the reference failure rate.")
+    ] = 100,
+    discovery_episodes: Annotated[
+        int, typer.Option(min=0, help="Episodes with random perturbations.")
+    ] = 100,
     attempts: Annotated[int, typer.Option(min=1, help="Reruns per arm per capsule.")] = 10,
     max_capsules: Annotated[int, typer.Option(min=1, help="Capsules evaluated per pool.")] = 20,
-    seed: int = 0,
+    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
     resume: Annotated[
         bool, typer.Option("--resume", help="Continue an interrupted run with the same settings.")
     ] = False,
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
-    """Capsule reproduction versus seed-only reproduction (the headline metric)."""
+    """Compare reproduction from capsules with reproduction from seeds."""
     from faultline.experiments.journal import JournalMismatchError
     from faultline.experiments.reproduction import run_reproduction_experiment
     from faultline.store.index import CapsuleStore

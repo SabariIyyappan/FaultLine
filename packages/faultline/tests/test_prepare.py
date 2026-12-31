@@ -124,7 +124,7 @@ def test_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     command = ["repair", "prepare", str(plan), "--out", str(out)]
     result = CliRunner().invoke(cli.app, command)
     assert result.exit_code == 2
-    assert "Prepare training data" in result.output
+    assert "guides/prepare-training-data" in result.output
     assert not out.exists()
     stack.demonstrations = Recordings()
     result = CliRunner().invoke(cli.app, command)

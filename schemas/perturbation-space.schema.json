@@ -26,6 +26,7 @@
             }
           ],
           "default": null,
+          "description": "Allowed values, for a categorical axis.",
           "title": "Choices"
         },
         "high": {
@@ -38,10 +39,12 @@
             }
           ],
           "default": null,
+          "description": "Largest value, for numbers.",
           "title": "High"
         },
         "kind": {
-          "$ref": "#/$defs/AxisKind"
+          "$ref": "#/$defs/AxisKind",
+          "description": "Continuous, discrete (whole numbers), or categorical."
         },
         "low": {
           "anyOf": [
@@ -53,9 +56,11 @@
             }
           ],
           "default": null,
+          "description": "Smallest value, for numbers.",
           "title": "Low"
         },
         "name": {
+          "description": "Name used with `--perturb`.",
           "title": "Name",
           "type": "string"
         },
@@ -71,6 +76,7 @@
               "type": "string"
             }
           ],
+          "description": "The value in the normal, unchanged scene.",
           "title": "Nominal"
         },
         "units": {
@@ -83,6 +89,7 @@
             }
           ],
           "default": null,
+          "description": "Unit of the value, for display.",
           "title": "Units"
         }
       },

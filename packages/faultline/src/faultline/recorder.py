@@ -220,7 +220,7 @@ class Recorder:
         persist_all: bool = False,
         strict: bool = False,
     ) -> Recorder:
-        """Record with the identities, recipe, and capabilities of an installed Level 2 stack.
+        """Record with the identities, recipe, and capabilities of an installed stack.
 
         A capsule becomes replayable only as far as its own evidence allows: pass ``snapshot`` to
         :meth:`episode`, and ``noise`` and ``channels`` while recording. Capabilities come from the

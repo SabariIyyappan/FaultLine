@@ -20,13 +20,15 @@ class AxisKind(str, Enum):
 class PerturbationAxis(Contract):
     """One bounded, typed dimension along which a scene can be perturbed."""
 
-    name: str
-    kind: AxisKind
-    units: str | None = None
-    low: float | None = None
-    high: float | None = None
-    choices: tuple[str, ...] | None = None
-    nominal: PerturbationValue
+    name: str = Field(description="Name used with `--perturb`.")
+    kind: AxisKind = Field(description="Continuous, discrete (whole numbers), or categorical.")
+    units: str | None = Field(default=None, description="Unit of the value, for display.")
+    low: float | None = Field(default=None, description="Smallest value, for numbers.")
+    high: float | None = Field(default=None, description="Largest value, for numbers.")
+    choices: tuple[str, ...] | None = Field(
+        default=None, description="Allowed values, for a categorical axis."
+    )
+    nominal: PerturbationValue = Field(description="The value in the normal, unchanged scene.")
 
     @model_validator(mode="after")
     def _check_bounds(self) -> PerturbationAxis:

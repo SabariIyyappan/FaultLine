@@ -23,11 +23,15 @@ class PolicyIdentity(Contract):
         default=None, description="Immutable content hash of the weights, when available."
     )
     revision: str | None = Field(default=None, description="Immutable checkpoint revision.")
-    config: dict[str, JsonValue] = Field(default_factory=dict)
+    config: dict[str, JsonValue] = Field(
+        default_factory=dict, description="Settings that change what the policy does."
+    )
     processor_revision: str | None = Field(
         default=None, description="Revision or hash of preprocessing/normalization."
     )
-    action_chunk: ActionChunkConfig | None = None
+    action_chunk: ActionChunkConfig | None = Field(
+        default=None, description="How many actions are predicted and executed at a time."
+    )
     versions: dict[str, str] = Field(
         default_factory=dict, description="Framework and library versions, e.g. lerobot, torch."
     )
@@ -39,14 +43,14 @@ class PolicyIdentity(Contract):
 class EnvIdentity(Contract):
     """Everything needed to know which environment and task a rollout ran in."""
 
-    benchmark: str
-    suite: str | None = None
-    task: str
-    task_version: str | None = None
+    benchmark: str = Field(description="Benchmark or simulator name.")
+    suite: str | None = Field(default=None, description="Group of tasks within the benchmark.")
+    task: str = Field(description="Task name.")
+    task_version: str | None = Field(default=None, description="Version of the task, if any.")
     versions: dict[str, str] = Field(
         default_factory=dict, description="Simulator and benchmark versions, e.g. mujoco, libero."
     )
     image_digest: str | None = Field(default=None, description="Container image digest, if any.")
     reset_mode: str | None = Field(default=None, description="For example 'hard' or 'soft'.")
-    initial_state_id: str | None = None
-    env_seed: int | None = None
+    initial_state_id: str | None = Field(default=None, description="Fixed starting scene, if any.")
+    env_seed: int | None = Field(default=None, description="Seed of the environment, if fixed.")

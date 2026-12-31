@@ -27,8 +27,12 @@ class EnvCapabilities(Contract):
     deterministic_physics: bool = Field(
         description="Same state and action always give the same next state."
     )
-    build_time_perturbations: bool = False
-    step_perturbations: bool = False
+    build_time_perturbations: bool = Field(
+        default=False, description="Perturbations are applied when the scene is built."
+    )
+    step_perturbations: bool = Field(
+        default=False, description="Perturbations draw random numbers during steps."
+    )
 
 
 class Capabilities(Contract):
