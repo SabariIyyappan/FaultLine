@@ -154,7 +154,9 @@ SPACE = PerturbationSpace(
     version="1",
     axes=(
         PerturbationAxis(name="light", kind=AxisKind.CONTINUOUS, low=0.2, high=1.5, nominal=1.0),
-        PerturbationAxis(name="camera_dx", kind=AxisKind.CONTINUOUS, units="m", low=-0.1, high=0.1, nominal=0.0),
+        PerturbationAxis(
+            name="camera_dx", kind=AxisKind.CONTINUOUS, units="m", low=-0.1, high=0.1, nominal=0.0
+        ),
     ),
 )
 ```
