@@ -1,13 +1,14 @@
 # FaultLine website
 
-A static one-page site built with [Astro](https://astro.build). It is separate from the Python
+The home page and the documentation, built with [Astro](https://astro.build) and
+[Starlight](https://starlight.astro.build). It is separate from the Python
 workspace and needs Node 22.23.4 or newer.
 
 ```bash
 npm ci
 npm run dev        # local server with live reload
 npm run check      # type-check
-npm run build      # static output in dist/
+npm run build      # static output in dist/, and a check of all internal links
 ```
 
 The site is served from `/` by default. To build for GitHub Pages, set the base path:
@@ -15,6 +16,16 @@ The site is served from `/` by default. To build for GitHub Pages, set the base 
 ```bash
 SITE_BASE=/FaultLine npm run build
 ```
+
+## Documentation
+
+Pages are Markdown files in `src/content/docs/docs`, served under `/docs/`. The sidebar is in `astro.config.mjs`.
+
+- `reference/commands.md` and `reference/python-api.md` are written by `scripts/docs_reference.py` in the repository root.
+  Do not edit them by hand.
+- Tests run the Python examples and follow the quickstart and the tutorial. Real output is pasted into the pages, so
+  update it when it changes.
+- Pages name the released version, for example in install commands. Change it together with the version numbers.
 
 ## Recorded data
 
