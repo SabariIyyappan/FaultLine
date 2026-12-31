@@ -1,11 +1,11 @@
 # Gating PushT checkpoints on a fixed failure: protocol
 
-Committed before the runs it describes. Rules: [ADR 0016](../adr/0016-gate.md) and
-[ADR 0017](../adr/0017-report-and-accept.md).
+Committed before the runs it describes. Rules: [ADR 0016](../../adr/0016-gate.md) and
+[ADR 0017](../../adr/0017-report-and-accept.md).
 
 - **Question:** on a real policy, does `faultline gate` block the checkpoint that has the failure and let
   the repaired one through, and how long does it take?
-- **Case:** `lost-red`, from the [second PushT repair](pusht-repair-2.md). It became `verified` under the rule
+- **Case:** `lost-red`, from the [second PushT repair](../pusht-repair-2.md). It became `verified` under the rule
   of ADR 0015, before `faultline accept` existed. No team accepted it; we play that part here.
 - **Stack:** `pusht` on an Apple M5 Mac, model on `mps`. **Code:** `main` at `ddd9c75`.
 

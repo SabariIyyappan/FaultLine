@@ -1,6 +1,6 @@
 # Drift bench: results
 
-**Verdict: pass.** By the rules fixed in advance in the [protocol](drift-bench-protocol.md), both
+**Verdict: pass.** By the rules fixed in advance in the [protocol](drift-bench/protocol.md), both
 criteria hold. The margin on the first is narrow, and it depends on counting explained failures as
 well as reproduced ones. Both points are covered below.
 

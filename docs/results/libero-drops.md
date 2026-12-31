@@ -2,7 +2,7 @@
 
 **FaultLine captured and exactly replayed dropped objects on two tasks, but confirmed none of them.** All
 three validated drops are flaky. One of the six drops checked in this experiment was a false alarm.
-The rules and sample sizes were committed first, in the [protocol](libero-drops-protocol.md). Task 7
+The rules and sample sizes were committed first, in the [protocol](libero-drops/protocol.md). Task 7
 has a verdict only through a follow-up, registered after the main run captured no drop there.
 
 - **Stack:** `libero-smolvla`, suite `libero_10`, tasks 1 and 7

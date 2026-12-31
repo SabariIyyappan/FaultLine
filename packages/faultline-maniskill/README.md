@@ -1,7 +1,7 @@
 # faultline-maniskill
 
 ManiSkill3 for FaultLine, with physics on the GPU or the CPU: `PushCube-v1`, state observations,
-and a small PPO policy trained for the [drift bench](../../docs/results/drift-bench-protocol.md).
+and a small PPO policy trained for the [drift bench](../../docs/results/drift-bench/protocol.md).
 
 ```bash
 pip install ./packages/faultline ./packages/faultline-maniskill

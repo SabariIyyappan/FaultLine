@@ -1,8 +1,8 @@
 # One failure, from capture to verified fix: protocol
 
-Committed before the runs it describes. Rules: [ADR 0012](../adr/0012-validation-rule.md) (validation),
-[ADR 0014](../adr/0014-minimize-and-promote.md) (minimization), and
-[ADR 0015](../adr/0015-repair-plan-and-verification.md) (verification).
+Committed before the runs it describes. Rules: [ADR 0012](../../adr/0012-validation-rule.md) (validation),
+[ADR 0014](../../adr/0014-minimize-and-promote.md) (minimization), and
+[ADR 0015](../../adr/0015-repair-plan-and-verification.md) (verification).
 
 - **Question:** can FaultLine take a real policy from a captured failure to a checkpoint that no longer
   fails, with evidence at every step?
@@ -11,7 +11,7 @@ Committed before the runs it describes. Rules: [ADR 0012](../adr/0012-validation
   pilot with 8 episodes each chose it: `red=0.5` failed 8, `blue=0.5` 7, `brightness=0.6` 5, and
   `shift_x=8` 2, against about half on clean scenes. We expect the shift to be irrelevant. Pilot seeds
   (500 to 507) are not used below.
-- **Baseline:** the 50 clean episodes from the [validation run](pusht-validation.md): 26 failed.
+- **Baseline:** the 50 clean episodes from the [validation run](../pusht-validation.md): 26 failed.
 
 ## Steps
 

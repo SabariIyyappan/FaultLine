@@ -13,6 +13,17 @@ they are implemented, not when they are planned.
 | [ManiSkill3](https://github.com/haosulab/ManiSkill) | Apache-2.0 | Simulator and tasks, used as a library; the PPO settings of its state-based PushCube baseline | `faultline-maniskill` |
 | [CleanRL](https://github.com/vwxyzjn/cleanrl) | MIT | The single-file PPO design, reimplemented | `faultline_maniskill.train` |
 
-Planned, from [plan section 9](../faultline-plan.md#9-learning-from-other-open-source-tools):
-Provael, Inspect Robots, Rollout Doctor, policy-diff, robogate (PhysicalAIInfra), and AllenAI's
-vla-evaluation-harness.
+## Related projects
+
+Several open-source projects solve parts of the same problem well, and we plan to take in ideas from them. As
+checked on 2026-12-20, none of them puts a simulator back in a recorded state, reruns the policy with its
+recorded noise, checks that a restore really works, or finds where a rerun first differed.
+
+| Project | Strength | Re-executes a failure? | Locates first divergence? | Checks restore works? |
+| --- | --- | --- | --- | --- |
+| [Inspect Robots](https://github.com/robocurve/inspect-robots) | Eval framework, schema-versioned records, real robots | No | No | No |
+| [vla-evaluation-harness](https://github.com/allenai/vla-evaluation-harness) | Reproducible VLA benchmark runs | No | No | No |
+| [Provael](https://github.com/provael/provael) | Red-teaming with paired statistics | No | No | No |
+| [robogate](https://github.com/davore/PhysicalAIInfra) | Incident-to-regression gate | Open loop, actions only | No | No |
+| [policy-diff](https://github.com/saksham18kukreja/policy-diff) | Paired policy comparison | No | No | No |
+| [Rollout Doctor](https://github.com/VaishGajaraj/rollout-doctor) | Diagnostics on eval recordings | No | No | No |

@@ -2,9 +2,9 @@
 
 - **Stack:** `libero-smolvla`, policy `lerobot/smolvla_libero`, suite `libero_10`, task 4
 - **Code:** FaultLine `4ad819d` · **Date:** 2026-12-19 · **Hardware:** Google Colab, Tesla T4
-- **Source:** [`02_libero_smolvla_reproduction`](../../notebooks/colab/02_libero_smolvla_reproduction.ipynb)
+- **Source:** [`02_libero_smolvla_reproduction`](https://github.com/SabariIyyappan/FaultLine/blob/v0.3.0/notebooks/colab/02_libero_smolvla_reproduction.ipynb)
 - **Settings:** 50 clean and 30 discovery episodes, 5 attempts, at most 10 capsules per pool, seed 0
-- **Raw results:** [`libero-smolvla-reproduction-seed0.json`](libero-smolvla-reproduction-seed0.json)
+- **Raw results:** [`results.json`](libero-smolvla-reproduction-seed0/results.json)
 
 "Reproduced" means the same outcome and the same failure mode. Seed-only reruns restore the
 environment seed, task, initial-state id, and perturbation, but not the policy's noise.

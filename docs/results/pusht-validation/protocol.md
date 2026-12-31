@@ -1,7 +1,7 @@
 # Validating PushT failures: protocol
 
-Committed before any run. Results: [pusht-validation.md](pusht-validation.md). The decision rule is fixed in
-[ADR 0012](../adr/0012-validation-rule.md).
+Committed before any run. Results: [pusht-validation.md](../pusht-validation.md). The decision rule is fixed in
+[ADR 0012](../../adr/0012-validation-rule.md).
 
 - **Question:** are captured Diffusion Policy failures on PushT more than the policy's normal failures?
 - **Capsules:** the first three the drift bench captured on the Mac, by capture time: `a507d0c65170`,

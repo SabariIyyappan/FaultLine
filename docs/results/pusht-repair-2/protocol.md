@@ -1,6 +1,6 @@
 # One failure, second repair attempt: protocol
 
-Committed before the runs it describes, and after the [first attempt](pusht-repair.md), which was not
+Committed before the runs it describes, and after the [first attempt](../pusht-repair.md), which was not
 verified: the case improved, but clean episodes failed 15 points more often, and the limit is 10.
 
 - **Question:** does longer training keep the fix without the loss on clean episodes?
@@ -8,7 +8,7 @@ verified: the case improved, but clean episodes failed 15 points more often, and
   with it. We do not know that short training caused the loss; it may also have been chance.
 - **What stays:** the case `64537f2ad70b` (`lost-red`), the training range, the held-out conditions, half
   of the training episodes unchanged, batch size 64, seed 0, 40 pairs per group, and the rule of
-  [ADR 0015](../adr/0015-repair-plan-and-verification.md). One training run; the last checkpoint is used.
+  [ADR 0015](../../adr/0015-repair-plan-and-verification.md). One training run; the last checkpoint is used.
 - **Start:** the original checkpoint, not the first attempt's.
 
 ## Fresh test episodes

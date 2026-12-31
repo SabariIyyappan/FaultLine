@@ -1,8 +1,8 @@
 # Dropped objects on LIBERO: protocol
 
 Committed before the runs it describes. The oracle and the comparison of failure modes are defined in
-[ADR 0013](../adr/0013-failure-modes-beyond-the-outcome.md), the decision rule in
-[ADR 0012](../adr/0012-validation-rule.md).
+[ADR 0013](../../adr/0013-failure-modes-beyond-the-outcome.md), the decision rule in
+[ADR 0012](../../adr/0012-validation-rule.md).
 
 - **Questions:** can FaultLine capture, replay, and validate a failure other than a timeout, on two real
   tasks? Are the drops it reports real?

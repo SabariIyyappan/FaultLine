@@ -74,7 +74,7 @@ MUJOCO_GL=egl faultline adapter check --stack libero-smolvla
 | `FAULTLINE_LIBERO_IMAGE_SIZE` | Camera image size in pixels | `360` |
 | `FAULTLINE_DETERMINISTIC` | `1` makes the model repeat exactly, but slower | `0` |
 
-It cannot prepare training data yet. There are ready-to-run [Colab notebooks](https://github.com/SabariIyyappan/FaultLine/blob/main/notebooks/README.md).
+It cannot prepare training data yet. There is a ready-to-run [Colab notebook](https://github.com/SabariIyyappan/FaultLine/blob/main/notebooks/README.md).
 
 ## `maniskill-pushcube`
 

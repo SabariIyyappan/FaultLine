@@ -35,7 +35,7 @@ failure.
    dependencies of adapters, never of the core. FaultLine does not fork a robot-learning framework.
 
 2. **The next stage is a do-or-die test**, the drift bench
-   ([protocol](../results/drift-bench-protocol.md)). It compares FaultLine with a careful team after
+   ([protocol](../results/drift-bench/protocol.md)). It compares FaultLine with a careful team after
    a change of hardware, library version, model timing, or physics, and with ten planted bugs.
    - Pass: continue the roadmap.
    - Shrink: only one criterion holds. Keep that part as a small library.

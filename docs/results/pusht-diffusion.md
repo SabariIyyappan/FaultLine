@@ -7,7 +7,7 @@ simulator, and can someone connect a stack using only the public guide?
 - **Stack:** `pusht`, policy `lerobot/diffusion_pusht` at `046fc28`, simulator `gym_pusht/PushT-v0`
 - **Date:** 2026-12-20 · **Hardware:** Apple M5 Mac, 16 GB, model on `mps`, physics on the CPU
 - **Versions:** LeRobot 0.7.1, gym-pusht 0.1.8, pymunk 6.11.1, PyTorch 2.15.0, diffusers 0.43.0
-- **Raw results:** [`pusht-diffusion-reproduction-seed0.json`](pusht-diffusion-reproduction-seed0.json)
+- **Raw results:** [`reproduction-seed0.json`](pusht-diffusion/reproduction-seed0.json)
 
 | | First stack | This stack |
 | --- | --- | --- |

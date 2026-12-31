@@ -4,7 +4,7 @@
 but it also failed 6 more clean episodes than the old one (17 to 23 of 40). The rule allows 4 more, so the
 verdict is **not shown**.
 
-The steps, limits, and pass rules were committed first, in the [protocol](pusht-repair-protocol.md).
+The steps, limits, and pass rules were committed first, in the [protocol](pusht-repair/protocol.md).
 
 - **Stack:** `pusht`, policy `lerobot/diffusion_pusht` at `046fc28`, simulator `gym_pusht/PushT-v0`
 - **Date:** 2026-12-24 to 2026-12-25 · **Hardware:** Apple M5 Mac, model on `mps` · **Code:** commit `1567fe1`
@@ -87,4 +87,4 @@ processes briefly overlapped. Both copies agree, and each rerun counts once.
 ## Next
 
 The protocol allows for a second attempt, reported next to this one. Its rules are in the
-[second protocol](pusht-repair-2-protocol.md), committed before it runs.
+[second protocol](pusht-repair-2/protocol.md), committed before it runs.

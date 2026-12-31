@@ -11,6 +11,11 @@ All notable changes to FaultLine are documented here. The format follows
 - [Documentation](https://sabariiyyappan.github.io/FaultLine/docs/): install, quickstart, a tutorial from a failure to a guarded fix, task guides, concepts, and a
   reference that is generated from the code. It replaces `docs/connect-your-stack.md`.
 
+### Changed
+
+- A short [roadmap](ROADMAP.md) replaces the project plan, and [`docs/results`](docs/results) has an index. Notebooks of
+  finished experiments stay in v0.3.0.
+
 ### Removed
 
 - The `experiment` and `bench` commands, which only produced FaultLine's own evidence. Install v0.3.0 to repeat a
@@ -109,7 +114,7 @@ a failure we caused ourselves.
 - The reproduction report records the result of every seed-only and fresh-noise attempt.
 - The drift bench (`faultline experiment drift-capture`, `drift`, `drift-bugs`) compares FaultLine
   with a careful team after the setup changed, and with ten planted bugs
-  ([protocol](docs/results/drift-bench-protocol.md)).
+  ([protocol](docs/results/drift-bench/protocol.md)).
 - Async inference in the rollout loop (`RolloutControl.arrival_delay`): chunks arrive while the robot
   keeps acting. Capsules record each chunk's delay, and reruns repeat it.
 - `faultline-maniskill`: ManiSkill3 `PushCube-v1` with physics on the GPU or the CPU, a PPO policy
