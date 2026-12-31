@@ -66,15 +66,10 @@ GROUPS: list[tuple[str, str, list[str]]] = [
     ),
     (
         "For FaultLine's own development",
-        "You will rarely need these. They measure FaultLine itself and publish its file formats.",
+        "You will rarely need these.",
         [
             "version",
             "schema export",
-            "bench capture",
-            "experiment reproduction",
-            "experiment drift-capture",
-            "experiment drift",
-            "experiment drift-bugs",
         ],
     ),
 ]
@@ -182,7 +177,7 @@ def commands_page() -> str:
 def plain(text: str | None) -> str:
     """A docstring as Markdown: no reStructuredText roles, and no references to our records."""
     text = inspect.cleandoc(text or "")
-    text = re.sub(r"\s*\((?:plan section [\d.]+|ADR \d{4})(?:, ADR \d{4})?\)", "", text)
+    text = re.sub(r"\s*\(ADRs? \d{4}(?:, \d{4})*(?: and \d{4})?\)", "", text)
     text = re.sub(r":\w+:`~?(?:[a-z_]\w*\.)*([^`]+)`", r"`\1`", text)
     return re.sub(r"``([^`]+)``", r"`\1`", text)
 

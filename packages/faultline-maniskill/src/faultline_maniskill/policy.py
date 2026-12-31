@@ -48,7 +48,6 @@ def make_actor() -> Any:
 class PpoPolicy:
     def __init__(self, checkpoint: Path = CHECKPOINT) -> None:
         self.checkpoint = checkpoint
-        self._native: Any = None
 
     @cached_property
     def _device(self) -> str:
@@ -110,13 +109,7 @@ class PpoPolicy:
         ]
 
     def reset(self) -> None:
-        self._native = None
-
-    def seed_native(self, seed: int) -> None:
-        """Seed torch's generator on the policy's device, as a team without FaultLine would."""
-        import torch
-
-        self._native = torch.Generator(device=self._device).manual_seed(seed)
+        pass
 
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array:
         # Values a float32 network uses exactly, so the capsule holds what the network saw.
@@ -129,29 +122,19 @@ class PpoPolicy:
         state = torch.as_tensor(
             np.asarray(observation.arrays["state"], dtype=np.float32), device=self._device
         )
-        if stochastic_input is not None:
-            noise = torch.as_tensor(
-                np.asarray(stochastic_input, dtype=np.float32).reshape(1, ACTION_DIM),
-                device=self._device,
-            )
-        elif self._native is not None:
-            noise = torch.randn(
-                (1, ACTION_DIM), generator=self._native, device=self._device, dtype=torch.float32
-            )
-        else:
-            raise ValueError("this policy needs its noise, or a seed for its own generator")
+        if stochastic_input is None:
+            raise ValueError("this policy needs its noise")
+        noise = torch.as_tensor(
+            np.asarray(stochastic_input, dtype=np.float32).reshape(1, ACTION_DIM),
+            device=self._device,
+        )
         with torch.no_grad():
             mean = actor(state[None])
             action = (mean + logstd.exp() * noise).clamp(-1.0, 1.0)
-        drawn = (
-            np.asarray(stochastic_input, dtype=np.float64)
-            if stochastic_input is not None
-            else noise.cpu().numpy().astype(np.float64)
-        )
         chunk = action.cpu().numpy().astype(np.float64)
         return InferenceOutput(
             action_chunk=chunk,
-            stochastic_input=drawn,
+            stochastic_input=np.asarray(stochastic_input, dtype=np.float64),
             channels={
                 "model_input": state.cpu().numpy().astype(np.float64),
                 "predicted_action": chunk.ravel(),

@@ -1,4 +1,4 @@
-"""Capabilities declared by adapters and recorded in capsules (plan section 12.4)."""
+"""Capabilities declared by adapters and recorded in capsules."""
 
 from __future__ import annotations
 

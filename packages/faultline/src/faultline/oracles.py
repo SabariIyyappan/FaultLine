@@ -1,4 +1,4 @@
-"""Built-in failure oracles (plan section 8.4)."""
+"""Built-in failure oracles."""
 
 from __future__ import annotations
 

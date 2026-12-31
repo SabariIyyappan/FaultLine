@@ -26,7 +26,7 @@
   "$id": "https://raw.githubusercontent.com/SabariIyyappan/FaultLine/main/schemas/calibration.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Measured per-channel tolerances for one stack on one platform (plan section 4.4).",
+  "description": "Measured per-channel tolerances for one stack on one platform.",
   "properties": {
     "channels": {
       "additionalProperties": {

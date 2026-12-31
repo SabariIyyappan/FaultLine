@@ -22,8 +22,8 @@ from typing import Any
 import numpy as np
 
 from faultline.adapters import DemoCopy, Observation
-from faultline.experiments.journal import Journal
 from faultline.ids import content_id
+from faultline.journal import Journal
 from faultline.repair import prepare_data
 from faultline.repair.verify import _groups  # pyright: ignore[reportPrivateUsage]
 from faultline.rollout import POLICY_NOISE_STREAM

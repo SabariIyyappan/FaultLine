@@ -8,9 +8,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from plain_loop import run_plain_loop
 from typer.testing import CliRunner
 
-from faultline.bench import run_plain_loop
 from faultline.campaign import episode_specs
 from faultline.cli import app
 from faultline.conformance import check_adapters

@@ -23,3 +23,4 @@ consequences. ADRs are immutable once accepted; a later ADR supersedes an earlie
 | [0016](0016-gate.md) | Gate a checkpoint on fixed failures | Accepted |
 | [0017](0017-report-and-accept.md) | Verification reports, and the team decides | Accepted |
 | [0018](0018-demonstrations.md) | The team writes its demonstrations, FaultLine chooses the copies | Accepted |
+| [0019](0019-smaller-core.md) | Keep only what teams use in the core | Accepted |

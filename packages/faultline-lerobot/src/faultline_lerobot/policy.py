@@ -189,7 +189,6 @@ class LeRobotPolicy:
 
     # ------------------------------------------------------------------ inference
     def reset(self) -> None:
-        self._native: Any = None
         self.policy.reset()
         for pipeline in (self.preprocessor, self.postprocessor):
             pipeline.reset()
@@ -197,31 +196,11 @@ class LeRobotPolicy:
     def sample_stochastic_input(self, rng: np.random.Generator) -> Array:
         return standard_normal_noise(rng, int(self.config.chunk_size), self.noise_dim)
 
-    def plant_bug(self, name: str) -> bool:
-        """Planted bugs for `faultline experiment drift-bugs`."""
-        if name != "bfloat16":
-            return False
-        self._autocast = self._torch.bfloat16
-        return True
-
-    def seed_native(self, seed: int) -> None:
-        """Draw noise as LeRobot does without FaultLine: a torch generator on the model's device.
-
-        The same seed gives different noise on different devices.
-        """
-        self._native = self._torch.Generator(device=self.device).manual_seed(seed)
-
     def infer(self, observation: Observation, stochastic_input: Array | None) -> InferenceOutput:
         torch = self._torch
-        native = getattr(self, "_native", None)
-        if stochastic_input is not None:
-            noise = np.asarray(stochastic_input, dtype=np.float32)
-        elif native is not None:
-            size = (int(self.config.chunk_size), self.noise_dim)
-            drawn = torch.randn(size, generator=native, device=self.device, dtype=torch.float32)
-            noise = drawn.cpu().numpy()
-        else:
+        if stochastic_input is None:
             raise ValueError("LeRobotPolicy needs an explicit stochastic input")
+        noise = np.asarray(stochastic_input, dtype=np.float32)
         arrays = to_policy_arrays(observation.arrays, self.observation_keys)
         batch: dict[str, Any] = {key: torch.from_numpy(value) for key, value in arrays.items()}
         batch["task"] = [observation.instruction or ""]
@@ -230,13 +209,7 @@ class LeRobotPolicy:
         batch = self.preprocessor(batch)
         state_key = self.observation_keys.get("state")
         model_input = batch.get(state_key) if state_key else None
-        precision = getattr(self, "_autocast", None)  # planted bug: lower precision
-        autocast = torch.autocast(
-            device_type=self.device.split(":")[0],
-            dtype=precision or torch.float32,
-            enabled=precision is not None,
-        )
-        with torch.inference_mode(), autocast:
+        with torch.inference_mode():
             chunk = self.policy.predict_action_chunk(
                 batch, noise=torch.from_numpy(noise)[None].to(self.device)
             )

@@ -1,4 +1,4 @@
-"""The failure capsule manifest (plan section 5)."""
+"""The failure capsule manifest."""
 
 from __future__ import annotations
 

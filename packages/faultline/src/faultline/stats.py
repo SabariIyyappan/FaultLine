@@ -1,4 +1,4 @@
-"""Small, well-known statistical primitives (plan section 4.5).
+"""Small, well-known statistical primitives.
 
 FaultLine does not implement custom significance tests; anything beyond these standard formulas
 comes from mature libraries or policy-diff.

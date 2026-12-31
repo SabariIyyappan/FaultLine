@@ -1,4 +1,4 @@
-"""Capsule lifecycle state machine (plan section 4.2)."""
+"""Capsule lifecycle state machine."""
 
 from __future__ import annotations
 

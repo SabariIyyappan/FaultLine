@@ -1,4 +1,4 @@
-"""Join env-side and policy-side records captured at separate points (plan section 4.1).
+"""Join env-side and policy-side records captured at separate points.
 
 When the policy and the environment run separately (for example a model server and a simulator
 container) the two streams are produced by different processes. A capsule is only written if they

@@ -1,4 +1,4 @@
-"""Typed perturbation space (plan section 8.1)."""
+"""Typed perturbation space."""
 
 from __future__ import annotations
 

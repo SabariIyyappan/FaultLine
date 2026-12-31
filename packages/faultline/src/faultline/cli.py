@@ -47,9 +47,6 @@ app = typer.Typer(
     add_completion=False,
 )
 schema_app = typer.Typer(help="Work with the public JSON Schemas.", no_args_is_help=True)
-bench_app = typer.Typer(help="Measure FaultLine's own overhead.", no_args_is_help=True)
-experiment_app = typer.Typer(help="Run FaultLine's evidence experiments.", no_args_is_help=True)
-app.add_typer(experiment_app, name="experiment")
 adapter_app = typer.Typer(
     help="Verify adapters against FaultLine's contracts.", no_args_is_help=True
 )
@@ -59,7 +56,6 @@ repair_app = typer.Typer(
 )
 app.add_typer(repair_app, name="repair")
 app.add_typer(schema_app, name="schema")
-app.add_typer(bench_app, name="bench")
 
 DEFAULT_STORE = Path(os.environ.get("FAULTLINE_STORE", ".faultline"))
 
@@ -476,7 +472,7 @@ def baseline(
     resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
 ) -> None:
     """Measure how often the policy fails clean episodes, for `faultline validate`."""
-    from faultline.experiments.journal import JournalMismatchError
+    from faultline.journal import JournalMismatchError
     from faultline.store.index import CapsuleStore
     from faultline.validation import measure_baseline
 
@@ -523,7 +519,7 @@ def validate(
     """Rerun failures with fresh noise and decide which ones are more than chance."""
     from pydantic import ValidationError
 
-    from faultline.experiments.journal import JournalMismatchError
+    from faultline.journal import JournalMismatchError
     from faultline.schema import ValidationRule
     from faultline.store.index import CapsuleStore
     from faultline.validation import NotValidatableError, require_validatable, validate_capsules
@@ -591,7 +587,7 @@ def minimize(
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Find the smallest perturbation that still causes a confirmed failure."""
-    from faultline.experiments.journal import JournalMismatchError
+    from faultline.journal import JournalMismatchError
     from faultline.minimization import NotMinimizableError, minimize_capsule, require_minimizable
     from faultline.store.index import CapsuleStore
 
@@ -811,7 +807,7 @@ def verify(
     out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
 ) -> None:
     """Compare the old and the new checkpoint on the same episodes. What it means is up to you."""
-    from faultline.experiments.journal import JournalMismatchError
+    from faultline.journal import JournalMismatchError
     from faultline.repair import VerificationError, verify_repair
     from faultline.schema import RepairLineage, RepairPlan
     from faultline.store.index import CapsuleStore
@@ -897,8 +893,8 @@ def gate(
 
     Exits with 0 if it passed, 1 if it is blocked, 2 on wrong use, and 3 if the gate cannot tell.
     """
-    from faultline.experiments.journal import JournalMismatchError
     from faultline.gate import GateError, render_markdown, run_gate
+    from faultline.journal import JournalMismatchError
     from faultline.schema import GateRule, GateVerdict
     from faultline.store.index import CapsuleStore
 
@@ -1101,255 +1097,6 @@ def adapter_check(
         typer.echo(f"{stack}: conformance FAILED", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"{stack}: conformance passed" + (f" (report {ref[:12]})" if ref else ""))
-
-
-@bench_app.command("capture")
-def bench_capture(
-    stack: StackOption,
-    episodes: Annotated[int, typer.Option(min=1, help="Number of episodes.")] = 20,
-    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
-    recorder: Annotated[
-        bool, typer.Option("--recorder", help="Measure the recorder in a plain test loop.")
-    ] = False,
-) -> None:
-    """Report capture overhead and bytes per capsule for a stack."""
-    from faultline.bench import benchmark_capture, benchmark_recorder
-    from faultline.campaign import episode_specs
-
-    loaded = _load_stack(stack)
-    specs = episode_specs(
-        count=episodes,
-        base_seed=seed,
-        max_steps=loaded.max_steps,
-        initial_state_ids=list(loaded.initial_state_ids),
-    )
-    result = benchmark_recorder(loaded, specs) if recorder else benchmark_capture(loaded, specs)
-    loaded.close()
-    typer.echo(f"episodes            {result.episodes}")
-    typer.echo(f"baseline            {result.baseline_seconds:.2f}s")
-    typer.echo(f"with capture        {result.capture_seconds:.2f}s")
-    typer.echo(f"overhead            {result.overhead * 100:.1f}%")
-    typer.echo(f"mean capsule size   {result.mean_capsule_bytes / 1024:.0f} KiB")
-
-
-def _delays(text: str | None) -> tuple[int, int] | None:
-    if text is None:
-        return None
-    try:
-        low, high = (int(part) for part in text.split("-"))
-    except ValueError as error:
-        raise typer.BadParameter(f"expected LOW-HIGH, such as 1-3, not {text!r}") from error
-    if not 0 <= low <= high:
-        raise typer.BadParameter("delays must satisfy 0 <= LOW <= HIGH")
-    return low, high
-
-
-@experiment_app.command("drift-capture")
-def experiment_drift_capture(
-    stack: StackOption,
-    store: StoreOption = DEFAULT_STORE,
-    failures: Annotated[int, typer.Option(min=1, help="Failures to capture.")] = 12,
-    max_episodes: Annotated[int, typer.Option(min=1, help="Stop after this many episodes.")] = 200,
-    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
-    async_delays: Annotated[
-        str | None, typer.Option(help="Async inference with arrival delays LOW-HIGH, in steps.")
-    ] = None,
-    resume: Annotated[
-        bool, typer.Option("--resume", help="Continue an interrupted capture.")
-    ] = False,
-) -> None:
-    """Capture the drift bench's failures on the reference setup, with native noise."""
-    from faultline.experiments.drift import capture_failures
-    from faultline.experiments.journal import JournalMismatchError
-    from faultline.store.index import CapsuleStore
-
-    loaded = _load_stack(stack)
-    try:
-        with CapsuleStore(store) as capsule_store:
-            ids = capture_failures(
-                loaded,
-                capsule_store,
-                failures=failures,
-                max_episodes=max_episodes,
-                seed=seed,
-                delays=_delays(async_delays),
-                resume=resume,
-                progress=lambda message: typer.echo(message, err=True),
-            )
-    except JournalMismatchError as error:
-        typer.echo(str(error), err=True)
-        raise typer.Exit(code=2) from error
-    finally:
-        loaded.close()
-    typer.echo(f"captured {len(ids)} failures")
-    if len(ids) < failures:
-        typer.echo(f"only {len(ids)} of {failures} failures in {max_episodes} episodes", err=True)
-        raise typer.Exit(code=1)
-
-
-@experiment_app.command("drift")
-def experiment_drift(
-    stack: StackOption,
-    condition: Annotated[str, typer.Option(help="Label of the setup this run is on.")],
-    store: StoreOption = DEFAULT_STORE,
-    attempts: Annotated[
-        int, typer.Option(min=0, help="Fresh-noise reruns in arms A and B; 0 skips both arms.")
-    ] = 3,
-    async_delays: Annotated[
-        str | None, typer.Option(help="Use the async capture with delays LOW-HIGH, in steps.")
-    ] = None,
-    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
-    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
-) -> None:
-    """Rerun the captured failures on this setup, for every arm of the drift bench."""
-    from faultline.experiments.drift import captured_ids, run_condition
-    from faultline.experiments.journal import JournalMismatchError
-    from faultline.store.index import CapsuleStore
-
-    loaded = _load_stack(stack)
-    try:
-        with CapsuleStore(store) as capsule_store:
-            report = run_condition(
-                loaded,
-                capsule_store,
-                captured_ids(capsule_store, loaded, _delays(async_delays)),
-                condition=condition,
-                attempts=attempts,
-                delays=_delays(async_delays),
-                resume=resume,
-                progress=lambda message: typer.echo(message, err=True),
-            )
-    except JournalMismatchError as error:
-        typer.echo(str(error), err=True)
-        raise typer.Exit(code=2) from error
-    finally:
-        loaded.close()
-    text = report.model_dump_json(indent=2)
-    if out:
-        out.write_text(text + "\n", encoding="utf-8")
-    for name in (
-        "a_seed",
-        "b_seed_and_initial_state",
-        "d_closed_loop",
-        "e_closed_loop",
-        "d_recovered",
-        "e_recovered",
-    ):
-        rate = getattr(report, name)
-        typer.echo(f"{name:26} {rate.hits}/{rate.trials}  ({rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})")
-    for arm, reproduced, explained, unexplained in (
-        ("FaultLine", report.e_closed_loop, report.e_explained, report.e_unexplained),
-        ("hand-built", report.d_closed_loop, report.d_explained, report.d_unexplained),
-    ):
-        typer.echo(
-            f"{arm:26} {reproduced.hits} reproduced, {explained} explained, "
-            f"{unexplained} unexplained of {reproduced.trials}"
-        )
-    for field, values in report.setup_changes.items():
-        typer.echo(f"changed: {field}: {'; '.join(values)}")
-
-
-@experiment_app.command("drift-bugs")
-def experiment_drift_bugs(
-    stack: StackOption,
-    store: StoreOption = DEFAULT_STORE,
-    bug: Annotated[
-        list[str] | None, typer.Option("--bug", help="Only this bug; repeatable.")
-    ] = None,
-    per_bug: Annotated[int, typer.Option(min=1, help="Failures per bug.")] = 3,
-    resume: Annotated[bool, typer.Option("--resume", help="Continue an interrupted run.")] = False,
-    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
-) -> None:
-    """Plant each known bug and check who names its layer: FaultLine or a plain diff."""
-    from faultline.experiments.drift import captured_ids, run_bugs
-    from faultline.experiments.journal import JournalMismatchError
-    from faultline.store.index import CapsuleStore
-
-    probe = _load_stack(stack)
-    probe.close()
-    try:
-        with CapsuleStore(store) as capsule_store:
-            report = run_bugs(
-                lambda: _load_stack(stack),
-                capsule_store,
-                captured_ids(capsule_store, probe),
-                stack_name=stack,
-                names=bug,
-                per_bug=per_bug,
-                resume=resume,
-                progress=lambda message: typer.echo(message, err=True),
-            )
-    except JournalMismatchError as error:
-        typer.echo(str(error), err=True)
-        raise typer.Exit(code=2) from error
-    if out:
-        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    typer.echo(
-        f"named by FaultLine {report.e_named}/{report.applicable}, "
-        f"by a plain diff {report.d_named}/{report.applicable}"
-    )
-
-
-@experiment_app.command("reproduction")
-def experiment_reproduction(
-    stack: StackOption,
-    store: StoreOption = DEFAULT_STORE,
-    clean_episodes: Annotated[
-        int, typer.Option(min=1, help="Clean episodes for the reference failure rate.")
-    ] = 100,
-    discovery_episodes: Annotated[
-        int, typer.Option(min=0, help="Episodes with random perturbations.")
-    ] = 100,
-    attempts: Annotated[int, typer.Option(min=1, help="Reruns per arm per capsule.")] = 10,
-    max_capsules: Annotated[int, typer.Option(min=1, help="Capsules evaluated per pool.")] = 20,
-    seed: Annotated[int, typer.Option(help="Seed of the first episode.")] = 0,
-    resume: Annotated[
-        bool, typer.Option("--resume", help="Continue an interrupted run with the same settings.")
-    ] = False,
-    out: Annotated[Path | None, typer.Option(help="Write the JSON report here.")] = None,
-) -> None:
-    """Compare reproduction from capsules with reproduction from seeds."""
-    from faultline.experiments.journal import JournalMismatchError
-    from faultline.experiments.reproduction import run_reproduction_experiment
-    from faultline.store.index import CapsuleStore
-
-    loaded = _load_stack(stack)
-    try:
-        with CapsuleStore(store) as capsule_store:
-            report = run_reproduction_experiment(
-                loaded,
-                capsule_store,
-                clean_episodes=clean_episodes,
-                discovery_episodes=discovery_episodes,
-                attempts=attempts,
-                max_capsules_per_pool=max_capsules,
-                seed=seed,
-                resume=resume,
-                progress=lambda message: typer.echo(message, err=True),
-            )
-    except JournalMismatchError as error:
-        typer.echo(str(error), err=True)
-        raise typer.Exit(code=2) from error
-    finally:
-        loaded.close()
-    if out is not None:
-        out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    typer.echo(f"reference failure rate (clean): {report.reference_failure_rate:.3f}")
-    for pool in report.pools:
-        typer.echo(
-            f"\n[{pool.pool}] {pool.failures} failures in {pool.episodes} episodes, {pool.evaluated} evaluated"
-        )
-        for label, rate in (
-            ("action replay exact", pool.action_replay_exact),
-            ("capsule (captured noise)", pool.capsule_reproduction),
-            ("seed-only", pool.seed_only_reproduction),
-            ("capsule (fresh noise)", pool.fresh_noise_reproduction),
-        ):
-            typer.echo(
-                f"  {label:<26} {rate.rate:6.1%}  ({rate.hits}/{rate.trials}, "
-                f"95% CI {rate.ci95[0]:.2f}-{rate.ci95[1]:.2f})"
-            )
-        typer.echo(f"  statistically confirmed    {pool.statistically_confirmed}/{pool.evaluated}")
 
 
 @schema_app.command("export")

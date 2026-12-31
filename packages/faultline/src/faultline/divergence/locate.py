@@ -1,4 +1,4 @@
-"""Find where a replay stops matching the original, in causal order (plan section 4.4).
+"""Find where a replay stops matching the original, in causal order.
 
 Within one timestep the causal order is: the observation fed to the policy, the policy's
 channels (model input, stochastic input, predicted chunk) in declared order, the executed action,

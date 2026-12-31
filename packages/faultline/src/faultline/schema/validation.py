@@ -1,4 +1,4 @@
-"""Baselines and validation reports (plan section 4.5, ADR 0012)."""
+"""Baselines and validation reports (ADR 0012)."""
 
 from __future__ import annotations
 

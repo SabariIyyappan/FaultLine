@@ -1,6 +1,6 @@
 """Diagnose a capsule: replay it, locate divergence, and confirm the cause by substitution.
 
-Substitution (plan section 4.4): at the candidate step and layer, inject the original recorded
+Substitution: at the candidate step and layer, inject the original recorded
 values from that point on and continue. If the original outcome reappears, that layer is
 confirmed as the cause. Under action replay every upstream input already is the original, so an
 environment-state divergence there is confirmed by construction.

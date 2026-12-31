@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pydantic import JsonValue
 
 from faultline.campaign import episode_specs
-from faultline.experiments.journal import Journal
 from faultline.ids import content_id
+from faultline.journal import Journal
 from faultline.oracles import TaskOutcomeOracle
 from faultline.rollout import rollout
 from faultline.schema import Baseline, CapsuleManifest, EnvIdentity

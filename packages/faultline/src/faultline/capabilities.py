@@ -1,4 +1,4 @@
-"""Map capabilities to the strongest reproduction level FaultLine may claim (plan section 12.4)."""
+"""Map capabilities to the strongest reproduction level FaultLine may claim."""
 
 from __future__ import annotations
 

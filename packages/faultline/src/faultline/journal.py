@@ -1,4 +1,4 @@
-"""Append-only progress journal, so an interrupted experiment can resume.
+"""Append-only progress journal, so an interrupted run can resume.
 
 The first line describes the run. Each later line records one finished unit of work under a unique
 key. A line cut short by a crash is dropped, and that unit runs again.

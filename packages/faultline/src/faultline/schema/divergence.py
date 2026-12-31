@@ -1,4 +1,4 @@
-"""Comparison channels and divergence reports (plan section 4.4 and 12.5)."""
+"""Comparison channels and divergence reports."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from faultline.schema._base import SCHEMA_VERSION, Contract
 
 
 class ChannelLayer(str, Enum):
-    """Causal layer of a channel (plan section 4.4), used to localise and confirm divergence."""
+    """Causal layer of a channel, used to localise and confirm divergence."""
 
     SCENE_STATE = "scene_state"
     ROBOT_OBJECT_STATE = "robot_object_state"
@@ -135,7 +135,7 @@ class ChannelCalibration(Contract):
 
 
 class Calibration(Contract):
-    """Measured per-channel tolerances for one stack on one platform (plan section 4.4)."""
+    """Measured per-channel tolerances for one stack on one platform."""
 
     schema_version: str = SCHEMA_VERSION
     created_at: str
